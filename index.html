@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Solar System</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <div id="file-warning" hidden>
+    <h1>Start the local server first</h1>
+    <p>This simulation must be opened through a local web server.
+      Double-click <strong>start.cmd</strong> in this folder
+      (or run <code>python -m http.server 8000</code> here),
+      then open <a href="http://localhost:8000/">http://localhost:8000</a>.</p>
+  </div>
+
+  <script>
+    // Browsers refuse to load ES modules and WebGL textures from file:// pages,
+    // so explain what to do instead of showing a black screen.
+    if (location.protocol === 'file:') {
+      document.getElementById('file-warning').hidden = false;
+    }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "solar-system",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Photo-real 3D solar system simulation in the browser",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/",
+    "fetch-textures": "node scripts/fetch-textures.mjs"
+  }
+}
