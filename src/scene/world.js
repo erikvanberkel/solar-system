@@ -6,9 +6,12 @@ import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
 import { createPlanetView } from './planet.js';
 import { createSunView } from './sun.js';
+import { createEarthView } from './earth.js';
 import { KM_PER_UNIT } from './units.js';
 
 export { KM_PER_UNIT };
+
+const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView };
 
 /**
  * All bodies, positioned from the ephemeris through the scale mapping, with a
@@ -18,7 +21,7 @@ export function createWorld(scene, store, { makeView } = {}) {
   const views = new Map();
   for (const body of BODIES) {
     const view =
-      makeView?.(body, store) ?? (body.id === 'sun' ? createSunView(body, store) : createPlanetView(body, store));
+      makeView?.(body, store) ?? (VIEW_FACTORIES[body.id] ?? createPlanetView)(body, store);
     views.set(body.id, view);
     scene.add(view.group);
   }
@@ -91,6 +94,8 @@ export function createWorld(scene, store, { makeView } = {}) {
         if (id === 'sun') view.group.scale.setScalar(sunScale);
       }
       sunPosUnits.copy(views.get('sun').group.position);
+      camera.updateMatrixWorld();
+      for (const view of views.values()) view.group.updateMatrixWorld(true);
       const frame = { jd: jdNow, timeS, sunPosUnits, camera, t: world.t };
       for (const view of views.values()) view.update(frame);
     },
