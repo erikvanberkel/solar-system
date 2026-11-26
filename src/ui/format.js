@@ -1,0 +1,48 @@
+// Human-readable numbers for the info card and the date display.
+const AU_KM = 149597870.7;
+const LIGHT_KM_S = 299792.458;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function formatKm(km) {
+  if (km < 1e6) return `${Math.round(km).toLocaleString('en-US')} km`;
+  if (km < 1e9) return `${(km / 1e6).toFixed(1)} million km`;
+  return `${(km / 1e9).toFixed(2)} billion km`;
+}
+
+export function formatAu(km) {
+  const au = km / AU_KM;
+  return `${au.toFixed(au < 0.1 ? 4 : 2)} AU`;
+}
+
+export function formatLightTime(km) {
+  const s = km / LIGHT_KM_S;
+  if (s < 60) return `${s.toFixed(1)} s`;
+  if (s < 3600) {
+    const total = Math.round(s);
+    return `${Math.floor(total / 60)} min ${total % 60} s`;
+  }
+  const totalMin = Math.round(s / 60);
+  return `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
+}
+
+/** Rotation period; negative means retrograde. */
+export function formatHours(h) {
+  const a = Math.abs(h);
+  let text;
+  if (a < 48) {
+    const totalMin = Math.round(a * 60);
+    text = `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
+  } else {
+    text = `${(a / 24).toFixed(1)} days`;
+  }
+  return h < 0 ? `${text} (retrograde)` : text;
+}
+
+export function formatDays(d) {
+  return d < 730.5 ? `${d.toFixed(2)} days` : `${(d / 365.25).toFixed(2)} years`;
+}
+
+export function formatDateTimeUTC(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()} ${p(date.getUTCHours())}:${p(date.getUTCMinutes())} UTC`;
+}
