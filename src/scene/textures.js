@@ -51,3 +51,30 @@ export function createTextureStore(renderer) {
 
   return { loadAll, loadOne, get, release, maxSize: renderer.capabilities.maxTextureSize };
 }
+
+/**
+ * Switches a body's texture slots between the 2K set and the high-resolution
+ * set. Each slot is { set: { lo, hi? }, apply(texture) }. High-resolution maps
+ * are swapped in only once all of them have loaded, and released when the
+ * body goes back to 'lo'. Maps larger than the GPU supports are skipped.
+ */
+export function createTextureSwitcher(store, slots) {
+  let wanted = 'lo';
+  const fits = (path) => store.maxSize >= (path.includes('/4k_') ? 4096 : 8192);
+  return async function setTextureSet(set) {
+    wanted = set;
+    const hiSlots = slots.filter((s) => s.set.hi && fits(s.set.hi));
+    if (hiSlots.length === 0) return;
+    if (set === 'hi') {
+      const textures = await Promise.all(hiSlots.map((s) => store.loadOne(s.set.hi)));
+      if (wanted !== 'hi') {
+        for (const s of hiSlots) store.release(s.set.hi);
+        return;
+      }
+      hiSlots.forEach((s, i) => s.apply(textures[i]));
+    } else {
+      for (const s of hiSlots) s.apply(store.get(s.set.lo));
+      for (const s of hiSlots) store.release(s.set.hi);
+    }
+  };
+}

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createRenderer } from './scene/renderer.js';
-import { createStarfield } from './scene/starfield.js';
+import { createStarfield, setStarfieldTexture } from './scene/starfield.js';
 import { createTextureStore } from './scene/textures.js';
 import { createWorld } from './scene/world.js';
 import { BODIES } from './data/bodies.js';
@@ -12,6 +12,7 @@ import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
+const MILKY_WAY_HI = '8k/8k_stars_milky_way.jpg';
 
 function initialTexturePaths() {
   const paths = new Set([MILKY_WAY_LO]);
@@ -41,12 +42,29 @@ async function main() {
   const clock = createClock({ jd: jdFromDate(new Date()) });
 
   world.compute(clock.jd, 0);
+  // High-resolution maps follow the focus: load for the new body, release the old.
   let ui = null;
+  let hiResBody = null;
+  let hiResPending = 0;
+  const showHiRes = () => { document.getElementById('hires').hidden = hiResPending === 0; };
+  function switchHiRes(id) {
+    if (id === hiResBody) return;
+    if (hiResBody) world.views.get(hiResBody).setTextureSet('lo');
+    hiResBody = id;
+    hiResPending++;
+    showHiRes();
+    world.views.get(id).setTextureSet('hi')
+      .catch((err) => console.warn('High-resolution textures failed to load', err))
+      .finally(() => { hiResPending--; showHiRes(); });
+  }
   const controller = createCameraController({
     camera,
     domElement: view.renderer.domElement,
     world,
-    onFocusChange: (id) => ui?.setFocus(id),
+    onFocusChange: (id) => {
+      ui?.setFocus(id);
+      switchHiRes(id);
+    },
   });
   controller.focus('earth', { instant: true });
   const scale = createScaleAnimator({ duration: 3 });
@@ -61,6 +79,9 @@ async function main() {
   ui.setFocus(controller.focusId);
 
   document.getElementById('loading').classList.add('done');
+  if (store.maxSize >= 8192) {
+    store.loadOne(MILKY_WAY_HI).then((tex) => setStarfieldTexture(scene, tex)).catch(() => {});
+  }
   window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui };
 
   let last = performance.now();

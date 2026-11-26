@@ -82,7 +82,6 @@ export function createRings(body, store) {
   return {
     mesh,
     material,
-    async setTextureSet() {},
     update(sunDirLocal, camLocal) {
       material.uniforms.sunDirLocal.value.copy(sunDirLocal);
       material.uniforms.camLocal.value.copy(camLocal);

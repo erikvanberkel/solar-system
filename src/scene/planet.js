@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
 import { addRimHaze, createAtmosphere } from './atmosphere.js';
 import { createRings, applyRingShadow } from './rings.js';
+import { createTextureSwitcher } from './textures.js';
 
 /**
  * Generic textured body. `group` is positioned in the world each frame; `spin`
@@ -47,6 +48,13 @@ export function createPlanetView(body, store, { material } = {}) {
     });
   }
 
+  // Texture slots that can switch between the 2K and the high-resolution set.
+  const slots = [{ set: body.textures.map, apply: (t) => { material.map = t; } }];
+  if (rings) {
+    slots.push({ set: body.rings.texture, apply: (t) => { rings.material.uniforms.ringMap.value = t; } });
+    slots.push({ set: body.rings.texture, apply: (t) => { ringShadow.ringMap.value = t; } });
+  }
+
   const sunWorld = new THREE.Vector3();
   const sunLocal = new THREE.Vector3();
   const camLocal = new THREE.Vector3();
@@ -64,7 +72,8 @@ export function createPlanetView(body, store, { material } = {}) {
     rings,
     /** Per-frame hooks added by specialised views (Earth, rings). */
     extras,
-    async setTextureSet() {},
+    slots,
+    setTextureSet: createTextureSwitcher(store, slots),
     update(frame) {
       sunWorld.copy(frame.sunPosUnits);
       sunDir.copy(sunWorld).sub(group.position).normalize();

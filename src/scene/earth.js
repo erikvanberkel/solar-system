@@ -63,6 +63,8 @@ export function createEarthView(body, store) {
   view.clouds = clouds;
   view.cloudMaterial = cloudMaterial;
   view.uniforms = uniforms;
+  view.slots.push({ set: t.night, apply: (tex) => { uniforms.nightMap.value = tex; } });
+  view.slots.push({ set: t.clouds, apply: (tex) => { cloudMaterial.alphaMap = tex; } });
 
   view.extras.push((frame, { sunDir }) => {
     uniforms.sunDirViewEarth.value.copy(sunDir).transformDirection(frame.camera.matrixWorldInverse);
