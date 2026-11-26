@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
 import { addRimHaze, createAtmosphere } from './atmosphere.js';
+import { createRings, applyRingShadow } from './rings.js';
 
 /**
  * Generic textured body. `group` is positioned in the world each frame; `spin`
@@ -33,7 +34,22 @@ export function createPlanetView(body, store, { material } = {}) {
     rim = addRimHaze(material, { color: body.atmosphere.color, strength: 0.35 * body.atmosphere.intensity });
   }
 
+  let rings = null;
+  let ringShadow = null;
+  if (body.rings) {
+    rings = createRings(body, store);
+    spin.add(rings.mesh);
+    ringShadow = applyRingShadow(material, {
+      innerUnits: body.rings.innerKm / KM_PER_UNIT,
+      outerUnits: body.rings.outerKm / KM_PER_UNIT,
+      ringMap: store.get(body.rings.texture.lo),
+      flattening: body.polarRadiusKm / body.equatorialRadiusKm,
+    });
+  }
+
   const sunWorld = new THREE.Vector3();
+  const sunLocal = new THREE.Vector3();
+  const camLocal = new THREE.Vector3();
   const sunDir = new THREE.Vector3();
   const extras = [];
 
@@ -45,6 +61,7 @@ export function createPlanetView(body, store, { material } = {}) {
     mesh,
     material,
     pickables: [mesh],
+    rings,
     /** Per-frame hooks added by specialised views (Earth, rings). */
     extras,
     async setTextureSet() {},
@@ -53,6 +70,12 @@ export function createPlanetView(body, store, { material } = {}) {
       sunDir.copy(sunWorld).sub(group.position).normalize();
       if (atmosphere) atmosphere.update(mesh, frame.camera.position, sunWorld);
       if (rim) rim.sunDirView.value.copy(sunDir).transformDirection(frame.camera.matrixWorldInverse);
+      if (rings) {
+        spin.worldToLocal(sunLocal.copy(sunWorld)).normalize();
+        spin.worldToLocal(camLocal.copy(frame.camera.position));
+        rings.update(sunLocal, camLocal);
+        ringShadow.ringSunDir.value.copy(sunLocal);
+      }
       for (const fn of extras) fn(frame, { sunWorld, sunDir });
     },
   };
