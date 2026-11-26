@@ -71,10 +71,16 @@ export function createOrbits(scene, world) {
       }
       moon.geometry.attributes.position.needsUpdate = true;
 
-      // The focused body's own orbit fades out as the camera closes in on it.
+      // Close to a body, the heliocentric orbits only streak across the sky
+      // (the ecliptic seen edge-on), so they fade out; the Moon's orbit stays
+      // while Earth is in focus. The focused body's own orbit fades too.
       const closeness = cameraDistanceKm / world.radiusKm(focusId);
+      const near = smoothstep(15, 80, closeness);
       for (const [id, entry] of lines) {
-        entry.material.opacity = id === focusId ? OPACITY * smoothstep(10, 60, closeness) : OPACITY;
+        let k = id === 'moon' && focusId === 'earth' ? 1 : near;
+        if (id === focusId) k *= smoothstep(10, 60, closeness);
+        entry.material.opacity = OPACITY * k;
+        entry.line.visible = k > 0.001;
       }
     },
   };

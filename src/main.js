@@ -8,6 +8,7 @@ import { createClock, jdFromDate } from './astro/time.js';
 import { createCameraController } from './camera/controller.js';
 import { createOrbits } from './scene/orbits.js';
 import { createLabels } from './scene/labels.js';
+import { createScaleAnimator } from './scale.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 
@@ -41,11 +42,16 @@ async function main() {
   world.compute(clock.jd, 0);
   const controller = createCameraController({ camera, domElement: view.renderer.domElement, world });
   controller.focus('earth', { instant: true });
+  const scale = createScaleAnimator({ duration: 3 });
+  const toggleScale = () => scale.toggle();
   const orbits = createOrbits(scene, world);
-  const labels = createLabels(container, world, { onPick: (id) => controller.focus(id) });
+  const labels = createLabels(container, world, {
+    onPick: (id) => controller.focus(id),
+    canvas: view.renderer.domElement,
+  });
 
   document.getElementById('loading').classList.add('done');
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale };
 
   let last = performance.now();
   const start = last;
@@ -53,10 +59,22 @@ async function main() {
     const dt = (now - last) / 1000;
     last = now;
     clock.tick(dt);
-    world.compute(clock.jd, 0);
+    const focusRadiusBefore = world.radiusKm(controller.focusId);
+    const extentBefore = world.extentKm();
+    const tBefore = world.t;
+    const t = scale.tick(dt);
+    world.compute(clock.jd, t);
+    if (t !== tBefore) {
+      controller.applyScaleStep({
+        focusRadiusBefore,
+        focusRadiusAfter: world.radiusKm(controller.focusId),
+        extentBefore,
+        extentAfter: world.extentKm(),
+      });
+    }
     controller.update(dt);
     world.place(controller.originKm, camera, (now - start) / 1000);
-    orbits.update({ jd: clock.jd, t: 0, originKm: controller.originKm, focusId: controller.focusId, cameraDistanceKm: controller.distanceKm() });
+    orbits.update({ jd: clock.jd, t, originKm: controller.originKm, focusId: controller.focusId, cameraDistanceKm: controller.distanceKm() });
     labels.update(camera, controller.focusId);
     view.render();
     labels.render(scene, camera);

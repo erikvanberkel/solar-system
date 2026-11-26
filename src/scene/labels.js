@@ -7,7 +7,7 @@ const HIDE_ABOVE_PX = 40;
 const MOON_MIN_SEPARATION_PX = 28;
 
 /** Name tags with a dot at every body; click one to fly there. */
-export function createLabels(container, world, { onPick }) {
+export function createLabels(container, world, { onPick, canvas }) {
   const renderer = new CSS2DRenderer();
   renderer.domElement.className = 'labels-layer';
   container.appendChild(renderer.domElement);
@@ -19,6 +19,15 @@ export function createLabels(container, world, { onPick }) {
     el.style.setProperty('--c', view.body.color);
     el.innerHTML = `<span class="dot"></span><span class="name">${view.body.name}</span>`;
     el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    // Scrolling over a label still zooms the view.
+    el.addEventListener(
+      'wheel',
+      (e) => {
+        e.preventDefault();
+        canvas?.dispatchEvent(new WheelEvent('wheel', e));
+      },
+      { passive: false },
+    );
     el.addEventListener('click', (e) => {
       e.stopPropagation();
       onPick(id);

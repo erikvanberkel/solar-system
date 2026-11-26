@@ -26,6 +26,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   let focusId = 'earth';
   let flight = null;
   let flightTargetId = null;
+  let flightFramesSystem = false; // overview flights frame the system, others the body
   let originKm = [0, 0, 0];
 
   const distanceKm = () => camera.position.length() * KM_PER_UNIT;
@@ -50,7 +51,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     return arrivalDirection([toSun[0] / l, toSun[1] / l, toSun[2] / l]);
   }
 
-  function focus(id, { instant = false, distanceKm: toDistance, dir } = {}) {
+  function focus(id, { instant = false, distanceKm: toDistance, dir, framesSystem = false } = {}) {
     toDistance ??= world.frameDistanceKm(id);
     const toDir = dir ?? arrivalDirFor(id);
     const target = world.positionKm(id);
@@ -70,6 +71,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
       : { originKm, distanceKm: distanceKm(), dir: currentDir() };
     flight = createFlight({ from, toDistanceKm: toDistance, toDir, separationKm: Math.max(1, len(sub(target, from.originKm))) });
     flightTargetId = id;
+    flightFramesSystem = framesSystem;
     focusId = id;
     controls.enabled = false;
     onFocusChange?.(id);
@@ -82,6 +84,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     focus('sun', {
       distanceKm: 2.2 * world.extentKm(),
       dir: [c * Math.cos(az), Math.sin(OVERVIEW_ELEVATION), c * Math.sin(az)],
+      framesSystem: true,
     });
   }
 
@@ -109,8 +112,10 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     const next = cameraDistanceAfterScaleStep({ distanceKm: d, ...step });
     const factor = next / d;
     if (flight) {
+      const extentRatio = step.extentAfter / step.extentBefore;
       flight.from.distanceKm *= factor;
-      flight.toDistanceKm *= factor;
+      flight.toDistanceKm *= flightFramesSystem ? extentRatio : step.focusRadiusAfter / step.focusRadiusBefore;
+      flight.separationKm *= extentRatio;
     } else {
       camera.position.multiplyScalar(factor);
       setLimits();

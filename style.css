@@ -115,7 +115,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 6px;
-  pointer-events: auto;
+  pointer-events: none;
   cursor: pointer;
   user-select: none;
   white-space: nowrap;
@@ -123,6 +123,11 @@ html, body {
   letter-spacing: 0.04em;
   color: rgba(232, 236, 244, 0.85);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.label .dot,
+.label .name {
+  pointer-events: auto;
 }
 
 .label .dot {
@@ -148,4 +153,5 @@ html, body {
 
 .label.disc .dot {
   opacity: 0;
+  pointer-events: none;
 }
