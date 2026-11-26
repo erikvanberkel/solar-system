@@ -9,6 +9,7 @@ import { createCameraController } from './camera/controller.js';
 import { createOrbits } from './scene/orbits.js';
 import { createLabels } from './scene/labels.js';
 import { createScaleAnimator } from './scale.js';
+import { createUI } from './ui/ui.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 
@@ -40,7 +41,13 @@ async function main() {
   const clock = createClock({ jd: jdFromDate(new Date()) });
 
   world.compute(clock.jd, 0);
-  const controller = createCameraController({ camera, domElement: view.renderer.domElement, world });
+  let ui = null;
+  const controller = createCameraController({
+    camera,
+    domElement: view.renderer.domElement,
+    world,
+    onFocusChange: (id) => ui?.setFocus(id),
+  });
   controller.focus('earth', { instant: true });
   const scale = createScaleAnimator({ duration: 3 });
   const toggleScale = () => scale.toggle();
@@ -50,8 +57,11 @@ async function main() {
     canvas: view.renderer.domElement,
   });
 
+  ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale });
+  ui.setFocus(controller.focusId);
+
   document.getElementById('loading').classList.add('done');
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui };
 
   let last = performance.now();
   const start = last;
@@ -78,6 +88,7 @@ async function main() {
     labels.update(camera, controller.focusId);
     view.render();
     labels.render(scene, camera);
+    ui.update();
   });
 }
 

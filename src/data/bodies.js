@@ -68,7 +68,7 @@ export const BODIES = [
   },
   {
     id: 'saturn', name: 'Saturn', type: 'Gas giant', parent: 'sun', hotkey: '6', color: '#e6d29a',
-    radiusKm: 58232, equatorialRadiusKm: 60268, polarRadiusKm: 54364, frameRadiusKm: 140220, frameFactor: 2.6,
+    radiusKm: 58232, equatorialRadiusKm: 60268, polarRadiusKm: 54364, frameRadiusKm: 140220, frameFactor: 3.2,
     textures: { map: tex('2k/2k_saturn.jpg', '8k/8k_saturn.jpg') },
     atmosphere: { color: '#e8d8a8', intensity: 0.45, thickness: 0.012 },
     rings: { innerKm: 74500, outerKm: 140220, texture: tex('2k/2k_saturn_ring_alpha.png', '8k/8k_saturn_ring_alpha.png') },

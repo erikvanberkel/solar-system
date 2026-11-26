@@ -42,7 +42,7 @@ test('facts are complete numbers', () => {
 test('key physical values', () => {
   assert.equal(BODY_BY_ID.earth.equatorialRadiusKm, 6378.1);
   assert.equal(BODY_BY_ID.saturn.frameRadiusKm, 140220);
-  assert.equal(BODY_BY_ID.saturn.frameFactor, 2.6);
+  assert.equal(BODY_BY_ID.saturn.frameFactor, 3.2);
   assert.deepEqual(BODY_BY_ID.saturn.rings && [BODY_BY_ID.saturn.rings.innerKm, BODY_BY_ID.saturn.rings.outerKm], [74500, 140220]);
   assert.equal(BODY_BY_ID.venus.facts.rotationHours, -5832.5);
   assert.equal(BODY_BY_ID.earth.atmosphere.color, '#5fa8ff');
