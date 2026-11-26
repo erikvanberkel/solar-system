@@ -26,6 +26,49 @@ html, body {
   display: block;
 }
 
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  background: #000;
+  z-index: 50;
+  transition: opacity 0.8s ease;
+}
+
+#loading.done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading-title {
+  font-size: 1.1rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  font-weight: 300;
+}
+
+#loading .bar {
+  width: 16rem;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+#loading .fill {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.loading-label {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
 #file-warning {
   position: fixed;
   inset: 0;

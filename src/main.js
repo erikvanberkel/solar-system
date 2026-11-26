@@ -2,20 +2,59 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRenderer } from './scene/renderer.js';
 import { createStarfield } from './scene/starfield.js';
+import { createTextureStore } from './scene/textures.js';
+import { createWorld } from './scene/world.js';
+import { BODIES } from './data/bodies.js';
+import { createClock, jdFromDate } from './astro/time.js';
 
-const container = document.getElementById('app');
-const view = createRenderer(container);
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(45, 1, 1e-4, 1e9);
-camera.position.set(0, 0, 10);
-view.setScene(scene, camera);
+const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 
-const controls = new OrbitControls(camera, view.renderer.domElement);
-controls.enableDamping = true;
+function initialTexturePaths() {
+  const paths = new Set([MILKY_WAY_LO]);
+  for (const b of BODIES) {
+    for (const set of Object.values(b.textures)) paths.add(set.lo);
+    if (b.rings) paths.add(b.rings.texture.lo);
+  }
+  return [...paths];
+}
 
-new THREE.TextureLoader().load('textures/2k/2k_stars_milky_way.jpg', (tex) => createStarfield(scene, tex));
+function showProgress(done, total) {
+  document.querySelector('#loading .fill').style.width = `${(100 * done) / total}%`;
+}
 
-view.renderer.setAnimationLoop(() => {
-  controls.update();
-  view.render();
-});
+async function main() {
+  const container = document.getElementById('app');
+  const view = createRenderer(container);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 1e-4, 1e9);
+  view.setScene(scene, camera);
+
+  const store = createTextureStore(view.renderer);
+  await store.loadAll(initialTexturePaths(), showProgress);
+  createStarfield(scene, store.get(MILKY_WAY_LO));
+
+  const world = createWorld(scene, store);
+  const clock = createClock({ jd: jdFromDate(new Date()) });
+
+  // Temporary camera: orbit around Earth (replaced by the camera controller).
+  const controls = new OrbitControls(camera, view.renderer.domElement);
+  controls.enableDamping = true;
+  camera.position.set(0, 0, (3.5 * 6378.1) / 1000);
+
+  document.getElementById('loading').classList.add('done');
+  window.sim = { world, clock, store, scene, camera, view, focus: 'earth' };
+
+  let last = performance.now();
+  const start = last;
+  view.renderer.setAnimationLoop((now) => {
+    const dt = (now - last) / 1000;
+    last = now;
+    clock.tick(dt);
+    world.compute(clock.jd, 0);
+    controls.update();
+    world.place(world.positionKm(window.sim.focus), camera, (now - start) / 1000);
+    view.render();
+  });
+}
+
+if (location.protocol !== 'file:') main();
