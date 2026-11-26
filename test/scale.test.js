@@ -1,0 +1,132 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  RE_KM, SUN_RADIUS_KM, MOON_MEAN_DISTANCE_KM, VIEWABLE, lerpLog, smoothstep,
+  mapHeliocentricDistance, mapHeliocentric, sunRadiusKm, moonOffsetFactor, systemExtentKm,
+  cameraDistanceAfterScaleStep, createScaleAnimator,
+} from '../src/scale.js';
+import { AU_KM, ELEMENTS, PLANET_IDS } from '../src/astro/ephemeris.js';
+
+const near = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.abs(b);
+
+test('constants', () => {
+  assert.equal(RE_KM, 6371);
+  assert.equal(SUN_RADIUS_KM, 695700);
+  assert.equal(MOON_MEAN_DISTANCE_KM, 384400);
+  assert.deepEqual(VIEWABLE, { sunRadiusKm: 25 * RE_KM, k: 52 * RE_KM, p: 0.6, moonDistanceKm: 5.5 * RE_KM });
+});
+
+test('true scale is identity', () => {
+  assert.ok(near(mapHeliocentricDistance(AU_KM, 1), AU_KM));
+  assert.ok(near(sunRadiusKm(1), SUN_RADIUS_KM));
+  assert.ok(near(moonOffsetFactor(1), 1));
+  const v = mapHeliocentric([3e8, -4e8, 1e7], 1);
+  assert.ok(near(v[0], 3e8) && near(v[1], -4e8) && near(v[2], 1e7));
+});
+
+test('viewable values', () => {
+  assert.ok(near(mapHeliocentricDistance(AU_KM, 0), 77 * RE_KM));
+  assert.equal(sunRadiusKm(0), 25 * RE_KM);
+  assert.ok(near(moonOffsetFactor(0), (5.5 * RE_KM) / 384400));
+  assert.deepEqual(mapHeliocentric([0, 0, 0], 0), [0, 0, 0]);
+  const v = mapHeliocentric([AU_KM, 0, 0], 0);
+  assert.ok(near(v[0], 77 * RE_KM) && v[1] === 0 && v[2] === 0);
+});
+
+test('mapping is monotonic', () => {
+  for (const t of [0, 0.5, 1]) {
+    let prev = 0;
+    for (let d = 1e5; d < 1e10; d *= 1.5) {
+      const m = mapHeliocentricDistance(d, t);
+      assert.ok(m > prev, `t=${t} d=${d}`);
+      prev = m;
+    }
+  }
+});
+
+test('no orbit overlaps at t=0', () => {
+  const frame = {
+    mercury: 2439.7, venus: 6051.8, earth: 5.5 * RE_KM * (405500 / 384400) + 1737.4, mars: 3389.5,
+    jupiter: 71492, saturn: 140220, uranus: 25559, neptune: 24764,
+  };
+  for (let k = 0; k < PLANET_IDS.length - 1; k++) {
+    const a = PLANET_IDS[k], b = PLANET_IDS[k + 1];
+    const aph = ELEMENTS[a].a[0] * (1 + ELEMENTS[a].e[0]) * AU_KM;
+    const peri = ELEMENTS[b].a[0] * (1 - ELEMENTS[b].e[0]) * AU_KM;
+    const outerEdgeA = mapHeliocentricDistance(aph, 0) + frame[a];
+    const innerEdgeB = mapHeliocentricDistance(peri, 0) - frame[b];
+    assert.ok(outerEdgeA < innerEdgeB, `${a} overlaps ${b}: ${outerEdgeA} >= ${innerEdgeB}`);
+  }
+});
+
+test('mercury clear of the sun', () => {
+  const peri = ELEMENTS.mercury.a[0] * (1 - ELEMENTS.mercury.e[0]) * AU_KM;
+  assert.ok(mapHeliocentricDistance(peri, 0) - 2439.7 > 1.5 * sunRadiusKm(0));
+});
+
+test('moon orbit outside earth framing', () => {
+  assert.ok(VIEWABLE.moonDistanceKm * (363300 / 384400) > 4 * RE_KM);
+});
+
+test('lerpLog and smoothstep', () => {
+  assert.ok(near(lerpLog(1, 100, 0.5), 10));
+  assert.equal(lerpLog(3, 7, 0), 3);
+  assert.equal(lerpLog(3, 7, 1), 7);
+  assert.equal(smoothstep(0, 1, -1), 0);
+  assert.equal(smoothstep(0, 1, 2), 1);
+  assert.equal(smoothstep(0, 1, 0.5), 0.5);
+});
+
+test('system extent covers neptune', () => {
+  assert.ok(near(systemExtentKm(1), 30.33 * AU_KM));
+  assert.ok(systemExtentKm(0) < systemExtentKm(1));
+});
+
+test('camera keeps close-up size', () => {
+  const R = 6378.1;
+  const d = cameraDistanceAfterScaleStep({
+    distanceKm: 3.5 * R, focusRadiusBefore: R, focusRadiusAfter: R,
+    extentBefore: 430 * RE_KM, extentAfter: 430 * RE_KM * 1600,
+  });
+  assert.ok(near(d, 3.5 * R, 0.01), `d=${d}`);
+});
+
+test('camera keeps overview framing', () => {
+  const E0 = 430 * RE_KM, E1 = E0 * 1600;
+  const d = cameraDistanceAfterScaleStep({
+    distanceKm: 2.2 * E0, focusRadiusBefore: 25 * RE_KM, focusRadiusAfter: 109 * RE_KM,
+    extentBefore: E0, extentAfter: E1,
+  });
+  assert.ok(near(d, 2.2 * E1, 0.01), `d=${d}`);
+});
+
+test('camera keeps sun close-up size', () => {
+  const Rb = 25 * RE_KM, Ra = 4.36 * Rb;
+  const d = cameraDistanceAfterScaleStep({
+    distanceKm: 3 * Rb, focusRadiusBefore: Rb, focusRadiusAfter: Ra,
+    extentBefore: 430 * RE_KM, extentAfter: 430 * RE_KM * 1600,
+  });
+  assert.ok(near(d, 3 * Ra, 0.01), `d=${d}`);
+});
+
+test('animator eases, toggles and clamps dt', () => {
+  const s = createScaleAnimator({ duration: 3 });
+  assert.equal(s.t, 0);
+  assert.equal(s.target, 0);
+  assert.equal(s.animating, false);
+  s.toggle();
+  assert.equal(s.target, 1);
+  for (let k = 0; k < 6; k++) s.tick(0.25); // 1.5 s
+  assert.ok(Math.abs(s.t - 0.5) < 0.01, `t=${s.t}`);
+  assert.equal(s.animating, true);
+  const before = s.t;
+  s.tick(10); // clamped to 0.25 s → progress +1/12
+  assert.ok(Math.abs(s.t - smoothstep(0, 1, 0.5 + 0.25 / 3)) < 1e-9 && s.t > before);
+  for (let k = 0; k < 20; k++) s.tick(0.25);
+  assert.equal(s.t, 1);
+  assert.equal(s.animating, false);
+  s.set(0);
+  assert.equal(s.target, 0);
+  s.tick(0.25);
+  assert.ok(s.t < 1);
+});
