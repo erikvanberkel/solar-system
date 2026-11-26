@@ -21,7 +21,7 @@ export function createRenderer(container) {
   const composer = new EffectComposer(renderer);
   const renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
   const size = new THREE.Vector2(container.clientWidth, container.clientHeight);
-  const bloomPass = new UnrealBloomPass(size, 0.9, 0.5, 1.0);
+  const bloomPass = new UnrealBloomPass(size, 0.9, 0.5, 1.25);
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());

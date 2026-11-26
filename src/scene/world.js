@@ -5,23 +5,10 @@ import { bodyOrientation, moonOrientation, sceneBasis } from '../astro/rotation.
 import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
 import { createPlanetView } from './planet.js';
+import { createSunView } from './sun.js';
 import { KM_PER_UNIT } from './units.js';
 
 export { KM_PER_UNIT };
-
-/** Temporary emissive Sun (replaced by the shader Sun in sun.js). */
-function createBasicSunView(body, store) {
-  const group = new THREE.Group();
-  const spin = new THREE.Group();
-  group.add(spin);
-  const material = new THREE.MeshBasicMaterial({ map: store.get(body.textures.map.lo), color: new THREE.Color(2.5, 2.5, 2.5) });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(body.radiusKm / KM_PER_UNIT, 96, 48), material);
-  mesh.userData.bodyId = body.id;
-  spin.add(mesh);
-  const light = new THREE.PointLight(0xffffff, 4, 0, 0);
-  group.add(light);
-  return { id: body.id, body, group, spin, mesh, light, pickables: [mesh], async setTextureSet() {}, update() {} };
-}
 
 /**
  * All bodies, positioned from the ephemeris through the scale mapping, with a
@@ -31,7 +18,7 @@ export function createWorld(scene, store, { makeView } = {}) {
   const views = new Map();
   for (const body of BODIES) {
     const view =
-      makeView?.(body, store) ?? (body.id === 'sun' ? createBasicSunView(body, store) : createPlanetView(body, store));
+      makeView?.(body, store) ?? (body.id === 'sun' ? createSunView(body, store) : createPlanetView(body, store));
     views.set(body.id, view);
     scene.add(view.group);
   }
