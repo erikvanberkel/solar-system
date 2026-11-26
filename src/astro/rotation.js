@@ -1,0 +1,61 @@
+// Body orientation from the IAU WGCCRE rotation models: pole direction and
+// prime meridian, so axial tilts point the right way and Earth's lit side
+// matches the real time of day.
+import { equToEcl, eclToScene } from './frames.js';
+import { J2000_JD } from './time.js';
+
+const DEG = Math.PI / 180;
+
+// α0 (+α̇ per century), δ0 (+δ̇ per century), W0 (+Ẇ per day), degrees.
+export const IAU = {
+  sun: { ra: [286.13, 0], dec: [63.87, 0], W: [84.176, 14.1844] },
+  mercury: { ra: [281.0103, -0.0328], dec: [61.4155, -0.0049], W: [329.5988, 6.1385108] },
+  venus: { ra: [272.76, 0], dec: [67.16, 0], W: [160.2, -1.4813688] },
+  earth: { ra: [0, -0.641], dec: [90, -0.557], W: [190.147, 360.9856235] },
+  mars: { ra: [317.68143, -0.1061], dec: [52.8865, -0.0609], W: [176.63, 350.89198226] },
+  jupiter: { ra: [268.056595, -0.006499], dec: [64.495303, 0.002413], W: [284.95, 870.536] },
+  saturn: { ra: [40.589, -0.036], dec: [83.537, -0.004], W: [38.9, 810.7939024] },
+  uranus: { ra: [257.311, 0], dec: [-15.175, 0], W: [203.81, -501.1600928] },
+  neptune: { ra: [299.36, 0], dec: [43.46, 0], W: [249.978, 541.1397757] },
+};
+
+/** Pole and prime-meridian unit vectors (ecliptic J2000) of a body at jd. */
+export function bodyOrientation(id, jd) {
+  const d = jd - J2000_JD;
+  const T = d / 36525;
+  const p = IAU[id];
+  let ra = p.ra[0] + p.ra[1] * T;
+  let dec = p.dec[0] + p.dec[1] * T;
+  let W = p.W[0] + p.W[1] * d;
+  if (id === 'neptune') {
+    const N = (357.85 + 52.316 * T) * DEG;
+    ra += 0.7 * Math.sin(N);
+    dec -= 0.51 * Math.cos(N);
+    W -= 0.48 * Math.sin(N);
+  }
+  const a = ra * DEG, b = dec * DEG, w = (W % 360) * DEG;
+  const P = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)];
+  const Q = [-Math.sin(a), Math.cos(a), 0]; // ascending node of the body equator on the ICRF equator
+  const PxQ = [P[1] * Q[2] - P[2] * Q[1], P[2] * Q[0] - P[0] * Q[2], P[0] * Q[1] - P[1] * Q[0]];
+  const cw = Math.cos(w), sw = Math.sin(w);
+  const M = [Q[0] * cw + PxQ[0] * sw, Q[1] * cw + PxQ[1] * sw, Q[2] * cw + PxQ[2] * sw];
+  return { pole: equToEcl(P), meridian: equToEcl(M) };
+}
+
+/** Tidally locked Moon: prime meridian points at Earth, pole ≈ ecliptic north. */
+export function moonOrientation(moonGeoEcl) {
+  const [x, y] = moonGeoEcl;
+  const l = Math.hypot(x, y);
+  return { pole: [0, 0, 1], meridian: [-x / l, -y / l, 0] };
+}
+
+/**
+ * Scene-frame basis for a body's spin group: local +Y = pole, local +X = prime
+ * meridian (texture u = 0.5 of three's SphereGeometry), Z = X × Y.
+ */
+export function sceneBasis({ pole, meridian }) {
+  const y = eclToScene(pole);
+  const x = eclToScene(meridian);
+  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+  return { x, y, z };
+}
