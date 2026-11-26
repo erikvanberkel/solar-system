@@ -94,7 +94,7 @@ void main() {
   float corona = 0.75 * exp(-(x - 1.0) * 5.0) + 0.22 * exp(-(x - 1.0) * 1.6) * streamers * fine;
 
   // Star glare in screen terms: dominates when the Sun is small on screen.
-  float glare = (0.5 * exp(-r * 9.0) + 0.12 * exp(-r * 3.0)) * smoothstep(0.2, 0.01, sunFrac);
+  float glare = (0.5 * exp(-r * 9.0) + 0.12 * exp(-r * 3.0)) * (1.0 - smoothstep(0.01, 0.2, sunFrac));
 
   float fade = 1.0 - smoothstep(0.75, 1.0, r);
   vec3 col = vec3(1.0, 0.82, 0.6) * (corona + glare) * fade;

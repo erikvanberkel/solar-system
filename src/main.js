@@ -61,10 +61,9 @@ async function main() {
     camera,
     domElement: view.renderer.domElement,
     world,
-    onFocusChange: (id) => {
-      ui?.setFocus(id);
-      switchHiRes(id);
-    },
+    onFocusChange: (id) => ui?.setFocus(id),
+    // 8K maps swap in on arrival, not mid-flight, so decoding never stalls a flight.
+    onArrive: (id) => switchHiRes(id),
   });
   controller.focus('earth', { instant: true });
   const scale = createScaleAnimator({ duration: 3 });
@@ -97,6 +96,8 @@ async function main() {
     world.compute(clock.jd, t);
     if (t !== tBefore) {
       controller.applyScaleStep({
+        tBefore,
+        tAfter: t,
         focusRadiusBefore,
         focusRadiusAfter: world.radiusKm(controller.focusId),
         extentBefore,

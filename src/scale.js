@@ -99,3 +99,20 @@ export function createScaleAnimator({ duration = 3 } = {}) {
     },
   };
 }
+
+/**
+ * Re-maps a point already mapped at scale tFrom (heliocentric, km) to scale tTo,
+ * by inverting the monotonic distance mapping (bisection in log space).
+ */
+export function remapHeliocentric(v, tFrom, tTo) {
+  const d = Math.hypot(v[0], v[1], v[2]);
+  if (d === 0) return [0, 0, 0];
+  let lo = Math.log(1), hi = Math.log(1e12);
+  for (let i = 0; i < 80; i++) {
+    const mid = (lo + hi) / 2;
+    if (mapHeliocentricDistance(Math.exp(mid), tFrom) < d) lo = mid;
+    else hi = mid;
+  }
+  const f = mapHeliocentricDistance(Math.exp((lo + hi) / 2), tTo) / d;
+  return [v[0] * f, v[1] * f, v[2] * f];
+}

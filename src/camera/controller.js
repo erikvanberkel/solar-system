@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createFlight, advanceFlight, sampleFlight, arrivalDirection } from './flight.js';
-import { isClick } from './input.js';
-import { cameraDistanceAfterScaleStep } from '../scale.js';
+import { createFlight, advanceFlight, sampleFlight, arrivalDirection, pushOutside } from './flight.js';
+import { isClick, shouldFocusOnClick } from './input.js';
+import { cameraDistanceAfterScaleStep, remapHeliocentric } from '../scale.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -14,7 +14,7 @@ const OVERVIEW_ELEVATION = (35 * Math.PI) / 180;
  * the floating origin), smooth flights between bodies, overview framing,
  * click-to-focus picking and scale-switch distance handling.
  */
-export function createCameraController({ camera, domElement, world, onFocusChange }) {
+export function createCameraController({ camera, domElement, world, onFocusChange, onArrive }) {
   const controls = new OrbitControls(camera, domElement);
   controls.enablePan = false;
   controls.enableDamping = true;
@@ -44,8 +44,15 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   }
 
   function arrivalDirFor(id) {
-    if (id === 'sun') return currentDir();
     const target = world.positionKm(id);
+    if (id === 'sun') {
+      // Approach the Sun from where the camera is, so the flight never crosses it.
+      const p = camera.position;
+      const cam = [originKm[0] + p.x * KM_PER_UNIT, originKm[1] + p.y * KM_PER_UNIT, originKm[2] + p.z * KM_PER_UNIT];
+      const v = sub(cam, target);
+      const l = len(v);
+      return l > 1 ? [v[0] / l, v[1] / l, v[2] / l] : currentDir();
+    }
     const toSun = sub(world.positionKm('sun'), target);
     const l = len(toSun);
     return arrivalDirection([toSun[0] / l, toSun[1] / l, toSun[2] / l]);
@@ -64,6 +71,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
       controls.enabled = true;
       controls.update();
       onFocusChange?.(id);
+      onArrive?.(id);
       return;
     }
     const from = flight
@@ -93,12 +101,23 @@ export function createCameraController({ camera, domElement, world, onFocusChang
       advanceFlight(flight, dt);
       const s = sampleFlight(flight, world.positionKm(flightTargetId));
       originKm = s.originKm;
-      placeCamera(s.dir, s.distanceKm);
+      // Bend around bodies: keep the camera at least 1.1 radii from every body.
+      const cam = [0, 1, 2].map((i) => originKm[i] + s.dir[i] * s.distanceKm);
+      const spheres = [...world.views.keys()].map((id) => ({ centerKm: world.positionKm(id), radiusKm: world.radiusKm(id) }));
+      const p = pushOutside(cam, spheres, 1.1);
+      camera.position.set(
+        (p[0] - originKm[0]) / KM_PER_UNIT,
+        (p[1] - originKm[1]) / KM_PER_UNIT,
+        (p[2] - originKm[2]) / KM_PER_UNIT,
+      );
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0);
       if (s.done) {
         flight = null;
         setLimits();
         controls.enabled = true;
         controls.update();
+        onArrive?.(flightTargetId);
       }
       return;
     }
@@ -113,6 +132,8 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     const factor = next / d;
     if (flight) {
       const extentRatio = step.extentAfter / step.extentBefore;
+      // The departure point was mapped at the old scale; move it to the new one.
+      flight.from.originKm = remapHeliocentric(flight.from.originKm, step.tBefore, step.tAfter);
       flight.from.distanceKm *= factor;
       flight.toDistanceKm *= flightFramesSystem ? extentRatio : step.focusRadiusAfter / step.focusRadiusBefore;
       flight.separationKm *= extentRatio;
@@ -145,7 +166,9 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     down = null;
     if (!click) return;
     const id = pick(e.clientX, e.clientY);
-    if (id && id !== focusId) focus(id);
+    if (shouldFocusOnClick({ id, focusId, cameraDistanceKm: distanceKm(), frameDistanceKm: id ? world.frameDistanceKm(id) : 0 })) {
+      focus(id);
+    }
   });
 
   return {

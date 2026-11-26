@@ -4,7 +4,8 @@ import {
   PLANET_IDS, orbitalElements, positionOnOrbit, solveKepler, orbitAnomalies, moonGeocentric,
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
-import { mapHeliocentric, moonOffsetFactor, smoothstep } from '../scale.js';
+import { mapHeliocentric, moonOffsetFactor } from '../scale.js';
+import { orbitOpacityFactor } from './orbitFade.js';
 import { KM_PER_UNIT } from './units.js';
 
 const N = 1024;
@@ -71,14 +72,15 @@ export function createOrbits(scene, world) {
       }
       moon.geometry.attributes.position.needsUpdate = true;
 
-      // Close to a body, the heliocentric orbits only streak across the sky
-      // (the ecliptic seen edge-on), so they fade out; the Moon's orbit stays
-      // while Earth is in focus. The focused body's own orbit fades too.
-      const closeness = cameraDistanceKm / world.radiusKm(focusId);
-      const near = smoothstep(15, 80, closeness);
+      const f0 = world.positionKm(focusId);
+      const fade = {
+        focusId,
+        cameraDistanceKm,
+        focusRadiusKm: world.radiusKm(focusId),
+        focusHelioDistanceKm: Math.hypot(f0[0], f0[1], f0[2]),
+      };
       for (const [id, entry] of lines) {
-        let k = id === 'moon' && focusId === 'earth' ? 1 : near;
-        if (id === focusId) k *= smoothstep(10, 60, closeness);
+        const k = orbitOpacityFactor({ id, ...fade });
         entry.material.opacity = OPACITY * k;
         entry.line.visible = k > 0.001;
       }

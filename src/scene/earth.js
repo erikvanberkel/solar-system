@@ -40,7 +40,7 @@ export function createEarthView(body, store) {
         {
           float nd = dot(normalize(vNormal), sunDirViewEarth);
           vec3 city = texture2D(nightMap, vMapUv).rgb;
-          totalEmissiveRadiance += city * vec3(1.0, 0.85, 0.62) * nightStrength * smoothstep(0.05, -0.15, nd);
+          totalEmissiveRadiance += city * vec3(1.0, 0.85, 0.62) * nightStrength * (1.0 - smoothstep(-0.15, 0.05, nd));
         }`,
       );
   });

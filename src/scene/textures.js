@@ -3,9 +3,13 @@ import * as THREE from 'three';
 // Data maps are sampled as raw values; everything else is colour (sRGB).
 const LINEAR = /normal|specular|clouds/;
 
-/** Loads, caches and releases textures by path relative to textures/. */
+/**
+ * Loads, caches and releases textures by path relative to textures/. Images are
+ * decoded off the main thread (ImageBitmap), so even 8K maps don't freeze the view.
+ */
 export function createTextureStore(renderer) {
-  const loader = new THREE.TextureLoader();
+  const loader = new THREE.ImageBitmapLoader();
+  loader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const cache = new Map();
   const pending = new Map();
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -13,12 +17,18 @@ export function createTextureStore(renderer) {
   function loadOne(path) {
     if (cache.has(path)) return Promise.resolve(cache.get(path));
     if (pending.has(path)) return pending.get(path);
-    const p = loader.loadAsync(`textures/${path}`).then((tex) => {
+    const p = loader.loadAsync(`textures/${path}`).then((bitmap) => {
+      const tex = new THREE.Texture(bitmap);
+      tex.flipY = false; // already flipped while decoding
+      tex.needsUpdate = true;
       tex.colorSpace = LINEAR.test(path) ? THREE.NoColorSpace : THREE.SRGBColorSpace;
       tex.anisotropy = anisotropy;
       cache.set(path, tex);
       pending.delete(path);
       return tex;
+    }, (err) => {
+      pending.delete(path);
+      throw err;
     });
     pending.set(path, p);
     return p;
@@ -46,10 +56,17 @@ export function createTextureStore(renderer) {
     const tex = cache.get(path);
     if (!tex) return;
     tex.dispose();
+    tex.source.data?.close?.();
     cache.delete(path);
   }
 
-  return { loadAll, loadOne, get, release, maxSize: renderer.capabilities.maxTextureSize };
+  /** Uploads a texture to the GPU on its own animation frame (spreads the cost). */
+  async function upload(tex) {
+    await new Promise((r) => requestAnimationFrame(r));
+    renderer.initTexture(tex);
+  }
+
+  return { loadAll, loadOne, get, release, upload, maxSize: renderer.capabilities.maxTextureSize };
 }
 
 /**
@@ -67,6 +84,11 @@ export function createTextureSwitcher(store, slots) {
     if (hiSlots.length === 0) return;
     if (set === 'hi') {
       const textures = await Promise.all(hiSlots.map((s) => store.loadOne(s.set.hi)));
+      // Upload one map per frame before swapping, then swap all at once.
+      for (const tex of new Set(textures)) {
+        if (wanted !== 'hi') break;
+        await store.upload(tex);
+      }
       if (wanted !== 'hi') {
         for (const s of hiSlots) store.release(s.set.hi);
         return;
