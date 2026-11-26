@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createRenderer } from './scene/renderer.js';
 import { createStarfield } from './scene/starfield.js';
 import { createTextureStore } from './scene/textures.js';
 import { createWorld } from './scene/world.js';
 import { BODIES } from './data/bodies.js';
 import { createClock, jdFromDate } from './astro/time.js';
+import { createCameraController } from './camera/controller.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 
@@ -36,13 +36,12 @@ async function main() {
   const world = createWorld(scene, store);
   const clock = createClock({ jd: jdFromDate(new Date()) });
 
-  // Temporary camera: orbit around Earth (replaced by the camera controller).
-  const controls = new OrbitControls(camera, view.renderer.domElement);
-  controls.enableDamping = true;
-  camera.position.set(0, 0, (3.5 * 6378.1) / 1000);
+  world.compute(clock.jd, 0);
+  const controller = createCameraController({ camera, domElement: view.renderer.domElement, world });
+  controller.focus('earth', { instant: true });
 
   document.getElementById('loading').classList.add('done');
-  window.sim = { world, clock, store, scene, camera, view, focus: 'earth' };
+  window.sim = { world, clock, store, scene, camera, view, controller };
 
   let last = performance.now();
   const start = last;
@@ -51,8 +50,8 @@ async function main() {
     last = now;
     clock.tick(dt);
     world.compute(clock.jd, 0);
-    controls.update();
-    world.place(world.positionKm(window.sim.focus), camera, (now - start) / 1000);
+    controller.update(dt);
+    world.place(controller.originKm, camera, (now - start) / 1000);
     view.render();
   });
 }
