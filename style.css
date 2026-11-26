@@ -102,3 +102,50 @@ html, body {
 }
 
 #file-warning a { color: var(--accent); }
+
+/* ---- Labels ---- */
+.labels-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(232, 236, 244, 0.85);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.label .dot {
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+  box-shadow: 0 0 6px var(--c);
+}
+
+.label:hover .name {
+  color: #fff;
+}
+
+.label:hover .dot {
+  background: var(--c);
+}
+
+.label .name {
+  margin-left: var(--offset, 0px);
+}
+
+.label.disc .dot {
+  opacity: 0;
+}

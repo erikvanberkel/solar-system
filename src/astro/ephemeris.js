@@ -102,3 +102,19 @@ export function heliocentricPositions(jd) {
   out.moon = [out.earth[0] + geo[0], out.earth[1] + geo[1], out.earth[2] + geo[2]];
   return out;
 }
+
+/**
+ * Eccentric anomalies for drawing an orbit line that starts and ends exactly
+ * at the planet (E0) and is sampled densely near it, so the line visibly
+ * passes through the planet even at true scale.
+ */
+export function orbitAnomalies(E0, n) {
+  const out = new Float64Array(n + 1);
+  for (let k = 0; k <= n; k++) {
+    const x = k / n;
+    out[k] = E0 + 2 * Math.PI * (x - (0.9 * Math.sin(2 * Math.PI * x)) / (2 * Math.PI));
+  }
+  out[0] = E0;
+  out[n] = E0 + 2 * Math.PI;
+  return out;
+}

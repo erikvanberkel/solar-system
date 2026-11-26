@@ -6,6 +6,8 @@ import { createWorld } from './scene/world.js';
 import { BODIES } from './data/bodies.js';
 import { createClock, jdFromDate } from './astro/time.js';
 import { createCameraController } from './camera/controller.js';
+import { createOrbits } from './scene/orbits.js';
+import { createLabels } from './scene/labels.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 
@@ -39,9 +41,11 @@ async function main() {
   world.compute(clock.jd, 0);
   const controller = createCameraController({ camera, domElement: view.renderer.domElement, world });
   controller.focus('earth', { instant: true });
+  const orbits = createOrbits(scene, world);
+  const labels = createLabels(container, world, { onPick: (id) => controller.focus(id) });
 
   document.getElementById('loading').classList.add('done');
-  window.sim = { world, clock, store, scene, camera, view, controller };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels };
 
   let last = performance.now();
   const start = last;
@@ -52,7 +56,10 @@ async function main() {
     world.compute(clock.jd, 0);
     controller.update(dt);
     world.place(controller.originKm, camera, (now - start) / 1000);
+    orbits.update({ jd: clock.jd, t: 0, originKm: controller.originKm, focusId: controller.focusId, cameraDistanceKm: controller.distanceKm() });
+    labels.update(camera, controller.focusId);
     view.render();
+    labels.render(scene, camera);
   });
 }
 
