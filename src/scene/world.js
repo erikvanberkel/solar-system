@@ -11,11 +11,16 @@ import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
 import { createEnceladusView } from './enceladus.js';
 import { createIoView } from './io.js';
+import { createTritonView } from './triton.js';
+import { bodyDirection } from '../astro/plume.js';
 import { KM_PER_UNIT } from './units.js';
 
 export { KM_PER_UNIT };
 
-const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, io: createIoView, enceladus: createEnceladusView };
+// Sine of the Sun's height below which a place on the ground is too dim to arrive over.
+const LOW_SUN = 0.25;
+
+const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, io: createIoView, enceladus: createEnceladusView, triton: createTritonView };
 
 /**
  * All bodies, positioned from the ephemeris through the scale mapping, with a
@@ -88,7 +93,14 @@ export function createWorld(scene, store, { makeView } = {}) {
     /** Where a flight to a body should view it from, if it has its own preference. */
     arrivalDir(id, towardSun) {
       const view = BODY_BY_ID[id]?.arrival;
-      return view ? arrivalFromSun(towardSun, bases.get(id).y, view) : null;
+      if (!view) return null;
+      const { x, y, z } = bases.get(id);
+      if (!view.over) return arrivalFromSun(towardSun, y, view);
+      // Straight over a place on the ground, unless it is dark there.
+      const d = bodyDirection(view.over.lat, view.over.lonE);
+      const dir = [0, 1, 2].map((k) => d[0] * x[k] + d[1] * y[k] + d[2] * z[k]);
+      const sunHeight = dir[0] * towardSun[0] + dir[1] * towardSun[1] + dir[2] * towardSun[2];
+      return sunHeight > LOW_SUN ? dir : null;
     },
 
     /** Unmapped heliocentric position, ecliptic J2000 km (for real distances). */

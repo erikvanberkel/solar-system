@@ -19,6 +19,9 @@ export const IAU = {
   neptune: { ra: [299.36, 0], dec: [43.46, 0], W: [249.978, 541.1397757] },
   // IAU's W0 of 200.39 runs 0.4° ahead of JPL Horizons (1979–2027); taken off likewise.
   io: { ra: [268.05, -0.009], dec: [64.5, 0.003], W: [199.99, 203.4889538] },
+  // Triton's pole circles widely and its spin runs backwards; the swings are added below.
+  // IAU's W0 of 296.53 trails JPL Horizons by 2.75° (1989–2027); added here, as for Io.
+  triton: { ra: [299.36, 0], dec: [41.17, 0], W: [299.28, -61.2572637] },
   // IAU's W0 of 6.32 runs 4.35° ahead of JPL Horizons (2014–2027), so it is taken off
   // here: the prime meridian then faces Saturn and the orbit built on it fits.
   enceladus: { ra: [40.66, -0.036], dec: [83.52, -0.004], W: [1.97, 262.7318996] },
@@ -44,6 +47,14 @@ export function bodyOrientation(id, jd) {
     ra += 0.094 * Math.sin(J3) + 0.024 * Math.sin(J4);
     dec += 0.04 * Math.cos(J3) + 0.011 * Math.cos(J4);
     W -= 0.085 * Math.sin(J3) + 0.022 * Math.sin(J4);
+  }
+  if (id === 'triton') {
+    const N = (177.85 + 52.316 * T) * DEG;
+    // Amplitudes (degrees) of the terms in N, 2N, 3N … as the IAU lists them.
+    const series = (amplitudes, f) => amplitudes.reduce((sum, a, k) => sum + a * f((k + 1) * N), 0);
+    ra += series([-32.35, -6.28, -2.08, -0.74, -0.28, -0.11, -0.07, -0.02, -0.01], Math.sin);
+    dec += series([22.55, 2.1, 0.55, 0.16, 0.05, 0.02, 0.01], Math.cos);
+    W += series([22.25, 6.73, 2.05, 0.74, 0.28, 0.11, 0.05, 0.02, 0.01], Math.sin);
   }
   const a = ra * DEG, b = dec * DEG, w = (W % 360) * DEG;
   const P = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)];

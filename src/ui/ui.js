@@ -3,6 +3,7 @@ import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDat
 import { speedLabel, dateFromJd } from '../astro/time.js';
 import { plumeActivity } from '../astro/enceladus.js';
 import { MOONS, moonLight } from '../astro/moons.js';
+import { geysersInDaylight } from '../astro/triton.js';
 
 const $ = (id) => document.getElementById(id);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -247,6 +248,10 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
       rows.push([`From ${planet.name}`, formatKm(distance(here, world.trueHeliocentricKm(planet.id)))]);
     }
     if (focusId === 'enceladus') rows.push(['Jet strength', `${Math.round(100 * plumeActivity(clock.jd))}% of peak`]);
+    if (focusId === 'triton') {
+      const lit = geysersInDaylight(clock.jd);
+      rows.push(['Geysers in daylight', lit.length ? lit.join(', ') : 'Neither, for now']);
+    }
     // Otherwise a moon gone black looks like a fault.
     if (MOONS[focusId] && moonLight(focusId, clock.jd).sunlight < 0.5) {
       rows.push(['Sunlight now', `In ${planet.name}’s shadow`]);

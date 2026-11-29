@@ -243,6 +243,8 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   width: 220px;
   max-height: calc(100% - 180px);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -260,6 +262,11 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+/* On a short screen the rows close up, so the whole list still fits. */
+@media (max-height: 880px) and (min-width: 701px) {
+  #bodies button { padding-block: 4px; }
 }
 
 #bodies button:hover { background: rgba(255, 255, 255, 0.06); }

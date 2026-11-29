@@ -7,14 +7,15 @@ import { J2000_JD } from './time.js';
 const DEG = Math.PI / 180;
 
 /**
- * Each of these circles twice for every orbit of a partner moon, and that
- * resonance holds its closest point to the planet at twice the partner's
+ * Io and Enceladus each circle twice for every orbit of a partner moon, and that
+ * resonance holds the closest point to the planet at twice the partner's
  * longitude less its own. `partnerW` is the partner's prime meridian (IAU:
- * degrees at J2000, degrees per day).
+ * degrees at J2000, degrees per day). Triton's orbit is a circle.
  */
 export const MOONS = {
   io: { planet: 'jupiter', semiMajorKm: 421_800, eccentricity: 0.0041, partnerW: [36.022, 101.3747235] /* Europa */ },
   enceladus: { planet: 'saturn', semiMajorKm: 238_040, eccentricity: 0.0047, partnerW: [357.6, 131.5349316] /* Dione */ },
+  triton: { planet: 'neptune', semiMajorKm: 354_759, eccentricity: 0 },
 };
 export const MOON_IDS = Object.keys(MOONS);
 
@@ -22,19 +23,21 @@ export const MOON_IDS = Object.keys(MOONS);
 export const PLANET_GLOBES = {
   jupiter: { equatorKm: 71492, poleKm: 66854 },
   saturn: { equatorKm: 60268, poleKm: 54364 },
+  neptune: { equatorKm: 24764, poleKm: 24341 },
 };
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** Days for one turn, which for these locked moons is one orbit. */
-export const periodDays = (id) => 360 / IAU[id].W[1];
+export const periodDays = (id) => 360 / Math.abs(IAU[id].W[1]);
 
 /**
  * Mean anomaly (radians): 0 at the closest point to the planet. Twice the
- * difference between the moon's longitude and its partner's.
+ * difference between the moon's longitude and its partner's; 0 for a circle.
  */
 export function meanAnomaly(id, jd) {
+  if (!MOONS[id].partnerW) return 0;
   const d = jd - J2000_JD;
   const [w0, rate] = IAU[id].W;
   const [p0, partnerRate] = MOONS[id].partnerW;

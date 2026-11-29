@@ -30,6 +30,17 @@ NASA 3D Resources describes its assets as free and without copyright.
 The unmapped patches at the poles are filled in from their edges.
 Rebuild with `node scripts/fetch-io-map.mjs`.
 
+## NASA Voyager 2 map of Triton
+
+`2k_triton.jpg` and `8k_triton.jpg` are converted from PIA18668, "Map of Triton":
+https://science.nasa.gov/photojournal/map-of-triton/
+
+Credit: NASA/JPL-Caltech/Lunar & Planetary Institute.
+
+Scaled down, the grid lines drawn on it painted over, and the area never imaged
+filled with flat grey. Colours are as published (enhanced, close to natural).
+Rebuild with `node scripts/fetch-triton-map.mjs`.
+
 ## NASA Cassini map of Enceladus
 
 `2k_enceladus.jpg` and `4k_enceladus.jpg` are converted from PIA18435, "Color Maps of

@@ -1,4 +1,5 @@
 import { createPlanetMoonView } from './planetMoon.js';
+import { createPlumes } from './plumes.js';
 import { plumeGrains, plumeActivity, GM_KM3_S2 } from '../astro/enceladus.js';
 
 // Brighter than life, so the dark side can be made out.
@@ -15,6 +16,7 @@ const PLUMES = {
 export function createEnceladusView(body, store) {
   return createPlanetMoonView(body, store, {
     shine: SATURNSHINE,
-    plumes: { grains: plumeGrains(), style: PLUMES, strength: plumeActivity },
+    activity: createPlumes(plumeGrains(), PLUMES),
+    strength: plumeActivity,
   });
 }

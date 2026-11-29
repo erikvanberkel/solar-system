@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createPlanetMoonView } from './planetMoon.js';
+import { createPlumes } from './plumes.js';
 import { addShaderPatch } from './atmosphere.js';
 import { VOLCANOES, volcanoDirection, plumeGrains, GM_KM3_S2 } from '../astro/io.js';
 
@@ -64,7 +65,7 @@ function addLava(view) {
 export function createIoView(body, store) {
   const view = createPlanetMoonView(body, store, {
     shine: JUPITERSHINE,
-    plumes: { grains: plumeGrains(), style: PLUMES },
+    activity: createPlumes(plumeGrains(), PLUMES),
   });
   addLava(view);
   return view;

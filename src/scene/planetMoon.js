@@ -1,18 +1,17 @@
 import * as THREE from 'three';
 import { createPlanetView } from './planet.js';
-import { createPlumes } from './plumes.js';
 import { addShaderPatch } from './atmosphere.js';
 import { moonLight } from '../astro/moons.js';
 import { eclToScene } from '../astro/frames.js';
 
 /**
  * A moon of another planet: darkened when it passes through the planet's
- * shadow, its night side lit faintly by the planet, with plumes rising from it.
- * `shine` is { color, strength }, the planet's light as a share of the albedo
- * under a full planet. `plumes` is { grains, style, strength(jd)? } (see
- * createPlumes).
+ * shadow, its night side lit faintly by the planet, with something rising from
+ * it. `shine` is { color, strength }, the planet's light as a share of the albedo
+ * under a full planet. `activity` is the plumes or geysers: { mesh, update }, as
+ * from createPlumes; `strength(jd)`, if given, says how hard they are blowing.
  */
-export function createPlanetMoonView(body, store, { shine, plumes: { grains, style, strength = () => 1 } }) {
+export function createPlanetMoonView(body, store, { shine, activity, strength = () => 1 }) {
   const material = new THREE.MeshStandardMaterial({ map: store.get(body.textures.map.lo), roughness: 1, metalness: 0 });
   const uniforms = {
     sunlight: { value: 1 },
@@ -40,9 +39,8 @@ export function createPlanetMoonView(body, store, { shine, plumes: { grains, sty
   });
 
   const view = createPlanetView(body, store, { material });
-  const plumes = createPlumes(grains, style);
-  view.spin.add(plumes.mesh);
-  view.plumes = plumes;
+  view.spin.add(activity.mesh);
+  view.activity = activity;
   view.uniforms = uniforms;
 
   const colour = new THREE.Color(shine.color);
@@ -55,7 +53,7 @@ export function createPlanetMoonView(body, store, { shine, plumes: { grains, sty
     uniforms.planetDirView.value.fromArray(eclToScene(light.toPlanet)).transformDirection(frame.camera.matrixWorldInverse);
     view.spin.worldToLocal(sunLocal.copy(sunWorld)).normalize();
     view.spin.worldToLocal(camLocal.copy(frame.camera.position));
-    plumes.update({ timeS: frame.timeS, sunLocal, camLocal, strength: strength(frame.jd), sunlight: light.sunlight });
+    activity.update({ timeS: frame.timeS, sunLocal, camLocal, strength: strength(frame.jd), sunlight: light.sunlight });
   });
   return view;
 }

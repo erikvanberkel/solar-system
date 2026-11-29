@@ -113,6 +113,17 @@ export const BODIES = [
     facts: { massEarths: 17.1, gravity: 11.15, rotationHours: 16.11, orbitDays: 60195, tiltDeg: 28.32, moons: 16, meanTempC: -200 },
     description: 'The windiest planet, with gusts over 2,000 km/h. Sunlight there is 900 times dimmer than on Earth.',
   },
+  {
+    id: 'triton', name: 'Triton', type: 'Moon of Neptune', parent: 'neptune', hotkey: 'r', color: '#e3cfc4',
+    radiusKm: 1353.4, equatorialRadiusKm: 1353.4, polarRadiusKm: 1353.4, frameRadiusKm: 1353.4, frameFactor: 2.7,
+    textures: { map: tex('2k/2k_triton.jpg', '8k/8k_triton.jpg') },
+    // A very thin nitrogen air with a faint haze.
+    atmosphere: { color: '#a9bfe8', intensity: 0.22, thickness: 0.022 }, rings: null,
+    // Looking down on the southern ice, between the two geysers.
+    arrival: { over: { lat: -42, lonE: 17 } },
+    facts: { massEarths: 0.00358, gravity: 0.78, rotationHours: -141.04, orbitDays: 5.876854, tiltDeg: 0, moons: 0, meanTempC: -235 },
+    description: 'It circles Neptune backwards, probably a captured world from the outer solar system. In 1989 Voyager 2 saw dark geysers rise 8 km from its southern ice and trail away on the thin wind. Zoom in to see them.',
+  },
 ];
 
 export const BODY_BY_ID = Object.fromEntries(BODIES.map((b) => [b.id, b]));

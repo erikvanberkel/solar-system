@@ -1,7 +1,7 @@
 # Solar System
 
 A photo-real 3D solar system that runs in your browser: the Sun, the eight planets, the
-Moon, Jupiter's moon Io and Saturn's moon Enceladus, at their real positions for the date shown. Fly to any body, look at it up
+Moon and the moons Io (Jupiter), Enceladus (Saturn) and Triton (Neptune), at their real positions for the date shown. Fly to any body, look at it up
 close, then zoom out to see where it sits among the others. A switch turns the whole
 system smoothly into **true scale**.
 
@@ -25,7 +25,7 @@ loaded from the internet.
 |---|---|
 | Rotate around the focused body | Drag |
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
-| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus |
+| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus, `R` for Triton |
 | Whole system | `0` or **Overview** |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
@@ -183,6 +183,15 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   their grains flying on paths bent by Io's gravity. Real eruptions come and go; the
   app shows the same set at every date. Several heights are rough, and the glow and the
   plumes are brighter than the eye would see them.
+- Triton, from NASA's Voyager 2 map, circling Neptune backwards every 5.9 days (within
+  0.1° of JPL's positions on the dates tested, 1989–2027), under a faint haze. The north
+  was never imaged and is left a flat grey.
+- Its two best-seen geysers, Hili and Mahilani: dark columns 8 km high whose dust
+  drifts west for over 100 km and casts a shadow on the ice. They are tiny next to the
+  moon, so zoom in. Voyager 2 saw them in August 1989 and nobody has looked closely
+  since; the app shows them at every date, at a steady pace. Their exact trail lengths
+  and shapes are made up. Flying to Triton arrives over them when the Sun is up there,
+  and the card says which are in daylight.
 - Enceladus, from NASA's Cassini map, on its 33-hour orbit (within 0.3° of JPL's
   positions on the dates tested, 2014–2027), at its true distance from Saturn in both
   scales. It goes dark in Saturn's shadow, and Saturn lights its night side faintly
@@ -208,6 +217,8 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - `node scripts/fetch-enceladus-map.mjs` rebuilds Enceladus' map from NASA's 18 MB
   original (Windows only).
 - `node scripts/fetch-io-map.mjs` rebuilds Io's map from NASA's original (Windows only).
+- `node scripts/fetch-triton-map.mjs` rebuilds Triton's map from NASA's original
+  (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
@@ -241,9 +252,13 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
   ESA/Gaia/DPAC.
 - Io map: "Jupiter - Io (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
   Volcano positions: [USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/).
+- Triton map: [PIA18668](https://science.nasa.gov/photojournal/map-of-triton/),
+  NASA/JPL-Caltech/Lunar & Planetary Institute. Geysers: Soderblom et al.,
+  [Science, 1990](https://pubs.usgs.gov/publication/70015940); their positions from the
+  USGS Gazetteer of Planetary Nomenclature.
 - Enceladus map: [PIA18435](https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/),
   NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. Reference
-  positions for both moons' orbits: NASA/JPL Horizons.
+  positions for these moons' orbits: NASA/JPL Horizons.
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink orbital data: [CelesTrak](https://celestrak.org).

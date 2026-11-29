@@ -5,8 +5,8 @@ import { BODIES, BODY_BY_ID } from '../src/data/bodies.js';
 import { PLANET_IDS } from '../src/astro/ephemeris.js';
 
 test('bodies are the Sun, the planets and their moons in UI order', () => {
-  assert.deepEqual(BODIES.map((b) => b.id), ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'enceladus', 'uranus', 'neptune']);
-  for (const id of ['sun', 'moon', 'io', 'enceladus', ...PLANET_IDS]) assert.equal(BODY_BY_ID[id].id, id);
+  assert.deepEqual(BODIES.map((b) => b.id), ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'enceladus', 'uranus', 'neptune', 'triton']);
+  for (const id of ['sun', 'moon', 'io', 'enceladus', 'triton', ...PLANET_IDS]) assert.equal(BODY_BY_ID[id].id, id);
 });
 
 test('every texture file exists', () => {
@@ -27,6 +27,7 @@ test('hotkeys are unique', () => {
   assert.equal(BODY_BY_ID.moon.hotkey, 'm');
   assert.equal(BODY_BY_ID.enceladus.hotkey, 'e');
   assert.equal(BODY_BY_ID.io.hotkey, 'i');
+  assert.equal(BODY_BY_ID.triton.hotkey, 'r');
 });
 
 test('facts are complete numbers', () => {
@@ -52,4 +53,5 @@ test('key physical values', () => {
   assert.equal(BODY_BY_ID.moon.parent, 'earth');
   assert.equal(BODY_BY_ID.enceladus.parent, 'saturn');
   assert.equal(BODY_BY_ID.io.parent, 'jupiter');
+  assert.equal(BODY_BY_ID.triton.parent, 'neptune');
 });
