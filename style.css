@@ -640,7 +640,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
     top: 82px;
     left: 10px;
     z-index: 2;
-    max-height: calc(100% - 82px - 150px);
+    max-height: calc(100% - 82px - 162px);
   }
 
   #info {
@@ -648,14 +648,14 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
     left: 10px;
     right: 10px;
     width: auto;
-    max-height: calc(100% - 82px - 150px);
+    max-height: calc(100% - 82px - 162px);
     padding: 12px 14px;
   }
 
   #controls {
     left: 10px;
     right: 10px;
-    bottom: 56px; /* above the credits, four short lines on a phone */
+    bottom: 68px; /* above the credits, up to five short lines on a phone */
     transform: none;
     flex-wrap: wrap;
     justify-content: center;

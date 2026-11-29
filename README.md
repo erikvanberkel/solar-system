@@ -173,12 +173,17 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - Earth with terrain relief, glinting oceans, drifting clouds, city lights on the night
   side and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
 - Saturn's rings with the planet's shadow across them and their shadow on the planet.
+- The Milky Way and the stars behind the planets, from NASA's star map of 1.7 billion
+  catalogued stars, in their true directions: the band crosses the planets' orbits at
+  about 60°, with its bright centre in Sagittarius.
 - 8K textures load automatically for the body you fly to.
 
 ## Development
 
 - `npm test` runs the unit tests (Node 18+, no dependencies to install).
-- `node scripts/fetch-textures.mjs` re-downloads the textures.
+- `node scripts/fetch-textures.mjs` re-downloads the planet textures.
+- `node scripts/fetch-starmap.mjs` rebuilds the star map from NASA's 125 MB original
+  (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
@@ -205,8 +210,11 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 
 ## Credits
 
-- Planet, Sun, Moon, ring and Milky Way textures: [Solar System Scope](https://www.solarsystemscope.com/textures/),
+- Planet, Sun, Moon and ring textures: [Solar System Scope](https://www.solarsystemscope.com/textures/),
   licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (based on NASA imagery).
+- Milky Way and stars: [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851),
+  NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
+  ESA/Gaia/DPAC.
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink orbital data: [CelesTrak](https://celestrak.org).

@@ -16,8 +16,8 @@ import { createVoyagerScenario } from './scenarios/voyager.js';
 import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
 
-const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
-const MILKY_WAY_HI = '8k/8k_stars_milky_way.jpg';
+const MILKY_WAY_LO = '2k/2k_starmap.jpg';
+const MILKY_WAY_HI = '8k/8k_starmap.jpg';
 
 function initialTexturePaths() {
   const paths = new Set([MILKY_WAY_LO]);

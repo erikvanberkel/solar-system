@@ -15,3 +15,9 @@ export function equToEcl([x, y, z]) {
 export function eclToScene([x, y, z]) {
   return [x, z, -y];
 }
+
+/**
+ * Turn about the scene's x axis that carries a sky map drawn in equatorial
+ * coordinates (celestial north up the y axis) into the scene's ecliptic frame.
+ */
+export const SKY_TILT_X_RAD = -OBLIQUITY_J2000_RAD;
