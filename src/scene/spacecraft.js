@@ -1,0 +1,71 @@
+import * as THREE from 'three';
+import { KM_PER_UNIT } from './units.js';
+
+/**
+ * Loads a spacecraft model in the app's own plain format (see
+ * scripts/convert-voyager-model.mjs): a JSON header and one binary holding
+ * positions, normals and indices, with a material per group.
+ */
+export async function loadSpacecraftModel(baseUrl) {
+  const [header, buffer] = await Promise.all([
+    fetch(`${baseUrl}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${baseUrl}.json: HTTP ${r.status}`)))),
+    fetch(`${baseUrl}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${baseUrl}.bin: HTTP ${r.status}`)))),
+  ]);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buffer, 0, 3 * header.vertexCount), 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buffer, header.normalsOffset, 3 * header.vertexCount), 3, true));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer, header.indicesOffset, header.indexCount), 1));
+  for (const g of header.groups) geometry.addGroup(g.start, g.count, g.material);
+  const materials = header.materials.map((m) => {
+    // Darkened a little: at full strength the sunlit side is bright enough to trip the Sun's bloom.
+    const color = new THREE.Color(m.color[0], m.color[1], m.color[2]).multiplyScalar(0.68);
+    return new THREE.MeshStandardMaterial({
+      color,
+      metalness: m.metalness,
+      roughness: Math.max(m.roughness, 0.9),
+      // A trace of its own colour, so the side turned from the Sun is not a black hole.
+      emissive: color.clone().multiplyScalar(0.035),
+      side: THREE.DoubleSide,
+    });
+  });
+  return { mesh: new THREE.Mesh(geometry, materials), radiusM: header.radiusM };
+}
+
+/**
+ * A spacecraft as something the world can hold: positioned like a body, but
+ * turning itself so its dish (model +Y) points at a target.
+ * `magnify` draws it larger than life; real spacecraft are a few metres across.
+ */
+export function createSpacecraftView({ id, name, color, model, magnify }) {
+  const group = new THREE.Group();
+  group.name = id;
+  const metre = magnify / 1000 / KM_PER_UNIT; // one model metre in scene units
+  model.mesh.scale.setScalar(metre);
+  group.add(model.mesh);
+
+  const y = new THREE.Vector3(), x = new THREE.Vector3(), z = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const NORTH = new THREE.Vector3(0, 1, 0);
+
+  return {
+    id,
+    body: { name, color },
+    group,
+    mesh: model.mesh,
+    pickables: [],
+    /** Hidden objects get no label. */
+    hidden: true,
+    radiusKm: (model.radiusM * magnify) / 1000,
+    setTextureSet: async () => {},
+    /** Points the dish along dir (scene frame); roll is held against ecliptic north, like a star lock. */
+    pointDish(dir) {
+      y.copy(dir).normalize();
+      z.copy(NORTH).addScaledVector(y, -NORTH.dot(y));
+      if (z.lengthSq() < 1e-8) z.set(1, 0, 0).addScaledVector(y, -y.x);
+      z.normalize();
+      x.crossVectors(y, z);
+      model.mesh.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
+    },
+    update() {},
+  };
+}

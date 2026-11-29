@@ -7,6 +7,7 @@
   "scripts": {
     "test": "node --test test/",
     "fetch-textures": "node scripts/fetch-textures.mjs",
-    "fetch-starlink": "node scripts/fetch-starlink.mjs"
+    "fetch-starlink": "node scripts/fetch-starlink.mjs",
+    "fetch-voyager": "node scripts/fetch-voyager.mjs"
   }
 }

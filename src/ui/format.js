@@ -46,3 +46,19 @@ export function formatDateTimeUTC(date) {
   const p = (n) => String(n).padStart(2, '0');
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()} ${p(date.getUTCHours())}:${p(date.getUTCMinutes())} UTC`;
 }
+
+export function formatDateUTC(date) {
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+/** Elapsed time from a count of days: hours and minutes, then days, then years and days. */
+export function formatElapsed(days) {
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  if (days < 1) {
+    const totalMin = Math.round(days * 1440);
+    return `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
+  }
+  const years = Math.floor(days / 365.25);
+  const rest = Math.floor(days - years * 365.25);
+  return years === 0 ? plural(rest, 'day') : `${plural(years, 'year')} ${plural(rest, 'day')}`;
+}

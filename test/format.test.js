@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC } from '../src/ui/format.js';
+import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatElapsed, formatDateUTC } from '../src/ui/format.js';
 
 test('formatKm', () => {
   assert.equal(formatKm(384400), '384,400 km');
@@ -35,4 +35,16 @@ test('formatDays', () => {
 test('formatDateTimeUTC', () => {
   assert.equal(formatDateTimeUTC(new Date(Date.UTC(2026, 10, 26, 18, 40))), '26 Nov 2026 18:40 UTC');
   assert.equal(formatDateTimeUTC(new Date(Date.UTC(2026, 0, 5, 3, 7))), '5 Jan 2026 03:07 UTC');
+});
+
+test('formatElapsed counts mission time in the units that fit', () => {
+  assert.equal(formatElapsed(0.05), '1 h 12 min');
+  assert.equal(formatElapsed(1), '1 day');
+  assert.equal(formatElapsed(181.4), '181 days');
+  assert.equal(formatElapsed(546.2), '1 year 180 days');
+  assert.equal(formatElapsed(17983), '49 years 85 days');
+});
+
+test('formatDateUTC gives the day without the time', () => {
+  assert.equal(formatDateUTC(new Date(Date.UTC(1979, 2, 5, 12, 5))), '5 Mar 1979');
 });

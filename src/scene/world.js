@@ -29,6 +29,7 @@ export function createWorld(scene, store, { makeView } = {}) {
 
   const posKm = new Map();
   const bases = new Map();
+  const objects = new Map(); // things that are not bodies: spacecraft
   let helio = null;
   let jdNow = 0;
   const m4 = new THREE.Matrix4();
@@ -53,6 +54,20 @@ export function createWorld(scene, store, { makeView } = {}) {
       const f = moonOffsetFactor(t);
       posKm.set('moon', eclToScene([earth[0] + geo[0] * f, earth[1] + geo[1] * f, earth[2] + geo[2] * f]));
       bases.set('moon', sceneBasis(moonOrientation(geo)));
+      for (const [id, object] of objects) posKm.set(id, object.compute(jd, t, helio));
+    },
+
+    /**
+     * Adds something that is not a body, such as a spacecraft, so it can be
+     * focused, flown to and labelled like one. `object` is
+     * { id, view, radiusKm, frameDistanceKm, compute(jd, t, planets) → scene-frame km,
+     *   trueHeliocentricKm() }; its view orients itself in view.update.
+     */
+    addObject(object) {
+      objects.set(object.id, object);
+      views.set(object.id, object.view);
+      scene.add(object.view.group);
+      posKm.set(object.id, object.compute(jdNow, world.t, helio));
     },
 
     /** Mapped position in the scene frame, km. */
@@ -62,14 +77,16 @@ export function createWorld(scene, store, { makeView } = {}) {
 
     /** Unmapped heliocentric position, ecliptic J2000 km (for real distances). */
     trueHeliocentricKm(id) {
-      return helio[id];
+      return objects.get(id)?.trueHeliocentricKm() ?? helio[id];
     },
 
     radiusKm(id) {
+      if (objects.has(id)) return objects.get(id).radiusKm;
       return id === 'sun' ? sunRadiusKm(world.t) : BODY_BY_ID[id].equatorialRadiusKm;
     },
 
     frameDistanceKm(id) {
+      if (objects.has(id)) return objects.get(id).frameDistanceKm;
       if (id === 'sun') return 3.5 * sunRadiusKm(world.t);
       const b = BODY_BY_ID[id];
       return b.frameFactor * b.frameRadiusKm;
@@ -89,6 +106,7 @@ export function createWorld(scene, store, { makeView } = {}) {
           (p[2] - originKm[2]) / KM_PER_UNIT,
         );
         const b = bases.get(id);
+        if (!b) continue; // not a body: orients itself
         m4.makeBasis(vx.fromArray(b.x), vy.fromArray(b.y), vz.fromArray(b.z));
         view.spin.quaternion.setFromRotationMatrix(m4);
         if (id === 'sun') view.group.scale.setScalar(sunScale);

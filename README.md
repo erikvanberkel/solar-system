@@ -28,6 +28,7 @@ loaded from the internet.
 | Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon |
 | Whole system | `0` or **Overview** |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
+| Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Pause / play | `Space` |
 | Slower / faster (past zero runs time backwards) | `,` / `.` |
 | Jump to the current date and time | **Now** |
@@ -62,6 +63,28 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   constellation is always the one from the snapshot date, whatever the clock says.
   `npm run fetch-starlink` downloads a fresh snapshot.
 
+- **Voyager 1:** the spacecraft's whole flight, from launch on 5 September 1977 past
+  Jupiter and Saturn and out to where it is today, along the trajectory JPL publishes.
+  Its path is drawn through the system: bright where it has flown, faint where it is
+  still to go.
+  - **Milestones** in the card (launch, the two flybys, the 1990 family portrait,
+    interstellar space, one light-day out, today) jump the clock to that moment.
+  - **Follow** circles the spacecraft from outside. **On board** is the first-person
+    view: drag to look around, scroll to zoom the lens, and pick what to face (the
+    next planet, Earth, or straight ahead).
+  - **Auto pace** runs the clock slowly through a flyby and fast across the empty
+    stretches, and stops on reaching today. Changing the speed yourself turns it off.
+  - The spacecraft is NASA's model, drawn 1,000 times its real size (it is a 3.7 m
+    dish), with the dish kept pointing at Earth.
+
+  True scale shows the flybys at their real distances (349,000 km from Jupiter's
+  centre, 184,000 km from Saturn's). In the viewable scale, where distances are
+  squeezed about a thousandfold but planets are full size, a pass is shown much closer
+  in than it was, though always clear of the planet and of Saturn's rings. The app's
+  planets are only approximately where the real ones were, so near a planet the path
+  is the real path relative to that planet. Io, Titan and the other moons Voyager
+  visited are not in the app. `npm run fetch-voyager` re-downloads the trajectory.
+
 ## What's realistic
 
 - Planet positions from JPL's approximate planetary elements (accurate to well under a
@@ -79,6 +102,9 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - `npm test` runs the unit tests (Node 18+, no dependencies to install).
 - `node scripts/fetch-textures.mjs` re-downloads the textures.
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
+- `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
+- `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
+  (a one-off; see the file for how to run it).
 - `window.sim` in the browser console exposes the running simulation for debugging.
 - three.js 0.187.0 is vendored in `vendor/three/`; there is no build step.
 
@@ -86,6 +112,8 @@ Code layout: `src/astro/` (time, ephemeris, rotation; pure and tested), `src/sca
 `src/camera/` (flights, controller), `src/scene/` (rendering), `src/ui/` (overlay),
 `src/data/bodies.js` (facts and settings), `src/scenarios/` (the scenario switcher and
 each scenario; a scenario is `{ id, name, anchor, start, stop, update, card, liveRows }`).
+A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
+the camera can focus it like a body.
 
 ## Credits
 
@@ -94,6 +122,8 @@ each scenario; a scenario is `{ id, name, anchor, start, stop, update, card, liv
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink orbital data: [CelesTrak](https://celestrak.org).
+- Voyager 1 trajectory: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
+- Voyager model: "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).
 

@@ -12,6 +12,7 @@ import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
 import { createScenarioManager } from './scenarios/manager.js';
 import { createStarlinkScenario } from './scenarios/starlink.js';
+import { createVoyagerScenario } from './scenarios/voyager.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 const MILKY_WAY_HI = '8k/8k_stars_milky_way.jpg';
@@ -76,7 +77,10 @@ async function main() {
     canvas: view.renderer.domElement,
   });
 
-  const scenarios = createScenarioManager([createStarlinkScenario({ scene, world, clock, controller })]);
+  const scenarios = createScenarioManager([
+    createStarlinkScenario({ scene, world, clock, controller }),
+    createVoyagerScenario({ scene, camera, world, clock, controller, labels }),
+  ]);
 
   ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });
   ui.setFocus(controller.focusId);

@@ -33,6 +33,55 @@ const bodyCard = (body) => ({
   legend: null,
 });
 
+/** Labelled groups of buttons: `[{ label, options: [{ label, active, select }] }]`. */
+function fillControls(box, groups, onChange) {
+  box.replaceChildren(
+    ...groups.map((g) => {
+      const row = document.createElement('div');
+      row.className = 'control-row';
+      const name = document.createElement('span');
+      name.className = 'muted';
+      name.textContent = g.label;
+      const set = document.createElement('div');
+      set.className = 'segmented';
+      set.setAttribute('role', 'group');
+      set.setAttribute('aria-label', g.label);
+      for (const o of g.options) {
+        const b = document.createElement('button');
+        b.textContent = o.label;
+        b.classList.toggle('active', o.active);
+        b.setAttribute('aria-pressed', String(o.active));
+        b.addEventListener('click', () => {
+          o.select();
+          onChange();
+        });
+        set.appendChild(b);
+      }
+      row.append(name, set);
+      return row;
+    }),
+  );
+}
+
+/** Steps along a story: `[{ label, note, current, go }]`; picking one calls go and then `onChange`. */
+function fillSteps(list, steps, onChange) {
+  list.replaceChildren(
+    ...steps.map((s) => {
+      const li = document.createElement('li');
+      const b = document.createElement('button');
+      b.classList.toggle('current', s.current);
+      if (s.current) b.setAttribute('aria-current', 'step');
+      b.innerHTML = `<span class="dot"></span><span>${s.label}</span><span class="value">${s.note}</span>`;
+      b.addEventListener('click', () => {
+        s.go();
+        onChange();
+      });
+      li.appendChild(b);
+      return li;
+    }),
+  );
+}
+
 /** Legend rows; a row with a `toggle` is a switch that calls it and then `onToggle`. */
 function fillLegend(list, rows, onToggle) {
   list.replaceChildren(
@@ -88,11 +137,16 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<span class="dot"></span><span>${s.name}</span><span class="key">${s.hotkey ?? ''}</span>`;
     b.addEventListener('click', () => {
-      scenarios.toggle(s.id);
+      pickScenario(s);
       b.blur();
     });
     nav.appendChild(b);
     scenarioButtons.set(s.id, b);
+  }
+  /** Starts a scenario; returns to a running one if the view has wandered off; otherwise stops it. */
+  function pickScenario(s) {
+    if (scenarios.active === s && s.anchor !== focusId) controller.focus(s.anchor);
+    else scenarios.toggle(s.id);
   }
   scenarios.onChange(() => {
     for (const [sid, b] of scenarioButtons) {
@@ -110,15 +164,24 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
   let focusId = null;
   const shownScenario = () => (scenarios.active?.anchor === focusId ? scenarios.active : null);
 
+  let cardKey = null;
   function renderCard() {
     if (!focusId) return;
-    const card = shownScenario()?.card() ?? bodyCard(BODY_BY_ID[focusId]);
+    const scenario = shownScenario();
+    // A scenario's own object can take focus a moment before the scenario counts as running.
+    if (!scenario && !BODY_BY_ID[focusId]) return;
+    cardKey = scenario?.cardKey?.() ?? null;
+    const card = scenario?.card() ?? bodyCard(BODY_BY_ID[focusId]);
     $('info').style.setProperty('--c', card.color);
     $('info-name').textContent = card.name;
     $('info-type').textContent = card.type;
     $('info-facts').innerHTML = dl(card.facts);
     $('info-legend').hidden = !card.legend;
     fillLegend($('info-legend'), card.legend ?? [], renderCard);
+    $('info-controls').hidden = !card.controls;
+    fillControls($('info-controls'), card.controls ?? [], renderCard);
+    $('info-steps').hidden = !card.steps;
+    fillSteps($('info-steps'), card.steps ?? [], renderCard);
     $('info-desc').textContent = card.description;
     updateLive();
   }
@@ -133,9 +196,15 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     if (!focusId) return;
     const scenario = shownScenario();
     if (scenario) {
+      // A scenario's card can change on its own (a milestone passes, the view changes).
+      if (scenario.cardKey && scenario.cardKey() !== cardKey) {
+        renderCard();
+        return;
+      }
       $('info-live').innerHTML = dl(scenario.liveRows());
       return;
     }
+    if (!BODY_BY_ID[focusId]) return;
     const here = world.trueHeliocentricKm(focusId);
     const rows = [];
     if (focusId !== 'sun') {
@@ -176,7 +245,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (planetKeys.has(k)) controller.focus(planetKeys.get(k));
-    else if (scenarioKeys.has(k)) scenarios.toggle(scenarioKeys.get(k));
+    else if (scenarioKeys.has(k)) pickScenario(scenarios.list.find((s) => s.id === scenarioKeys.get(k)));
     else if (k === '0') controller.overview();
     else if (k === ' ') clock.togglePause();
     else if (k === ',') clock.slower();

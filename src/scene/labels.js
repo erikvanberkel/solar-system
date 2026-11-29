@@ -13,7 +13,7 @@ export function createLabels(container, world, { onPick, canvas }) {
   container.appendChild(renderer.domElement);
 
   const labels = new Map();
-  for (const [id, view] of world.views) {
+  function add(id, view) {
     const el = document.createElement('div');
     el.className = 'label';
     el.style.setProperty('--c', view.body.color);
@@ -37,6 +37,7 @@ export function createLabels(container, world, { onPick, canvas }) {
     view.group.add(obj);
     labels.set(id, obj);
   }
+  for (const [id, view] of world.views) add(id, view);
 
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
@@ -76,11 +77,17 @@ export function createLabels(container, world, { onPick, canvas }) {
       renderer.domElement.style.display = v ? '' : 'none';
     },
     resize,
+    /** Labels something added to the world after start-up. */
+    add,
     update(camera, focusId) {
       if (!visible) return;
       const h = container.clientHeight;
       const focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
       for (const [id, obj] of labels) {
+        if (world.views.get(id).hidden) {
+          obj.visible = false;
+          continue;
+        }
         const pos = world.views.get(id).group.position;
         const dist = camera.position.distanceTo(pos);
         const rpx = screenRadiusPx(world.radiusKm(id) / KM_PER_UNIT, dist, camera.fov, h);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createFlight, advanceFlight, sampleFlight, arrivalDirection, pushOutside } from './flight.js';
+import { createFlight, advanceFlight, sampleFlight, arrivalDirection, pushOutside, easeInOutCubic } from './flight.js';
+import { MAX_FRAME_DT } from '../astro/time.js';
 import { isClick, shouldFocusOnClick } from './input.js';
 import { cameraDistanceAfterScaleStep, remapHeliocentric } from '../scale.js';
 import { KM_PER_UNIT } from '../scene/units.js';
@@ -8,11 +9,16 @@ import { KM_PER_UNIT } from '../scene/units.js';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const OVERVIEW_ELEVATION = (35 * Math.PI) / 180;
+const DEFAULT_FOV = 45;
+const FIRST_PERSON_SECONDS = 1.2; // gliding into and out of the first-person view
+const TURN_SECONDS = 0.8; // turning to face a new target
+const MAX_ELEVATION = 1.55;
 
 /**
  * Orbit camera around the focused body (always at the scene origin thanks to
  * the floating origin), smooth flights between bodies, overview framing,
- * click-to-focus picking and scale-switch distance handling.
+ * click-to-focus picking and scale-switch distance handling. It also offers a
+ * first-person view: the camera sits at the focus point and looks outward.
  */
 export function createCameraController({ camera, domElement, world, onFocusChange, onArrive }) {
   const controls = new OrbitControls(camera, domElement);
@@ -28,6 +34,100 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   let flightTargetId = null;
   let flightFramesSystem = false; // overview flights frame the system, others the body
   let originKm = [0, 0, 0];
+
+  // First-person state: { blend 0…1, target 0|1, orbitPos, orbitQuat, yaw, pitch, fov, lookDir, turn, turnFrom }.
+  let fp = null;
+  const fpQuat = new THREE.Quaternion();
+  const fpForward = new THREE.Vector3();
+  const tmpQuat = new THREE.Quaternion();
+  const lookMatrix = new THREE.Matrix4();
+  const ZERO = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
+
+  /** Sets fpForward and fpQuat: the look target's direction plus the user's drag offsets. */
+  function firstPersonOrientation() {
+    const d = fp.lookDir();
+    const az = Math.atan2(d[0], d[2]) + fp.yaw;
+    const el0 = Math.asin(Math.max(-1, Math.min(1, d[1])));
+    const el = Math.max(-MAX_ELEVATION, Math.min(MAX_ELEVATION, el0 + fp.pitch));
+    fp.pitch = el - el0;
+    fpForward.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+    fpQuat.setFromRotationMatrix(lookMatrix.lookAt(ZERO, fpForward, UP));
+  }
+
+  /**
+   * Glides into (or out of) the first-person view of the focused object.
+   * lookDir() returns the scene-frame unit vector to face; dragging looks
+   * around from there and the wheel zooms the lens.
+   */
+  function setFirstPerson(on, { lookDir } = {}) {
+    if (on) {
+      if (flight || !lookDir) return;
+      if (fp) {
+        fp.target = 1;
+        return;
+      }
+      fp = {
+        blend: 0, target: 1, orbitPos: camera.position.clone(), orbitQuat: camera.quaternion.clone(),
+        yaw: 0, pitch: 0, fov: DEFAULT_FOV, lookDir, turn: 1, turnFrom: new THREE.Quaternion(),
+      };
+      controls.enabled = false;
+    } else if (fp && fp.target === 1) {
+      // Pull straight back along the line of sight to the usual framing distance.
+      firstPersonOrientation();
+      fp.orbitPos.copy(fpForward).multiplyScalar(-world.frameDistanceKm(focusId) / KM_PER_UNIT);
+      fp.orbitQuat.copy(fpQuat);
+      fp.target = 0;
+    }
+  }
+
+  /** Turns the first-person view to face a new target. */
+  function setLook(lookDir) {
+    if (!fp) return;
+    fp.turnFrom.copy(camera.quaternion);
+    fp.turn = 0;
+    fp.lookDir = lookDir;
+    fp.yaw = 0;
+    fp.pitch = 0;
+  }
+
+  /** Drops out of first-person at once, e.g. when a flight to another body starts. */
+  function leaveFirstPersonNow() {
+    firstPersonOrientation();
+    camera.position.copy(fpForward).multiplyScalar(-world.frameDistanceKm(focusId) / KM_PER_UNIT);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(0, 0, 0);
+    fp = null;
+  }
+
+  function updateFov(dt) {
+    const want = fp && fp.target === 1 ? fp.fov : DEFAULT_FOV;
+    if (Math.abs(camera.fov - want) < 1e-3) return;
+    camera.fov += (want - camera.fov) * (1 - Math.exp(-Math.min(dt, MAX_FRAME_DT) * 8));
+    camera.updateProjectionMatrix();
+  }
+
+  function updateFirstPerson(dt) {
+    originKm = [...world.positionKm(focusId)];
+    const step = Math.min(dt, MAX_FRAME_DT);
+    fp.blend = fp.target > fp.blend ? Math.min(1, fp.blend + step / FIRST_PERSON_SECONDS) : Math.max(0, fp.blend - step / FIRST_PERSON_SECONDS);
+    firstPersonOrientation();
+    if (fp.turn < 1) {
+      fp.turn = Math.min(1, fp.turn + step / TURN_SECONDS);
+      fpQuat.copy(tmpQuat.copy(fp.turnFrom).slerp(fpQuat, easeInOutCubic(fp.turn)));
+    }
+    const e = easeInOutCubic(fp.blend);
+    camera.position.copy(fp.orbitPos).multiplyScalar(1 - e);
+    camera.quaternion.copy(fp.orbitQuat).slerp(fpQuat, e);
+    if (fp.target === 0 && fp.blend === 0) {
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0);
+      fp = null;
+      setLimits();
+      controls.enabled = true;
+      controls.update();
+    }
+  }
 
   const distanceKm = () => camera.position.length() * KM_PER_UNIT;
   const currentDir = () => camera.position.clone().normalize().toArray();
@@ -59,6 +159,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   }
 
   function focus(id, { instant = false, distanceKm: toDistance, dir, framesSystem = false } = {}) {
+    if (fp) leaveFirstPersonNow();
     toDistance ??= world.frameDistanceKm(id);
     const toDir = dir ?? arrivalDirFor(id);
     const target = world.positionKm(id);
@@ -97,6 +198,11 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   }
 
   function update(dt) {
+    updateFov(dt);
+    if (fp) {
+      updateFirstPerson(dt);
+      return;
+    }
     if (flight) {
       advanceFlight(flight, dt);
       const s = sampleFlight(flight, world.positionKm(flightTargetId));
@@ -157,9 +263,28 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   }
 
   let down = null;
+  let last = null;
   domElement.addEventListener('pointerdown', (e) => {
     down = { x: e.clientX, y: e.clientY };
+    last = { x: e.clientX, y: e.clientY };
   });
+  // First-person: dragging pulls the sky along with the pointer, the wheel zooms the lens.
+  domElement.addEventListener('pointermove', (e) => {
+    if (!fp || fp.target !== 1 || !last || !(e.buttons & 1)) return;
+    const radPerPx = ((camera.fov * Math.PI) / 180) / domElement.clientHeight;
+    fp.yaw += (e.clientX - last.x) * radPerPx;
+    fp.pitch += (e.clientY - last.y) * radPerPx;
+    last = { x: e.clientX, y: e.clientY };
+  });
+  domElement.addEventListener(
+    'wheel',
+    (e) => {
+      if (!fp || fp.target !== 1) return;
+      e.preventDefault();
+      fp.fov = Math.min(75, Math.max(1.5, fp.fov * Math.exp(e.deltaY * 0.001)));
+    },
+    { passive: false },
+  );
   domElement.addEventListener('pointerup', (e) => {
     if (!down) return;
     const click = isClick(down, { x: e.clientX, y: e.clientY });
@@ -185,6 +310,12 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     applyScaleStep,
     distanceKm,
     isFlying: () => flight !== null,
+    /** True while in (or gliding into) the first-person view. */
+    get firstPerson() {
+      return fp !== null && fp.target === 1;
+    },
+    setFirstPerson,
+    setLook,
     pick,
   };
 }

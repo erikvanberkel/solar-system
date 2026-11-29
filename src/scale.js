@@ -42,6 +42,59 @@ export function mapHeliocentric(v, t) {
   return [v[0] * f, v[1] * f, v[2] * f];
 }
 
+const CLEAR_HALF_RADII = 10; // the clearance is halfway between its two limits this many radii out
+const CLEAR_FADE_KM = [1 * AU_KM, 6 * AU_KM]; // true distance over which a planet's influence dies away
+
+/**
+ * Like mapHeliocentric, for a point that passes close to planets (a spacecraft).
+ * The viewable scale squeezes distances from the Sun about a thousandfold but
+ * keeps planets full size, so a flyby mapped the plain way would run through
+ * the planet. Around each anchor `{ posKm, radiusKm, clearRadii: [min, max] }`
+ * (true heliocentric position) the point is therefore held clear of the planet:
+ * it is shown at least `min` planet radii from the centre at the surface,
+ * rising toward `max` farther out, in its true direction from the planet. The
+ * shown distance still shrinks all the way in and grows all the way out, so a
+ * flyby reads as a swing past the planet. A few AU away the plain mapping is
+ * back in full. At t = 1 the result is the point itself.
+ */
+export function mapNearPlanets(p, t, anchors) {
+  const base = mapHeliocentric(p, t);
+  if (t >= 1) return base;
+  const viewable = t <= 0 ? base : mapHeliocentric(p, 0);
+  const shift = [0, 0, 0];
+  let total = 0;
+  for (const a of anchors) {
+    const rel = [p[0] - a.posKm[0], p[1] - a.posKm[1], p[2] - a.posKm[2]];
+    const r = Math.hypot(rel[0], rel[1], rel[2]);
+    if (r === 0 || r >= CLEAR_FADE_KM[1]) continue;
+    const [lo, hi] = a.clearRadii;
+    const fade = 1 - smoothstep(Math.log(CLEAR_FADE_KM[0]), Math.log(CLEAR_FADE_KM[1]), Math.log(r));
+    const clear = a.radiusKm * (lo + ((hi - lo) * r) / (r + CLEAR_HALF_RADII * a.radiusKm)) * fade;
+
+    // In the viewable scale: where the plain mapping puts the point relative to the planet.
+    const planet0 = mapHeliocentric(a.posKm, 0);
+    const out = [viewable[0] - planet0[0], viewable[1] - planet0[1], viewable[2] - planet0[2]];
+    const h = Math.hypot(out[0], out[1], out[2]);
+    const ratio = h > 0 ? clear / h : Infinity;
+    const shown0 = Math.hypot(h, clear);
+    // Direction: the true one where the clearance dominates, the plain mapping's where it does not.
+    const w = smoothstep(0, 1, ratio);
+    const dir = [0, 1, 2].map((k) => (h > 0 ? ((1 - w) * out[k]) / h : 0) + (w * rel[k]) / r);
+
+    // At scale t: from the viewable picture toward the true offset.
+    const shown = lerpLog(shown0, r, t);
+    for (let k = 0; k < 3; k++) dir[k] = (1 - t) * dir[k] + (t * rel[k]) / r;
+    const dl = Math.hypot(dir[0], dir[1], dir[2]);
+    const planet = t <= 0 ? planet0 : mapHeliocentric(a.posKm, t);
+    const strength = smoothstep(0, 0.25, ratio);
+    const weight = Math.min(1e12, ratio * ratio) + 1e-12;
+    for (let k = 0; k < 3; k++) shift[k] += weight * strength * (planet[k] + (dir[k] / dl) * shown - base[k]);
+    total += weight;
+  }
+  if (total === 0) return base;
+  return [base[0] + shift[0] / total, base[1] + shift[1] / total, base[2] + shift[2] / total];
+}
+
 export function sunRadiusKm(t) {
   return lerpLog(VIEWABLE.sunRadiusKm, SUN_RADIUS_KM, t);
 }

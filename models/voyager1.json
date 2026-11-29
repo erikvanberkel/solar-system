@@ -1,0 +1,253 @@
+{
+ "source": "NASA 3D Resources, \"Voyager Probe (A)\"",
+ "units": "metres; the dish opens toward +Y",
+ "radiusM": 10.31,
+ "vertexCount": 56152,
+ "indexCount": 89733,
+ "normalsOffset": 673824,
+ "indicesOffset": 842280,
+ "materials": [
+  {
+   "name": "Default.003",
+   "color": [
+    0.7843,
+    0.7843,
+    0.7843
+   ],
+   "metalness": 0,
+   "roughness": 1
+  },
+  {
+   "name": "VoyagerBase",
+   "color": [
+    0.5614,
+    0.4958,
+    0.4583
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerBronzeDetail",
+   "color": [
+    0.7843,
+    0.456,
+    0.1541
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerBronzeDetail-sm",
+   "color": [
+    0.7843,
+    0.456,
+    0.1541
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerDetailGold",
+   "color": [
+    0.7843,
+    0.456,
+    0.1541
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerDish",
+   "color": [
+    0.875,
+    0.875,
+    0.875
+   ],
+   "metalness": 0,
+   "roughness": 0.886
+  },
+  {
+   "name": "VoyagerDishGold",
+   "color": [
+    0.7843,
+    0.5501,
+    0.1569
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerDishRods",
+   "color": [
+    0.8477,
+    0.8477,
+    0.8477
+   ],
+   "metalness": 0,
+   "roughness": 0.891
+  },
+  {
+   "name": "VoyagerDiskEmblem",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.698
+  },
+  {
+   "name": "VoyagerGreyDetail",
+   "color": [
+    0.2152,
+    0.2159,
+    0.204
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerGreyDetail-sm",
+   "color": [
+    0.3886,
+    0.3595,
+    0.364
+   ],
+   "metalness": 0,
+   "roughness": 1
+  },
+  {
+   "name": "VoyagerMidTriangle",
+   "color": [
+    0.7843,
+    0.456,
+    0.1541
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerRing",
+   "color": [
+    0.4886,
+    0.476,
+    0.4531
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerSilverDetail",
+   "color": [
+    0.8653,
+    0.875,
+    0.8556
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerSilverDetail-sm",
+   "color": [
+    0.8653,
+    0.875,
+    0.8556
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  },
+  {
+   "name": "VoyagerWhiteDetail-sm",
+   "color": [
+    0.833,
+    0.8432,
+    0.8229
+   ],
+   "metalness": 0,
+   "roughness": 0.81
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 3732,
+   "material": 0
+  },
+  {
+   "start": 3732,
+   "count": 180,
+   "material": 1
+  },
+  {
+   "start": 3912,
+   "count": 10674,
+   "material": 2
+  },
+  {
+   "start": 14586,
+   "count": 9876,
+   "material": 3
+  },
+  {
+   "start": 24462,
+   "count": 17568,
+   "material": 4
+  },
+  {
+   "start": 42030,
+   "count": 8064,
+   "material": 5
+  },
+  {
+   "start": 50094,
+   "count": 1332,
+   "material": 6
+  },
+  {
+   "start": 51426,
+   "count": 1656,
+   "material": 7
+  },
+  {
+   "start": 53082,
+   "count": 564,
+   "material": 8
+  },
+  {
+   "start": 53646,
+   "count": 666,
+   "material": 9
+  },
+  {
+   "start": 54312,
+   "count": 432,
+   "material": 10
+  },
+  {
+   "start": 54744,
+   "count": 24,
+   "material": 11
+  },
+  {
+   "start": 54768,
+   "count": 1482,
+   "material": 12
+  },
+  {
+   "start": 56250,
+   "count": 858,
+   "material": 13
+  },
+  {
+   "start": 57108,
+   "count": 9009,
+   "material": 14
+  },
+  {
+   "start": 66117,
+   "count": 23616,
+   "material": 15
+  }
+ ]
+}
