@@ -96,10 +96,12 @@ export function createLabels(container, world, { onPick, canvas }) {
         obj.element.classList.toggle('disc', rpx > 4);
         obj.element.style.setProperty('--offset', `${Math.max(0, rpx - 4).toFixed(1)}px`);
         if (show && id !== focusId) show = !behindFocus(pos, camera, focusRadius);
-        if (show && id === 'moon') {
+        // A moon's name gives way to its planet's when the two sit on top of each other.
+        const parent = world.views.get(id).body.parent;
+        if (show && parent && parent !== 'sun') {
           const sm = toScreen(pos, camera, a);
-          const se = toScreen(world.views.get('earth').group.position, camera, b);
-          show = Math.hypot(sm.x - se.x, sm.y - se.y) >= MOON_MIN_SEPARATION_PX;
+          const sp = toScreen(world.views.get(parent).group.position, camera, b);
+          show = Math.hypot(sm.x - sp.x, sm.y - sp.y) >= MOON_MIN_SEPARATION_PX;
         }
         obj.visible = show;
       }

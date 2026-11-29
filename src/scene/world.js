@@ -4,14 +4,17 @@ import { heliocentricPositions } from '../astro/ephemeris.js';
 import { bodyOrientation, moonOrientation, sceneBasis } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
+import { enceladusOffsetKm } from '../astro/enceladus.js';
+import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
 import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
+import { createEnceladusView } from './enceladus.js';
 import { KM_PER_UNIT } from './units.js';
 
 export { KM_PER_UNIT };
 
-const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView };
+const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, enceladus: createEnceladusView };
 
 /**
  * All bodies, positioned from the ephemeris through the scale mapping, with a
@@ -46,9 +49,13 @@ export function createWorld(scene, store, { makeView } = {}) {
       helio = heliocentricPositions(jd);
       for (const body of BODIES) {
         if (body.id === 'moon') continue;
-        posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
         bases.set(body.id, sceneBasis(bodyOrientation(body.id, jd)));
+        if (body.id !== 'enceladus') posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
       }
+      // Saturn and its rings keep their true size in both scales, and so does this orbit.
+      const saturn = posKm.get('saturn');
+      const fromSaturn = eclToScene(enceladusOffsetKm(jd));
+      posKm.set('enceladus', saturn.map((x, k) => x + fromSaturn[k]));
       const geo = [0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]);
       const earth = mapHeliocentric(helio.earth, t);
       const f = moonOffsetFactor(t);
@@ -73,6 +80,12 @@ export function createWorld(scene, store, { makeView } = {}) {
     /** Mapped position in the scene frame, km. */
     positionKm(id) {
       return posKm.get(id);
+    },
+
+    /** Where a flight to a body should view it from, if it has its own preference. */
+    arrivalDir(id, towardSun) {
+      const view = BODY_BY_ID[id]?.arrival;
+      return view ? arrivalFromSun(towardSun, bases.get(id).y, view) : null;
     },
 
     /** Unmapped heliocentric position, ecliptic J2000 km (for real distances). */

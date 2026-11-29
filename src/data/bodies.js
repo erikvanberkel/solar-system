@@ -76,6 +76,17 @@ export const BODIES = [
     description: 'Its rings span 280,000 km yet are mostly only tens of metres thick. It is the least dense planet, and the most flattened.',
   },
   {
+    id: 'enceladus', name: 'Enceladus', type: 'Moon of Saturn', parent: 'saturn', hotkey: 'e', color: '#d6ecf5',
+    // Slightly egg-shaped: longest toward Saturn, shortest from pole to pole.
+    radiusKm: 252.1, equatorialRadiusKm: 256.6, sideRadiusKm: 251.4, polarRadiusKm: 248.3, frameRadiusKm: 256.6, frameFactor: 6,
+    textures: { map: tex('2k/2k_enceladus.jpg', '8k/4k_enceladus.jpg') },
+    atmosphere: null, rings: null,
+    // Seen from over its night side, a little to the south, where the jets show best.
+    arrival: { fromSunDeg: 125, latitudeDeg: -12 },
+    facts: { massEarths: 0.0000181, gravity: 0.113, rotationHours: 32.885, orbitDays: 1.370218, tiltDeg: 0, moons: 0, meanTempC: -198 },
+    description: 'A salt-water ocean lies under its bright icy crust. Four long cracks at the south pole, the “tiger stripes”, spray it into space as jets of vapour and ice that feed Saturn’s faint E ring.',
+  },
+  {
     id: 'uranus', name: 'Uranus', type: 'Ice giant', parent: 'sun', hotkey: '7', color: '#8fdbe6',
     radiusKm: 25362, equatorialRadiusKm: 25559, polarRadiusKm: 24973, frameRadiusKm: 25559, frameFactor: 3.5,
     textures: { map: tex('2k/2k_uranus.jpg') },

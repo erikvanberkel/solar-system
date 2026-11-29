@@ -155,7 +155,8 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     }
     const toSun = sub(world.positionKm('sun'), target);
     const l = len(toSun);
-    return arrivalDirection([toSun[0] / l, toSun[1] / l, toSun[2] / l]);
+    const sunward = [toSun[0] / l, toSun[1] / l, toSun[2] / l];
+    return world.arrivalDir?.(id, sunward) ?? arrivalDirection(sunward);
   }
 
   function focus(id, { instant = false, distanceKm: toDistance, dir, framesSystem = false } = {}) {

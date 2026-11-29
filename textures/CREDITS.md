@@ -21,6 +21,17 @@ Gaia DR2: ESA/Gaia/DPAC.
 Brightened (exposure x 3) and saved as JPEG; the 2K map is also scaled down.
 Rebuild with `node scripts/fetch-starmap.mjs`.
 
+## NASA Cassini map of Enceladus
+
+`2k_enceladus.jpg` and `4k_enceladus.jpg` are converted from PIA18435, "Color Maps of
+Enceladus - 2014": https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/
+
+Credit: NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute.
+
+Scaled down, turned so longitude 0 is in the middle, and recoloured: the original
+shows enhanced colour, so most of it is removed and the map brightened.
+Rebuild with `node scripts/fetch-enceladus-map.mjs`.
+
 ## three.js example textures
 
 `earth_normal_2048.jpg` and `earth_specular_2048.jpg` come from the three.js

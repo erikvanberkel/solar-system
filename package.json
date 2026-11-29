@@ -8,6 +8,7 @@
     "test": "node --test test/",
     "fetch-textures": "node scripts/fetch-textures.mjs",
     "fetch-starmap": "node scripts/fetch-starmap.mjs",
+    "fetch-enceladus-map": "node scripts/fetch-enceladus-map.mjs",
     "fetch-starlink": "node scripts/fetch-starlink.mjs",
     "fetch-voyager": "node scripts/fetch-voyager.mjs",
     "fetch-jwst": "node scripts/fetch-jwst.mjs",

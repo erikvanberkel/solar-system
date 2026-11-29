@@ -507,7 +507,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 
 #controls {
   position: absolute;
-  bottom: 16px;
+  bottom: 36px; /* above the credits, two lines on most screens */
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -597,7 +597,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 70px;
+  bottom: 90px;
   white-space: nowrap;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   font-size: 12px;

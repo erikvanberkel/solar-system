@@ -1,7 +1,7 @@
 # Solar System
 
-A photo-real 3D solar system that runs in your browser: the Sun, the eight planets and
-the Moon, at their real positions for the date shown. Fly to any body, look at it up
+A photo-real 3D solar system that runs in your browser: the Sun, the eight planets, the
+Moon and Saturn's moon Enceladus, at their real positions for the date shown. Fly to any body, look at it up
 close, then zoom out to see where it sits among the others. A switch turns the whole
 system smoothly into **true scale**.
 
@@ -25,7 +25,7 @@ loaded from the internet.
 |---|---|
 | Rotate around the focused body | Drag |
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
-| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon |
+| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `E` for Enceladus |
 | Whole system | `0` or **Overview** |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
@@ -173,6 +173,17 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - Earth with terrain relief, glinting oceans, drifting clouds, city lights on the night
   side and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
 - Saturn's rings with the planet's shadow across them and their shadow on the planet.
+- Enceladus, from NASA's Cassini map, on its 33-hour orbit (within 0.3° of JPL's
+  positions on the dates tested, 2014–2027), at its true distance from Saturn in both
+  scales. It goes dark in Saturn's shadow, and Saturn lights its night side faintly
+  (more strongly than in life).
+- Its south polar jets: about a hundred, along the four "tiger stripes" traced on that
+  map, each grain of ice flying on a path bent by the moon's gravity. They are
+  brightest seen against the Sun, and strongest near the far point of the orbit, as
+  Cassini found. The exact places and strengths of the single jets are made up, the
+  plume is drawn brighter than the eye would see it, and it flows at a steady pace
+  (150 times real) whatever the clock speed. Flying to Enceladus arrives over its
+  night side, where the jets show best.
 - The Milky Way and the stars behind the planets, from NASA's star map of 1.7 billion
   catalogued stars, in their true directions: the band crosses the planets' orbits at
   about 60°, with its bright centre in Sagittarius.
@@ -184,6 +195,8 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - `node scripts/fetch-textures.mjs` re-downloads the planet textures.
 - `node scripts/fetch-starmap.mjs` rebuilds the star map from NASA's 125 MB original
   (Windows only).
+- `node scripts/fetch-enceladus-map.mjs` rebuilds Enceladus' map from NASA's 18 MB
+  original (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
@@ -215,6 +228,9 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Milky Way and stars: [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851),
   NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
   ESA/Gaia/DPAC.
+- Enceladus map: [PIA18435](https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/),
+  NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. Reference
+  positions for its orbit: NASA/JPL Horizons.
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink orbital data: [CelesTrak](https://celestrak.org).

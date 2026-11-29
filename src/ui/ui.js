@@ -1,20 +1,26 @@
 import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC } from './format.js';
 import { speedLabel, dateFromJd } from '../astro/time.js';
+import { plumeActivity, enceladusLight } from '../astro/enceladus.js';
 
 const $ = (id) => document.getElementById(id);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const num = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 4 }).replace('-', '−');
+/** A small moon's mass would round to nothing, so it keeps three significant figures. */
+const mass = (x) => (x < 0.0001 ? x.toLocaleString('en-US', { maximumSignificantDigits: 3 }) : num(x));
+/** The planet a moon circles, or null for anything else. */
+const planetOfMoon = (body) => (body.parent && body.parent !== 'sun' ? BODY_BY_ID[body.parent] : null);
 
 function factRows(body) {
   const f = body.facts;
   const rows = [
     ['Diameter', formatKm(2 * body.radiusKm)],
-    ['Mass', `${num(f.massEarths)} Earth${f.massEarths === 1 ? '' : 's'}`],
+    ['Mass', `${mass(f.massEarths)} Earth${f.massEarths === 1 ? '' : 's'}`],
     ['Gravity', `${f.gravity} m/s²`],
     ['Rotation', formatHours(f.rotationHours)],
   ];
-  if (body.id === 'moon') rows.push(['Orbit', `${formatDays(f.orbitDays)} (around Earth)`]);
+  const planet = planetOfMoon(body);
+  if (planet) rows.push(['Orbit', `${formatDays(f.orbitDays)} (around ${planet.name})`]);
   else if (f.orbitDays > 0) rows.push(['Year', formatDays(f.orbitDays)]);
   rows.push(['Axial tilt', `${f.tiltDeg}°`]);
   if (body.id !== 'sun') rows.push(['Moons', num(f.moons)]);
@@ -137,7 +143,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
   for (const body of BODIES) {
     const b = document.createElement('button');
     b.style.setProperty('--c', body.color);
-    if (body.parent === 'earth') b.classList.add('child');
+    if (planetOfMoon(body)) b.classList.add('child');
     b.innerHTML = `<span class="dot"></span><span>${body.name}</span><span class="key">${body.hotkey ?? ''}</span>`;
     b.addEventListener('click', () => {
       controller.focus(body.id);
@@ -234,6 +240,16 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     if (!BODY_BY_ID[focusId]) return;
     const here = world.trueHeliocentricKm(focusId);
     const rows = [];
+    // The Moon's planet is Earth, which has its own rows below.
+    const planet = planetOfMoon(BODY_BY_ID[focusId]);
+    if (planet && planet.id !== 'earth') {
+      rows.push([`From ${planet.name}`, formatKm(distance(here, world.trueHeliocentricKm(planet.id)))]);
+    }
+    if (focusId === 'enceladus') {
+      rows.push(['Jet strength', `${Math.round(100 * plumeActivity(clock.jd))}% of peak`]);
+      // Otherwise a moon gone black looks like a fault.
+      if (enceladusLight(clock.jd).sunlight < 0.5) rows.push(['Sunlight now', 'In Saturn’s shadow']);
+    }
     if (focusId !== 'sun') {
       const d = distance(here, [0, 0, 0]);
       rows.push(['From Sun', `${formatKm(d)} · ${formatAu(d)}`]);

@@ -58,6 +58,18 @@ export function arrivalDirection(towardSun) {
   return norm([h[0] * Math.cos(e), Math.sin(e), h[2] * Math.cos(e)]);
 }
 
+/**
+ * Viewing direction (from body toward camera) a set angle round the body's pole
+ * from the Sun, at a set latitude: `{ fromSunDeg, latitudeDeg }`.
+ */
+export function arrivalFromSun(towardSun, pole, { fromSunDeg, latitudeDeg }) {
+  const k = towardSun[0] * pole[0] + towardSun[1] * pole[1] + towardSun[2] * pole[2];
+  const noon = norm([0, 1, 2].map((i) => towardSun[i] - k * pole[i]));
+  const h = rotate(noon, pole, (fromSunDeg * Math.PI) / 180);
+  const e = (latitudeDeg * Math.PI) / 180;
+  return norm([0, 1, 2].map((i) => Math.cos(e) * h[i] + Math.sin(e) * pole[i]));
+}
+
 export function createFlight({ from, toDistanceKm, toDir, separationKm }) {
   return {
     from: { originKm: [...from.originKm], distanceKm: from.distanceKm, dir: [...from.dir] },

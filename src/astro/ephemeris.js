@@ -1,7 +1,9 @@
 // Planet positions from JPL's "Approximate Positions of the Planets" (E. M. Standish),
-// Table 1 (valid 1800–2050), and the Moon from the Astronomical Almanac's
-// low-precision lunar formula. All results: heliocentric ecliptic J2000, km.
+// Table 1 (valid 1800–2050), the Moon from the Astronomical Almanac's
+// low-precision lunar formula, and Enceladus from ./enceladus.js. All results:
+// heliocentric ecliptic J2000, km.
 import { centuriesSinceJ2000 } from './time.js';
+import { enceladusOffsetKm } from './enceladus.js';
 
 export const AU_KM = 149597870.7;
 export const PLANET_IDS = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
@@ -100,6 +102,8 @@ export function heliocentricPositions(jd) {
   const emb = out.earth;
   out.earth = [emb[0] - geo[0] * k, emb[1] - geo[1] * k, emb[2] - geo[2] * k];
   out.moon = [out.earth[0] + geo[0], out.earth[1] + geo[1], out.earth[2] + geo[2]];
+  const offset = enceladusOffsetKm(jd);
+  out.enceladus = out.saturn.map((x, k) => x + offset[k]);
   return out;
 }
 

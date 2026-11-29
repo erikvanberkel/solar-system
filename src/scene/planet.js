@@ -24,6 +24,7 @@ export function createPlanetView(body, store, { material } = {}) {
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 64), material);
   mesh.scale.y = body.polarRadiusKm / body.equatorialRadiusKm;
+  mesh.scale.z = (body.sideRadiusKm ?? body.equatorialRadiusKm) / body.equatorialRadiusKm;
   mesh.userData.bodyId = body.id;
   spin.add(mesh);
 

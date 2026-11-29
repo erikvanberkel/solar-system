@@ -1,14 +1,14 @@
 // Builds the Milky Way backdrop from NASA's Deep Star Maps 2020: downloads the 8K
 // EXR (125 MB) and writes textures/2k/2k_starmap.jpg and textures/8k/8k_starmap.jpg.
-// Dev tool only: the app itself never touches the network. Needs Windows, whose
-// built-in imaging library does the JPEG encoding.
+// Dev tool only: the app itself never touches the network. Needs Windows (see
+// lib/windows-image.mjs).
 // Usage: node scripts/fetch-starmap.mjs [path/to/starmap_2020_8k.exr]
-import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import { encodeJpeg } from './lib/windows-image.mjs';
 
 const URL_8K = 'https://svs.gsfc.nasa.gov/vis/a000000/a004800/a004851/starmap_2020_8k.exr';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'textures');
@@ -126,20 +126,6 @@ function toBmp(rgb, factor) {
   return bmp;
 }
 
-function encodeJpeg(bmpPath, jpegPath) {
-  const quote = (s) => `'${s.replaceAll("'", "''")}'`;
-  const script = [
-    'Add-Type -AssemblyName System.Drawing',
-    `$image = [System.Drawing.Image]::FromFile(${quote(bmpPath)})`,
-    "$codec = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }",
-    '$options = New-Object System.Drawing.Imaging.EncoderParameters 1',
-    `$options.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), ([long]${JPEG_QUALITY})`,
-    `$image.Save(${quote(jpegPath)}, $codec, $options)`,
-    '$image.Dispose()',
-  ].join('; ');
-  execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ErrorActionPreference = 'Stop'; ${script}`], { stdio: 'inherit' });
-}
-
 const work = await mkdtemp(join(tmpdir(), 'starmap-'));
 try {
   let source = process.argv[2];
@@ -156,7 +142,7 @@ try {
     const target = join(ROOT, dir, `${dir}_starmap.jpg`);
     await writeFile(bmpPath, toBmp(rgb, factor));
     await mkdir(dirname(target), { recursive: true });
-    encodeJpeg(bmpPath, target);
+    encodeJpeg(bmpPath, target, JPEG_QUALITY);
     console.log(`ok    ${dir}/${dir}_starmap.jpg (${((await readFile(target)).length / 1e6).toFixed(1)} MB)`);
   }
 } finally {
