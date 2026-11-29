@@ -5,11 +5,12 @@ it ships and move it to **Built**.
 
 ## Built
 
-- [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
-- [x] **Webb** — separation to L2, unfolding on its real timeline.
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
   down to 6.2 million km above its surface at 191 km/s.
+- [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off;
+  trips show how a message travels by radio, laser and fibre.
+- [x] **Webb** — separation to L2, unfolding on its real timeline.
 
 ## Next up
 

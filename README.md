@@ -27,10 +27,10 @@ loaded from the internet.
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
 | Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon |
 | Whole system | `0` or **Overview** |
-| Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
-| Start / stop the Webb scenario | `W` or **Webb** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
+| Start / stop the Starlink scenario | `S` or **Starlink** in the list |
+| Start / stop the Webb scenario | `W` or **Webb** in the list |
 | Pause / play | `Space` |
 | Slower / faster (past zero runs time backwards) | `,` / `.` |
 | Jump to the current date and time | **Now** |
@@ -52,19 +52,6 @@ loaded from the internet.
 Scenarios are set-pieces on top of the free-roam solar system, started from the
 **Scenarios** section of the list. One runs at a time. Ideas for more are tracked in
 [docs/scenarios.md](docs/scenarios.md).
-
-- **Starlink:** every tracked Starlink satellite (10,578 in the bundled snapshot) as a
-  dot on its real orbit around Earth, coloured by how steeply the orbit is tilted and
-  dimmed inside Earth's shadow. Starting it flies to Earth and sets the clock to now at
-  1 minute per second. The dots are far larger than the real satellites. Click one of
-  the four orbit groups in the card to hide or show its satellites.
-
-  The positions come from a snapshot of [CelesTrak](https://celestrak.org) tracking
-  data, stored in `data/starlink.json`, so the app stays offline. On the snapshot date
-  each satellite is within about 10 km of the full tracking model. Days later the
-  orbits are still right but each satellite has drifted along its orbit, and the
-  constellation is always the one from the snapshot date, whatever the clock says.
-  `npm run fetch-starlink` downloads a fresh snapshot.
 
 - **Voyager 1:** the spacecraft's whole flight, from launch on 5 September 1977 past
   Jupiter and Saturn and out to where it is today, along the trajectory JPL publishes.
@@ -90,6 +77,60 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   planets are only approximately where the real ones were, so near a planet the path
   is the real path relative to that planet. Io, Titan and the other moons Voyager
   visited are not in the app. `npm run fetch-voyager` re-downloads the trajectory.
+
+- **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
+  along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
+  until it passes 6.2 million km above the Sun's surface every 88 days. Its path is drawn
+  like Voyager's: bright for the loops it has flown, faint for those still to come.
+  - **Milestones** in the card (launch, the first Venus flyby, the first pass by the
+    Sun, into the corona, the last Venus flyby, the record pass of 24 December 2024,
+    today) jump the clock there. The clock waits for the camera to arrive.
+  - **Follow** circles the probe and turns with it as it swings round the Sun, so the
+    Sun stays where it is in the picture. **On board** is the first-person view, facing
+    the Sun, Earth or straight ahead, or **Next stop**: ahead, turned just enough to
+    keep the next Venus flyby or pass by the Sun in the picture. The card counts down
+    to it.
+  - **Auto pace** runs the clock so that every loop round the Sun takes about 20
+    seconds, half of it in the dive past the Sun, and slows down for the Venus flybys:
+    about 13 minutes from launch to today. Changing the speed yourself turns it off.
+  - The live readout includes how many times stronger the sunlight is than at Earth
+    (about 475 times at the closest) and how many passes it has made.
+  - The probe is NASA's model, drawn 1,000 times its real size, heat shield to the Sun.
+    The solar wings stay as modelled; the real ones fold back behind the shield close in.
+
+  In the viewable scale, with the Sun shrunk, the closest passes skim just above its
+  surface; true scale shows them at their real distance, about 10 solar radii from the
+  centre. Near Venus the path is the real path relative to the planet, as for Voyager.
+  JPL's data runs to 2030; after that the probe carries on round its last orbit.
+  `npm run fetch-parker` re-downloads the trajectory.
+
+- **Starlink:** every tracked Starlink satellite (10,578 in the bundled snapshot) as a
+  dot on its real orbit around Earth, coloured by how steeply the orbit is tilted and
+  dimmed inside Earth's shadow. Starting it flies to Earth and sets the clock to now at
+  1 minute per second. The dots are far larger than the real satellites. Click one of
+  the four orbit groups in the card to hide or show its satellites.
+
+  The positions come from a snapshot of [CelesTrak](https://celestrak.org) tracking
+  data, stored in `data/starlink.json`, so the app stays offline. On the snapshot date
+  each satellite is within about 10 km of the full tracking model. Days later the
+  orbits are still right but each satellite has drifted along its orbit, and the
+  constellation is always the one from the snapshot date, whatever the clock says.
+  `npm run fetch-starlink` downloads a fresh snapshot.
+
+  **Trips** in the card show how a message gets from a dish to a place: by radio up to
+  a satellite at least 25° above the horizon, along laser links between satellites
+  while no ground station is in reach, down to the first station it can reach, and on
+  by fibre. Four presets each show a different case: the Scottish Highlands (straight
+  down, no lasers), a ship in the mid-Atlantic, a flight over the Pacific (a long laser
+  chain) and McMurdo Station in Antarctica (through the polar orbits). The route is
+  redrawn live as the satellites move; **Send** plays it at a hundredth of its speed,
+  with each leg's travel time in the card (the signal's flight only; the dish,
+  satellites and stations add more on top). SpaceX does not publish which
+  satellites its lasers join, so each satellite is linked to its neighbours ahead and
+  behind in its orbit and to one in the next orbit; the fibre leg is an estimate
+  (1.4 × the distance, at two thirds of light speed). The 249 operating ground
+  stations, at approximate sites, are in `data/ground-stations.json`
+  (`npm run fetch-ground-stations`).
 
 - **Webb:** the James Webb Space Telescope from the moment it left its Ariane 5, 1,400 km
   above Earth on 25 December 2021, unfolding on its real timeline on the way to L2,
@@ -118,32 +159,6 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
     The rocket's climb from Kourou is not shown: no tracking data covers it.
     `npm run fetch-jwst` re-downloads the trajectory.
 
-- **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
-  along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
-  until it passes 6.2 million km above the Sun's surface every 88 days. Its path is drawn
-  like Voyager's: bright for the loops it has flown, faint for those still to come.
-  - **Milestones** in the card (launch, the first Venus flyby, the first pass by the
-    Sun, into the corona, the last Venus flyby, the record pass of 24 December 2024,
-    today) jump the clock there. The clock waits for the camera to arrive.
-  - **Follow** circles the probe and turns with it as it swings round the Sun, so the
-    Sun stays where it is in the picture. **On board** is the first-person view, facing
-    the Sun, Earth or straight ahead, or **Next stop**: ahead, turned just enough to
-    keep the next Venus flyby or pass by the Sun in the picture. The card counts down
-    to it.
-  - **Auto pace** runs the clock so that every loop round the Sun takes about 20
-    seconds, half of it in the dive past the Sun, and slows down for the Venus flybys:
-    about 13 minutes from launch to today. Changing the speed yourself turns it off.
-  - The live readout includes how many times stronger the sunlight is than at Earth
-    (about 475 times at the closest) and how many passes it has made.
-  - The probe is NASA's model, drawn 1,000 times its real size, heat shield to the Sun.
-    The solar wings stay as modelled; the real ones fold back behind the shield close in.
-
-  In the viewable scale, with the Sun shrunk, the closest passes skim just above its
-  surface; true scale shows them at their real distance, about 10 solar radii from the
-  centre. Near Venus the path is the real path relative to the planet, as for Voyager.
-  JPL's data runs to 2030; after that the probe carries on round its last orbit.
-  `npm run fetch-parker` re-downloads the trajectory.
-
 ## What's realistic
 
 - Planet positions from JPL's approximate planetary elements (accurate to well under a
@@ -161,6 +176,7 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - `npm test` runs the unit tests (Node 18+, no dependencies to install).
 - `node scripts/fetch-textures.mjs` re-downloads the textures.
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
+- `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
@@ -190,6 +206,9 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink orbital data: [CelesTrak](https://celestrak.org).
+- Starlink ground stations: [Starlink Insider](https://starlinkinsider.com/starlink-gateway-locations/)
+  and FCC filings, compiled as [juliensimon/starlink-ground-stations](https://huggingface.co/datasets/juliensimon/starlink-ground-stations)
+  (March 2026 copy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 - Voyager 1 trajectory: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
 - Voyager model: "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),

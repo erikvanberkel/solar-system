@@ -92,6 +92,54 @@ export function buildSnapshot(sats, epochJd) {
 
 const percentile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 
+const PLANE_NORMAL_DEG = 0.75; // a plane holds the orbits this close to its seed orbit,
+const PLANE_HEIGHT_KM = 10; // ...at this height of it: any two members are within 1.5° and 20 km
+const PLANE_NODE_WINDOW = 3 * DEG; // nodes farther apart than this cannot be that close
+
+/**
+ * Groups satellites into orbit planes as they were at the snapshot epoch: same
+ * shell, orbit normals within 0.75° and heights within 10 km of the plane's seed.
+ * Seeds are taken most crowded first, so real planes form around their own
+ * satellites, and satellites being raised or lowered between two planes cannot
+ * chain them together. Satellites in one plane drift at one rate, so the
+ * grouping holds for weeks.
+ */
+function assignPlanes({ count, shell, a, cosI, sinI, raan0 }) {
+  const cosTol = Math.cos(PLANE_NORMAL_DEG * DEG);
+  const node = Float64Array.from({ length: count }, (_, i) => ((raan0[i] % TWO_PI) + TWO_PI) % TWO_PI);
+  const order = Array.from({ length: count }, (_, i) => i).sort((x, y) => node[x] - node[y]);
+  const at = new Int32Array(count);
+  order.forEach((i, k) => {
+    at[i] = k;
+  });
+  /** Calls visit(j) for every satellite that shares i's plane (nearby in node order, both ways round). */
+  const samePlane = (i, visit) => {
+    for (const dir of [1, -1]) {
+      for (let s = 1; s < count; s++) {
+        const j = order[(((at[i] + dir * s) % count) + count) % count];
+        let gap = dir * (node[j] - node[i]);
+        if (gap < 0) gap += TWO_PI;
+        if (gap > PLANE_NODE_WINDOW) break;
+        if (shell[i] !== shell[j] || Math.abs(a[i] - a[j]) > PLANE_HEIGHT_KM) continue;
+        // Angle between the two orbit normals.
+        if (cosI[i] * cosI[j] + sinI[i] * sinI[j] * Math.cos(raan0[i] - raan0[j]) >= cosTol) visit(j);
+      }
+    }
+  };
+  const crowd = new Int32Array(count);
+  for (let i = 0; i < count; i++) samePlane(i, () => crowd[i]++);
+  const seeds = Array.from({ length: count }, (_, i) => i).sort((x, y) => crowd[y] - crowd[x] || node[x] - node[y]);
+  const plane = new Int32Array(count).fill(-1);
+  for (const i of seeds) {
+    if (plane[i] >= 0) continue;
+    plane[i] = i;
+    samePlane(i, (j) => {
+      if (plane[j] < 0) plane[j] = i;
+    });
+  }
+  return plane;
+}
+
 /** A constellation ready to be moved: precomputes each orbit's constants. */
 export function createConstellation({ epochJd, count, elements }) {
   const a = new Float64Array(count);
@@ -117,6 +165,7 @@ export function createConstellation({ epochJd, count, elements }) {
   }
   const radii = [...a].sort((x, y) => x - y);
   periods.sort((x, y) => x - y);
+  const planeId = assignPlanes({ count, shell, a, cosI, sinI, raan0 });
 
   return {
     count,
@@ -124,6 +173,30 @@ export function createConstellation({ epochJd, count, elements }) {
     /** Shell index (into SHELLS) of every satellite. */
     shell,
     shellCounts,
+    /** Orbit radius of every satellite, km. */
+    radiusKm: a,
+    /** Satellites sharing an orbit plane (and height) share an id. */
+    planeId,
+    /** Unit orbit normals (equator-of-date frame) as x, y, z triples. */
+    normalsAt(jd, out = new Float64Array(3 * count)) {
+      const dt = jd - epochJd;
+      for (let i = 0; i < count; i++) {
+        const node = raan0[i] + raanRate[i] * dt;
+        out[3 * i] = sinI[i] * Math.sin(node);
+        out[3 * i + 1] = -sinI[i] * Math.cos(node);
+        out[3 * i + 2] = cosI[i];
+      }
+      return out;
+    },
+    /** Argument of latitude (radians, 0 to 2π): how far along its orbit from the ascending node. */
+    argLatAt(jd, out = new Float64Array(count)) {
+      const dt = jd - epochJd;
+      for (let i = 0; i < count; i++) {
+        const u = (u0[i] + uRate[i] * dt) % TWO_PI;
+        out[i] = u < 0 ? u + TWO_PI : u;
+      }
+      return out;
+    },
     stats: {
       /** The band holding 90% of the satellites; the rest are being raised or deorbited. */
       altitudeKm: [percentile(radii, 0.05) - EARTH_RADIUS_KM, percentile(radii, 0.95) - EARTH_RADIUS_KM],

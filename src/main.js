@@ -4,7 +4,7 @@ import { createStarfield, setStarfieldTexture } from './scene/starfield.js';
 import { createTextureStore } from './scene/textures.js';
 import { createWorld } from './scene/world.js';
 import { BODIES } from './data/bodies.js';
-import { createClock, jdFromDate } from './astro/time.js';
+import { createClock, jdFromDate, MAX_FRAME_DT } from './astro/time.js';
 import { createCameraController } from './camera/controller.js';
 import { createOrbits } from './scene/orbits.js';
 import { createLabels } from './scene/labels.js';
@@ -80,10 +80,11 @@ async function main() {
   });
 
   const scenarios = createScenarioManager([
-    createStarlinkScenario({ scene, world, clock, controller }),
-    createVoyagerScenario({ scene, camera, world, clock, controller, labels }),
-    createJwstScenario({ scene, camera, world, clock, controller, labels }),
-    createParkerScenario({ scene, camera, world, clock, controller, labels }),
+    // In order of launch.
+    createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // 1977
+    createParkerScenario({ scene, camera, world, clock, controller, labels }), // 2018
+    createStarlinkScenario({ scene, camera, world, clock, controller }), // 2019
+    createJwstScenario({ scene, camera, world, clock, controller, labels }), // 2021
   ]);
 
   ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });
@@ -120,6 +121,8 @@ async function main() {
     world.place(controller.originKm, camera, (now - start) / 1000);
     scenarios.update({
       jd: clock.jd,
+      dt: Math.min(dt, MAX_FRAME_DT),
+      viewportWidthPx: view.renderer.domElement.clientWidth,
       viewportHeightPx: view.renderer.domElement.clientHeight,
       pixelRatio: view.renderer.getPixelRatio(),
     });
