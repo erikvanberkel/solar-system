@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatElapsed, formatDateUTC } from '../src/ui/format.js';
+import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatElapsed, formatDateUTC, formatCountdown } from '../src/ui/format.js';
+
+test('formatCountdown says how long until something, or that it is behind', () => {
+  assert.equal(formatCountdown(12.4), 'in 12 days');
+  assert.equal(formatCountdown(0.25), 'in 6 h 0 min');
+  assert.equal(formatCountdown(400), 'in 1 year 34 days');
+  assert.equal(formatCountdown(-0.1), 'just passed');
+});
 
 test('formatKm', () => {
   assert.equal(formatKm(384400), '384,400 km');

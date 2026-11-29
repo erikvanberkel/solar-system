@@ -1,4 +1,5 @@
-import { createVoyager, paceSpeed, milestones, currentMilestone } from '../astro/voyager.js';
+import { createVoyager, paceSpeed, milestones, currentMilestone, nextStop } from '../astro/voyager.js';
+import { lookKeepingInView } from '../camera/framing.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { jdFromDate, dateFromJd } from '../astro/time.js';
@@ -7,12 +8,11 @@ import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.j
 import { createFlightPath } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC } from '../ui/format.js';
+import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 
 const ID = 'voyager1';
 const COLOR = '#ffd27d';
 const MAGNIFY = 1000; // the 3.7 m dish is drawn 3.7 km across, or it could not be seen or rendered
-const TARGET_LINGER_DAYS = 5; // keep facing a planet this long after passing it
 const NEAR_PLANET_KM = 5e7; // show the distance to a planet within this range
 // What to frame behind the spacecraft at a milestone. Leaving Earth, its direction swings
 // round fast for the first hours, so the camera is set for where things stand half a day on.
@@ -109,27 +109,33 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
 
   /** What "the next planet" is right now: the one ahead, or the Sun once both are behind. */
   function planetAhead() {
-    if (clock.jd < voyager.events.jupiter.jd + TARGET_LINGER_DAYS) return 'jupiter';
-    if (clock.jd < voyager.events.saturn.jd + TARGET_LINGER_DAYS) return 'saturn';
-    return 'sun';
+    return nextStop(voyager.events, clock.jd)?.body ?? 'sun';
   }
 
-  /** A function giving the scene-frame direction the first-person view should face. */
+  /** Scene-frame direction of travel. */
+  function aheadDir() {
+    const step = 30 / 86400;
+    return unit(sub(display(clock.jd + step, world.t), display(clock.jd - step, world.t)));
+  }
+
+  /**
+   * A function giving the scene-frame direction the first-person view should
+   * face: 'ahead', 'earth', 'planet' (the next one, or the Sun), or 'next'
+   * (ahead, turned just enough to keep the next planet in the picture).
+   */
   function lookDirFor(kind) {
-    if (kind === 'ahead') {
-      return () => {
-        const step = 30 / 86400;
-        return unit(sub(display(clock.jd + step, world.t), display(clock.jd - step, world.t)));
-      };
-    }
+    if (kind === 'ahead') return aheadDir;
     const target = kind === 'earth' ? 'earth' : planetAhead();
     facedTarget = target;
-    return () => unit(sub(world.positionKm(target), world.positionKm(ID)));
+    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(ID)));
+    if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
+    return toTarget;
   }
 
+  /** Turns the first-person view; with no planet left ahead, the next-stop view looks ahead. */
   function setFacing(kind) {
-    facing = kind;
-    controller.setLook(lookDirFor(kind));
+    facing = kind === 'next' && !nextStop(voyager.events, clock.jd) ? 'ahead' : kind;
+    controller.setLook(lookDirFor(facing));
   }
 
   return {
@@ -172,7 +178,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       // Riding on board, the model would only be in the way.
       const cameraKm = camera.position.distanceTo(view.group.position) * KM_PER_UNIT;
       view.mesh.visible = !(controller.firstPerson && cameraKm < 2 * view.radiusKm);
-      if (controller.firstPerson && facing === 'planet' && planetAhead() !== facedTarget) setFacing('planet');
+      if (controller.firstPerson && (facing === 'planet' || facing === 'next') && planetAhead() !== facedTarget) setFacing(facing);
 
       path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
     },
@@ -196,6 +202,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
               active: onBoard,
               select: () => {
                 if (controller.focusId !== ID) controller.focus(ID, { instant: true });
+                if (facing === 'next' && !nextStop(voyager.events, clock.jd)) facing = 'ahead';
                 controller.setFirstPerson(true, { lookDir: lookDirFor(facing) });
               },
             },
@@ -203,14 +210,13 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
         },
       ];
       if (onBoard) {
-        controls.push({
-          label: 'Facing',
-          options: [
-            { label: ahead === 'sun' ? 'Sun' : BODY_BY_ID[ahead].name, active: facing === 'planet', select: () => setFacing('planet') },
-            { label: 'Earth', active: facing === 'earth', select: () => setFacing('earth') },
-            { label: 'Ahead', active: facing === 'ahead', select: () => setFacing('ahead') },
-          ],
-        });
+        const options = [
+          { label: ahead === 'sun' ? 'Sun' : BODY_BY_ID[ahead].name, active: facing === 'planet', select: () => setFacing('planet') },
+          { label: 'Earth', active: facing === 'earth', select: () => setFacing('earth') },
+          { label: 'Ahead', active: facing === 'ahead', select: () => setFacing('ahead') },
+        ];
+        if (ahead !== 'sun') options.push({ label: 'Next stop', active: facing === 'next', select: () => setFacing('next') });
+        controls.push({ label: 'Facing', options });
       }
       controls.push({
         label: 'Clock',
@@ -266,6 +272,8 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       if (nearest.id !== 'earth' && nearest.distanceKm < NEAR_PLANET_KM) {
         rows.push([`From ${BODY_BY_ID[nearest.id].name}`, formatKm(nearest.distanceKm)]);
       }
+      const next = nextStop(voyager.events, jd);
+      if (next) rows.push(['Next stop', `${BODY_BY_ID[next.body].name} · ${formatCountdown(next.jd - jd)}`]);
       return rows;
     },
   };

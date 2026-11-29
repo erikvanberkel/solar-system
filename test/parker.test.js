@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createParker, paceSpeed, milestones, currentMilestone, sunlightFactor, SOLAR_RADIUS_KM } from '../src/astro/parker.js';
+import { createParker, paceSpeed, milestones, currentMilestone, sunlightFactor, nextStop, SOLAR_RADIUS_KM } from '../src/astro/parker.js';
 import { heliocentricPositions, AU_KM } from '../src/astro/ephemeris.js';
 import { mapHeliocentric, sunRadiusKm } from '../src/scale.js';
 import { jdFromDate } from '../src/astro/time.js';
@@ -176,6 +176,17 @@ test('the milestones quote the flight as JPL has it', () => {
   assert.match(text.firstPass, /24\.8 million km from the Sun's centre at 95 km\/s/);
   assert.match(text.venus7, /376 km above Venus/);
   assert.ok(text.closest.includes(`${((closest.distanceKm - SOLAR_RADIUS_KM) / 1e6).toFixed(2)} million km above the Sun's surface at 191 km/s (687,000 km/h)`), text.closest);
+});
+
+test('the next stop is the next Venus flyby or pass by the Sun, held for a day after passing', () => {
+  const stop = (jd) => nextStop(data.events, jd);
+  assert.deepEqual(stop(parker.launchJd), { body: 'venus', jd: FLYBYS[0].jd });
+  assert.deepEqual(stop(FLYBYS[0].jd + 0.5), { body: 'venus', jd: FLYBYS[0].jd });
+  assert.deepEqual(stop(FLYBYS[0].jd + 1.5), { body: 'sun', jd: PERIHELIA[0].jd });
+  // Between the last flyby and the record pass, and after it, only the Sun is ahead.
+  assert.deepEqual(stop(FLYBYS[6].jd + 2), { body: 'sun', jd: PERIHELIA[21].jd });
+  assert.deepEqual(stop(PERIHELIA[21].jd + 2), { body: 'sun', jd: PERIHELIA[22].jd });
+  assert.deepEqual(stop(parker.endJd + 100), { body: 'sun', jd: null });
 });
 
 test('jumping to a flyby or a pass lands shortly before it', () => {

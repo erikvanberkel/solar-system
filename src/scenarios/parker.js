@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { createParker, paceSpeed, milestones, currentMilestone, sunlightFactor } from '../astro/parker.js';
+import { createParker, paceSpeed, milestones, currentMilestone, sunlightFactor, nextStop } from '../astro/parker.js';
+import { lookKeepingInView } from '../camera/framing.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { jdFromDate, dateFromJd } from '../astro/time.js';
@@ -7,7 +8,7 @@ import { mapNearPlanets } from '../scale.js';
 import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
 import { createFlightPath } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
-import { formatKm, formatLightTime, formatElapsed, formatDateUTC } from '../ui/format.js';
+import { formatKm, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 
 const ID = 'parker';
 const NAME = 'Parker Solar Probe';
@@ -28,7 +29,8 @@ const BACKDROP = {
   closest: { body: 'sun', leadDays: 0, turn: -0.35 },
   today: { body: 'sun', leadDays: 0, turn: -0.35 },
 };
-const FACING = { sun: 'Sun', earth: 'Earth', ahead: 'Ahead' };
+const FACING = { sun: 'Sun', earth: 'Earth', ahead: 'Ahead', next: 'Next stop' };
+const STOP_NAMES = { venus: 'Venus', sun: 'Sun' };
 
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const unit = (v) => {
@@ -54,6 +56,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
   let auto = false;
   let autoSpeed = 0;
   let facing = 'sun';
+  let facedTarget = null;
   let waitingForCamera = false;
   const sunDir = new THREE.Vector3(); // from the probe, scene frame
   const lastSunDir = new THREE.Vector3();
@@ -120,16 +123,25 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
     else controller.focus(ID, backdrop ? { dir: backdropDir(backdrop) } : {});
   }
 
-  /** A function giving the scene-frame direction the first-person view should face. */
+  /** Scene-frame direction of travel. */
+  function aheadDir() {
+    const step = 30 / 86400;
+    const at = (jd) => eclToScene(parker.displayKm(jd, world.t));
+    return unit(sub(at(clock.jd + step), at(clock.jd - step)));
+  }
+
+  /**
+   * A function giving the scene-frame direction the first-person view should
+   * face: 'ahead', a body ('sun', 'earth'), or 'next' (ahead, turned just
+   * enough to keep the next stop in the picture).
+   */
   function lookDirFor(kind) {
-    if (kind === 'ahead') {
-      return () => {
-        const step = 30 / 86400;
-        const at = (jd) => eclToScene(parker.displayKm(jd, world.t));
-        return unit(sub(at(clock.jd + step), at(clock.jd - step)));
-      };
-    }
-    return () => unit(sub(world.positionKm(kind), world.positionKm(ID)));
+    if (kind === 'ahead') return aheadDir;
+    const target = kind === 'next' ? nextStop(parker.events, clock.jd).body : kind;
+    facedTarget = target;
+    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(ID)));
+    if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
+    return toTarget;
   }
 
   function setFacing(kind) {
@@ -194,6 +206,8 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       // Riding on board, the model would only be in the way.
       const cameraKm = camera.position.distanceTo(view.group.position) * KM_PER_UNIT;
       view.mesh.visible = !(controller.firstPerson && cameraKm < 2 * view.radiusKm);
+      // On to the next stop: turn to it smoothly rather than jump.
+      if (controller.firstPerson && facing === 'next' && nextStop(parker.events, jd).body !== facedTarget) setFacing('next');
 
       path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
     },
@@ -284,6 +298,8 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       ];
       const venus = len(sub(truePos, world.trueHeliocentricKm('venus')));
       if (venus < NEAR_VENUS_KM) rows.push(['From Venus', formatKm(venus)]);
+      const next = nextStop(parker.events, jd);
+      rows.push(['Next stop', next.jd === null ? STOP_NAMES[next.body] : `${STOP_NAMES[next.body]} · ${formatCountdown(next.jd - jd)}`]);
       return rows;
     },
   };

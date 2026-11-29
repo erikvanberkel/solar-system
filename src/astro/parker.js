@@ -42,6 +42,22 @@ export function createParker(data) {
   };
 }
 
+const STOP_LINGER_DAYS = 1; // a stop stays the next one this long after it is passed
+
+/**
+ * Where Parker is heading next at time jd: the next Venus flyby or pass by
+ * the Sun, whichever comes first, as { body: 'venus' | 'sun', jd }. A stop
+ * stays the next one for a day after it is passed. Past the last pass in the
+ * data it is the Sun, with no time known (jd null).
+ */
+export function nextStop(events, jd) {
+  const stops = [
+    ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
+    ...events.perihelia.map((p) => ({ body: 'sun', jd: p.jd })),
+  ].sort((a, b) => a.jd - b.jd);
+  return stops.find((s) => s.jd + STOP_LINGER_DAYS > jd) ?? { body: 'sun', jd: null };
+}
+
 /** How many times stronger sunlight is at sunDistanceKm than at Earth. */
 export function sunlightFactor(sunDistanceKm) {
   return (AU_KM / sunDistanceKm) ** 2;

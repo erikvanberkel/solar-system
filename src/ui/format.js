@@ -51,6 +51,11 @@ export function formatDateUTC(date) {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
+/** Time to go until something, from a count of days: "in 12 days", or "just passed" once it is behind. */
+export function formatCountdown(days) {
+  return days > 0 ? `in ${formatElapsed(days)}` : 'just passed';
+}
+
 /** Elapsed time from a count of days: hours and minutes, then days, then years and days. */
 export function formatElapsed(days) {
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createVoyager, paceSpeed, milestones, currentMilestone } from '../src/astro/voyager.js';
+import { createVoyager, paceSpeed, milestones, currentMilestone, nextStop } from '../src/astro/voyager.js';
 import { heliocentricPositions, AU_KM } from '../src/astro/ephemeris.js';
 import { mapHeliocentric, mapNearPlanets } from '../src/scale.js';
 import { jdFromDate } from '../src/astro/time.js';
@@ -193,6 +193,14 @@ test('milestones are in flight order and the current one is the latest reached',
   assert.equal(current(JUPITER_CA + 1), 'jupiter');
   assert.equal(current(utc(2000, 0, 1)), 'portrait');
   assert.equal(current(now + 1), 'today');
+});
+
+test('the next stop is Jupiter, then Saturn, then nothing', () => {
+  const stop = (jd) => nextStop(data.events, jd);
+  assert.deepEqual(stop(voyager.launchJd), { body: 'jupiter', jd: JUPITER_CA });
+  assert.equal(stop(JUPITER_CA + 3).body, 'jupiter', 'held a few days after passing');
+  assert.deepEqual(stop(JUPITER_CA + 10), { body: 'saturn', jd: SATURN_CA });
+  assert.equal(stop(SATURN_CA + 10), null);
 });
 
 test('jumping to a flyby lands shortly before the closest approach', () => {

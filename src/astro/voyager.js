@@ -22,6 +22,18 @@ export function createVoyager(data) {
   return { ...createFlight(data, ENCOUNTERS), events: data.events };
 }
 
+const STOP_LINGER_DAYS = 5; // a planet stays the next stop this long after it is passed
+
+/**
+ * The planet Voyager is heading for at time jd, as { body, jd } (the closest
+ * approach), or null once Saturn is behind it and nothing is left ahead. A
+ * planet stays the next stop for a few days after it is passed.
+ */
+export function nextStop(events, jd) {
+  for (const body of ['jupiter', 'saturn']) if (jd < events[body].jd + STOP_LINGER_DAYS) return { body, jd: events[body].jd };
+  return null;
+}
+
 const YEAR_S = 31557600;
 
 /**

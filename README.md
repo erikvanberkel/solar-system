@@ -74,7 +74,10 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
     interstellar space, one light-day out, today) jump the clock to that moment.
   - **Follow** circles the spacecraft from outside. **On board** is the first-person
     view: drag to look around, scroll to zoom the lens, and pick what to face (the
-    next planet, Earth, or straight ahead).
+    next planet, Earth, or straight ahead). **Next stop** looks ahead but turns just
+    enough to keep the next planet in the picture, at most three-quarters of the way
+    to its edge; once Saturn is behind, it falls back to straight ahead. The card
+    counts down to the next planet.
   - **Auto pace** runs the clock slowly through a flyby and fast across the empty
     stretches, and stops on reaching today. Changing the speed yourself turns it off.
   - The spacecraft is NASA's model, drawn 1,000 times its real size (it is a 3.7 m
@@ -124,7 +127,9 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
     today) jump the clock there. The clock waits for the camera to arrive.
   - **Follow** circles the probe and turns with it as it swings round the Sun, so the
     Sun stays where it is in the picture. **On board** is the first-person view, facing
-    the Sun, Earth or straight ahead.
+    the Sun, Earth or straight ahead, or **Next stop**: ahead, turned just enough to
+    keep the next Venus flyby or pass by the Sun in the picture. The card counts down
+    to it.
   - **Auto pace** runs the clock so that every loop round the Sun takes about 20
     seconds, half of it in the dive past the Sun, and slows down for the Venus flybys:
     about 13 minutes from launch to today. Changing the speed yourself turns it off.
