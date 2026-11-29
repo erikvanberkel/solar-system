@@ -10,6 +10,8 @@ import { createOrbits } from './scene/orbits.js';
 import { createLabels } from './scene/labels.js';
 import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
+import { createScenarioManager } from './scenarios/manager.js';
+import { createStarlinkScenario } from './scenarios/starlink.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 const MILKY_WAY_HI = '8k/8k_stars_milky_way.jpg';
@@ -74,14 +76,16 @@ async function main() {
     canvas: view.renderer.domElement,
   });
 
-  ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale });
+  const scenarios = createScenarioManager([createStarlinkScenario({ scene, world, clock, controller })]);
+
+  ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });
   ui.setFocus(controller.focusId);
 
   document.getElementById('loading').classList.add('done');
   if (store.maxSize >= 8192) {
     store.loadOne(MILKY_WAY_HI).then((tex) => setStarfieldTexture(scene, tex)).catch(() => {});
   }
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui, scenarios };
 
   let last = performance.now();
   const start = last;
@@ -106,6 +110,11 @@ async function main() {
     }
     controller.update(dt);
     world.place(controller.originKm, camera, (now - start) / 1000);
+    scenarios.update({
+      jd: clock.jd,
+      viewportHeightPx: view.renderer.domElement.clientHeight,
+      pixelRatio: view.renderer.getPixelRatio(),
+    });
     orbits.update({ jd: clock.jd, t, originKm: controller.originKm, focusId: controller.focusId, cameraDistanceKm: controller.distanceKm() });
     labels.update(camera, controller.focusId);
     view.render();

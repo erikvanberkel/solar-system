@@ -246,6 +246,32 @@ body.ui-hidden .labels-layer {
   flex: none;
 }
 
+#bodies .nav-heading {
+  margin: 8px 0 2px;
+  padding: 10px 10px 4px;
+  border-top: 1px solid var(--glass-border);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* Scenarios are switches, not places: a diamond instead of a planet dot. */
+#bodies button.scenario .dot {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.85);
+  background: transparent;
+  border: 1.5px solid var(--c);
+  box-shadow: none;
+}
+
+#bodies button.scenario.active .dot {
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+
+#bodies button.scenario.failed { color: var(--text-dim); }
+
 #bodies .key {
   margin-left: auto;
   font-size: 11px;
@@ -304,6 +330,70 @@ body.ui-hidden .labels-layer {
 .facts.live {
   padding-top: 12px;
   border-top: 1px solid var(--glass-border);
+}
+
+.legend {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--glass-border);
+  display: grid;
+  gap: 2px;
+}
+
+.legend[hidden] { display: none; }
+
+/* Rows reach into the card's padding so their text lines up with the facts above. */
+.legend li {
+  margin: 0 -8px;
+}
+
+.legend li > * {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+.legend button { cursor: pointer; }
+.legend button:hover { background: rgba(255, 255, 255, 0.06); }
+
+/* A switched-off group: hollow dot, dimmed text. */
+.legend button[aria-pressed="false"] { color: var(--text-dim); }
+
+.legend button[aria-pressed="false"] .dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--c);
+  opacity: 0.6;
+}
+
+.legend button[aria-pressed="false"] .value { text-decoration: line-through; }
+
+.legend .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+  flex: none;
+}
+
+.legend small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.legend .value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 #info-desc {

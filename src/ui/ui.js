@@ -24,8 +24,39 @@ function factRows(body) {
 
 const dl = (rows) => rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 
-/** Overlay: body list, info card, time and view controls, keyboard shortcuts. */
-export function createUI({ clock, controller, world, orbits, labels, scale, toggleScale }) {
+const bodyCard = (body) => ({
+  name: body.name,
+  type: body.type,
+  color: body.color,
+  facts: factRows(body),
+  description: body.description,
+  legend: null,
+});
+
+/** Legend rows; a row with a `toggle` is a switch that calls it and then `onToggle`. */
+function fillLegend(list, rows, onToggle) {
+  list.replaceChildren(
+    ...rows.map((r) => {
+      const li = document.createElement('li');
+      const row = document.createElement(r.toggle ? 'button' : 'div');
+      row.style.setProperty('--c', r.color);
+      row.innerHTML = `<span class="dot"></span><span>${r.label}<small>${r.note}</small></span><span class="value">${r.value}</span>`;
+      if (r.toggle) {
+        row.setAttribute('aria-pressed', String(r.on));
+        row.title = r.on ? 'Hide these satellites' : 'Show these satellites';
+        row.addEventListener('click', () => {
+          r.toggle();
+          onToggle();
+        });
+      }
+      li.appendChild(row);
+      return li;
+    }),
+  );
+}
+
+/** Overlay: body list, scenarios, info card, time and view controls, keyboard shortcuts. */
+export function createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios }) {
   // Body list
   const nav = $('bodies');
   const buttons = new Map();
@@ -42,21 +73,69 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     buttons.set(body.id, b);
   }
 
+  // Scenarios: one can run at a time; its card replaces that of the body it plays around.
+  const scenarioButtons = new Map();
+  if (scenarios.list.length) {
+    const heading = document.createElement('div');
+    heading.className = 'nav-heading';
+    heading.textContent = 'Scenarios';
+    nav.appendChild(heading);
+  }
+  for (const s of scenarios.list) {
+    const b = document.createElement('button');
+    b.className = 'scenario';
+    b.style.setProperty('--c', s.color);
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = `<span class="dot"></span><span>${s.name}</span><span class="key">${s.hotkey ?? ''}</span>`;
+    b.addEventListener('click', () => {
+      scenarios.toggle(s.id);
+      b.blur();
+    });
+    nav.appendChild(b);
+    scenarioButtons.set(s.id, b);
+  }
+  scenarios.onChange(() => {
+    for (const [sid, b] of scenarioButtons) {
+      const on = scenarios.active?.id === sid;
+      const err = scenarios.errorFor(sid);
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('failed', !!err);
+      b.title = err ? `Could not start: ${err.message}` : '';
+      if (err) console.warn(`Scenario "${sid}" failed to start`, err);
+    }
+    renderCard();
+  });
+
   let focusId = null;
+  const shownScenario = () => (scenarios.active?.anchor === focusId ? scenarios.active : null);
+
+  function renderCard() {
+    if (!focusId) return;
+    const card = shownScenario()?.card() ?? bodyCard(BODY_BY_ID[focusId]);
+    $('info').style.setProperty('--c', card.color);
+    $('info-name').textContent = card.name;
+    $('info-type').textContent = card.type;
+    $('info-facts').innerHTML = dl(card.facts);
+    $('info-legend').hidden = !card.legend;
+    fillLegend($('info-legend'), card.legend ?? [], renderCard);
+    $('info-desc').textContent = card.description;
+    updateLive();
+  }
+
   function setFocus(id) {
     focusId = id;
     for (const [bid, b] of buttons) b.classList.toggle('active', bid === id);
-    const body = BODY_BY_ID[id];
-    $('info').style.setProperty('--c', body.color);
-    $('info-name').textContent = body.name;
-    $('info-type').textContent = body.type;
-    $('info-facts').innerHTML = dl(factRows(body));
-    $('info-desc').textContent = body.description;
-    updateLive();
+    renderCard();
   }
 
   function updateLive() {
     if (!focusId) return;
+    const scenario = shownScenario();
+    if (scenario) {
+      $('info-live').innerHTML = dl(scenario.liveRows());
+      return;
+    }
     const here = world.trueHeliocentricKm(focusId);
     const rows = [];
     if (focusId !== 'sun') {
@@ -92,10 +171,12 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
 
   // Keyboard
   const planetKeys = new Map(BODIES.filter((b) => b.hotkey).map((b) => [b.hotkey, b.id]));
+  const scenarioKeys = new Map(scenarios.list.filter((s) => s.hotkey).map((s) => [s.hotkey, s.id]));
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (planetKeys.has(k)) controller.focus(planetKeys.get(k));
+    else if (scenarioKeys.has(k)) scenarios.toggle(scenarioKeys.get(k));
     else if (k === '0') controller.overview();
     else if (k === ' ') clock.togglePause();
     else if (k === ',') clock.slower();

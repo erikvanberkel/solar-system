@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/",
-    "fetch-textures": "node scripts/fetch-textures.mjs"
+    "fetch-textures": "node scripts/fetch-textures.mjs",
+    "fetch-starlink": "node scripts/fetch-starlink.mjs"
   }
 }
