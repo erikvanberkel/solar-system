@@ -1,7 +1,8 @@
 import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC } from './format.js';
 import { speedLabel, dateFromJd } from '../astro/time.js';
-import { plumeActivity, enceladusLight } from '../astro/enceladus.js';
+import { plumeActivity } from '../astro/enceladus.js';
+import { MOONS, moonLight } from '../astro/moons.js';
 
 const $ = (id) => document.getElementById(id);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -245,10 +246,10 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     if (planet && planet.id !== 'earth') {
       rows.push([`From ${planet.name}`, formatKm(distance(here, world.trueHeliocentricKm(planet.id)))]);
     }
-    if (focusId === 'enceladus') {
-      rows.push(['Jet strength', `${Math.round(100 * plumeActivity(clock.jd))}% of peak`]);
-      // Otherwise a moon gone black looks like a fault.
-      if (enceladusLight(clock.jd).sunlight < 0.5) rows.push(['Sunlight now', 'In Saturn’s shadow']);
+    if (focusId === 'enceladus') rows.push(['Jet strength', `${Math.round(100 * plumeActivity(clock.jd))}% of peak`]);
+    // Otherwise a moon gone black looks like a fault.
+    if (MOONS[focusId] && moonLight(focusId, clock.jd).sunlight < 0.5) {
+      rows.push(['Sunlight now', `In ${planet.name}’s shadow`]);
     }
     if (focusId !== 'sun') {
       const d = distance(here, [0, 0, 0]);

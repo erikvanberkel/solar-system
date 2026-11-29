@@ -4,17 +4,18 @@ import { heliocentricPositions } from '../astro/ephemeris.js';
 import { bodyOrientation, moonOrientation, sceneBasis } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
-import { enceladusOffsetKm } from '../astro/enceladus.js';
+import { MOONS, MOON_IDS, moonOffsetKm } from '../astro/moons.js';
 import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
 import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
 import { createEnceladusView } from './enceladus.js';
+import { createIoView } from './io.js';
 import { KM_PER_UNIT } from './units.js';
 
 export { KM_PER_UNIT };
 
-const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, enceladus: createEnceladusView };
+const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, io: createIoView, enceladus: createEnceladusView };
 
 /**
  * All bodies, positioned from the ephemeris through the scale mapping, with a
@@ -50,12 +51,14 @@ export function createWorld(scene, store, { makeView } = {}) {
       for (const body of BODIES) {
         if (body.id === 'moon') continue;
         bases.set(body.id, sceneBasis(bodyOrientation(body.id, jd)));
-        if (body.id !== 'enceladus') posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
+        if (!MOONS[body.id]) posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
       }
-      // Saturn and its rings keep their true size in both scales, and so does this orbit.
-      const saturn = posKm.get('saturn');
-      const fromSaturn = eclToScene(enceladusOffsetKm(jd));
-      posKm.set('enceladus', saturn.map((x, k) => x + fromSaturn[k]));
+      // Their planets keep their true size in both scales, and so do these orbits.
+      for (const id of MOON_IDS) {
+        const planet = posKm.get(MOONS[id].planet);
+        const offset = eclToScene(moonOffsetKm(id, jd));
+        posKm.set(id, planet.map((x, k) => x + offset[k]));
+      }
       const geo = [0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]);
       const earth = mapHeliocentric(helio.earth, t);
       const f = moonOffsetFactor(t);

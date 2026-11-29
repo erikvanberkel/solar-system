@@ -1,7 +1,7 @@
 # Solar System
 
 A photo-real 3D solar system that runs in your browser: the Sun, the eight planets, the
-Moon and Saturn's moon Enceladus, at their real positions for the date shown. Fly to any body, look at it up
+Moon, Jupiter's moon Io and Saturn's moon Enceladus, at their real positions for the date shown. Fly to any body, look at it up
 close, then zoom out to see where it sits among the others. A switch turns the whole
 system smoothly into **true scale**.
 
@@ -25,7 +25,7 @@ loaded from the internet.
 |---|---|
 | Rotate around the focused body | Drag |
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
-| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `E` for Enceladus |
+| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus |
 | Whole system | `0` or **Overview** |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
@@ -79,8 +79,9 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   squeezed about a thousandfold but planets are full size, a pass is shown much closer
   in than it was, though always clear of the planet and of Saturn's rings. The app's
   planets are only approximately where the real ones were, so near a planet the path
-  is the real path relative to that planet. Io, Titan and the other moons Voyager
-  visited are not in the app. `npm run fetch-voyager` re-downloads the trajectory.
+  is the real path relative to that planet. At true scale it passes Io
+  as it really did, about 20,000 km away on 5 March 1979. Titan and the other moons
+  Voyager visited are not in the app. `npm run fetch-voyager` re-downloads the trajectory.
 
 - **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
   along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
@@ -173,6 +174,15 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - Earth with terrain relief, glinting oceans, drifting clouds, city lights on the night
   side and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
 - Saturn's rings with the planet's shadow across them and their shadow on the planet.
+- Io, from NASA's global colour map, on its 42-hour orbit (within 0.1° of JPL's
+  positions on the dates tested, 1979–2027), at its true distance from Jupiter in both
+  scales. The map is small (1440 × 720), soft up close and blurred over part of one
+  side, and the unmapped patches at the poles are filled in from their edges.
+- Its volcanoes, at the places the official gazetteer gives them: lava glowing on the
+  night side and in Jupiter's shadow, and ten umbrella-shaped plumes of typical height,
+  their grains flying on paths bent by Io's gravity. Real eruptions come and go; the
+  app shows the same set at every date. Several heights are rough, and the glow and the
+  plumes are brighter than the eye would see them.
 - Enceladus, from NASA's Cassini map, on its 33-hour orbit (within 0.3° of JPL's
   positions on the dates tested, 2014–2027), at its true distance from Saturn in both
   scales. It goes dark in Saturn's shadow, and Saturn lights its night side faintly
@@ -197,6 +207,7 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   (Windows only).
 - `node scripts/fetch-enceladus-map.mjs` rebuilds Enceladus' map from NASA's 18 MB
   original (Windows only).
+- `node scripts/fetch-io-map.mjs` rebuilds Io's map from NASA's original (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
@@ -228,9 +239,11 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Milky Way and stars: [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851),
   NASA/Goddard Space Flight Center Scientific Visualization Studio. Gaia DR2:
   ESA/Gaia/DPAC.
+- Io map: "Jupiter - Io (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
+  Volcano positions: [USGS Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/).
 - Enceladus map: [PIA18435](https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/),
   NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. Reference
-  positions for its orbit: NASA/JPL Horizons.
+  positions for both moons' orbits: NASA/JPL Horizons.
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink orbital data: [CelesTrak](https://celestrak.org).

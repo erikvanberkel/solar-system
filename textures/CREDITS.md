@@ -21,6 +21,15 @@ Gaia DR2: ESA/Gaia/DPAC.
 Brightened (exposure x 3) and saved as JPEG; the 2K map is also scaled down.
 Rebuild with `node scripts/fetch-starmap.mjs`.
 
+## NASA 3D Resources map of Io
+
+`1k_io.jpg` is converted from "Jupiter - Io (A)":
+https://github.com/nasa/NASA-3D-Resources
+
+NASA 3D Resources describes its assets as free and without copyright.
+The unmapped patches at the poles are filled in from their edges.
+Rebuild with `node scripts/fetch-io-map.mjs`.
+
 ## NASA Cassini map of Enceladus
 
 `2k_enceladus.jpg` and `4k_enceladus.jpg` are converted from PIA18435, "Color Maps of

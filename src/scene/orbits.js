@@ -4,7 +4,7 @@ import {
   PLANET_IDS, orbitalElements, positionOnOrbit, solveKepler, orbitAnomalies, moonGeocentric,
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
-import { enceladusOffsetKm, PERIOD_DAYS as ENCELADUS_PERIOD_DAYS } from '../astro/enceladus.js';
+import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
 import { mapHeliocentric, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
 import { KM_PER_UNIT } from './units.js';
@@ -39,7 +39,7 @@ export function createOrbits(scene, world) {
   }
   for (const id of PLANET_IDS) makeLine(id, N + 1);
   makeLine('moon', MOON_N + 1);
-  makeLine('enceladus', MOON_N + 1);
+  for (const id of MOON_IDS) makeLine(id, MOON_N + 1);
 
   function write(entry, k, p, o) {
     entry.pos[3 * k] = (p[0] - o[0]) / KM_PER_UNIT;
@@ -74,13 +74,15 @@ export function createOrbits(scene, world) {
       }
       moon.geometry.attributes.position.needsUpdate = true;
 
-      const enceladus = lines.get('enceladus');
-      const saturn = world.positionKm('saturn');
-      for (let k = 0; k <= MOON_N; k++) {
-        const s = eclToScene(enceladusOffsetKm(jd + (k * ENCELADUS_PERIOD_DAYS) / MOON_N));
-        write(enceladus, k, [saturn[0] + s[0], saturn[1] + s[1], saturn[2] + s[2]], o);
+      for (const id of MOON_IDS) {
+        const entry = lines.get(id);
+        const planet = world.positionKm(MOONS[id].planet);
+        for (let k = 0; k <= MOON_N; k++) {
+          const s = eclToScene(moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N));
+          write(entry, k, [planet[0] + s[0], planet[1] + s[1], planet[2] + s[2]], o);
+        }
+        entry.geometry.attributes.position.needsUpdate = true;
       }
-      enceladus.geometry.attributes.position.needsUpdate = true;
 
       const f0 = world.positionKm(focusId);
       const fade = {

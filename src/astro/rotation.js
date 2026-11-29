@@ -17,6 +17,8 @@ export const IAU = {
   saturn: { ra: [40.589, -0.036], dec: [83.537, -0.004], W: [38.9, 810.7939024] },
   uranus: { ra: [257.311, 0], dec: [-15.175, 0], W: [203.81, -501.1600928] },
   neptune: { ra: [299.36, 0], dec: [43.46, 0], W: [249.978, 541.1397757] },
+  // IAU's W0 of 200.39 runs 0.4° ahead of JPL Horizons (1979–2027); taken off likewise.
+  io: { ra: [268.05, -0.009], dec: [64.5, 0.003], W: [199.99, 203.4889538] },
   // IAU's W0 of 6.32 runs 4.35° ahead of JPL Horizons (2014–2027), so it is taken off
   // here: the prime meridian then faces Saturn and the orbit built on it fits.
   enceladus: { ra: [40.66, -0.036], dec: [83.52, -0.004], W: [1.97, 262.7318996] },
@@ -35,6 +37,13 @@ export function bodyOrientation(id, jd) {
     ra += 0.7 * Math.sin(N);
     dec -= 0.51 * Math.cos(N);
     W -= 0.48 * Math.sin(N);
+  }
+  if (id === 'io') {
+    const J3 = (283.9 + 4850.7 * T) * DEG;
+    const J4 = (355.8 + 1191.3 * T) * DEG;
+    ra += 0.094 * Math.sin(J3) + 0.024 * Math.sin(J4);
+    dec += 0.04 * Math.cos(J3) + 0.011 * Math.cos(J4);
+    W -= 0.085 * Math.sin(J3) + 0.022 * Math.sin(J4);
   }
   const a = ra * DEG, b = dec * DEG, w = (W % 360) * DEG;
   const P = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)];

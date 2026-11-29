@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  enceladusOffsetKm, meanAnomaly, plumeActivity, saturnShadowLight, enceladusLight,
-  ventJets, plumeGrains, flightSeconds, bodyDirection, TIGER_STRIPES, PERIOD_DAYS, MAX_FLIGHT_S,
-} from '../src/astro/enceladus.js';
+import { plumeActivity, ventJets, plumeGrains, TIGER_STRIPES, GM_KM3_S2 } from '../src/astro/enceladus.js';
+import { moonOffsetKm, meanAnomaly, moonLight, planetShadowLight, periodDays, PLANET_GLOBES } from '../src/astro/moons.js';
+import { flightSeconds, bodyDirection, MAX_FLIGHT_S } from '../src/astro/plume.js';
 import { bodyOrientation } from '../src/astro/rotation.js';
 import { heliocentricPositions } from '../src/astro/ephemeris.js';
 import { orbitOpacityFactor } from '../src/scene/orbitFade.js';
@@ -11,6 +10,10 @@ import { arrivalFromSun } from '../src/camera/flight.js';
 import { angleDeg, len, sub, dot, assertClose } from './helpers.js';
 
 // JPL Horizons: Enceladus from Saturn's centre, ecliptic J2000 km, by Julian date (TDB).
+const offsetKm = (jd) => moonOffsetKm('enceladus', jd);
+const PERIOD_DAYS = periodDays('enceladus');
+const shadow = (offset, toSun, pole) => planetShadowLight(offset, toSun, pole, PLANET_GLOBES.saturn);
+
 const REF = [
   [2457000.5, [-1.431066209022678e5, 1.748097053214854e5, -7.768072598299313e4]],
   [2461041.5, [-2.358658370892585e5, -1.183352633310321e4, 2.907413053843278e4]],
@@ -22,7 +25,7 @@ const REF = [
 
 test('Enceladus within 0.3° and 100 km of Horizons', () => {
   for (const [jd, ref] of REF) {
-    const p = enceladusOffsetKm(jd);
+    const p = offsetKm(jd);
     assert.ok(angleDeg(p, ref) < 0.3, `${jd}: off by ${angleDeg(p, ref).toFixed(2)}°`);
     assert.ok(Math.abs(len(p) - len(ref)) < 100, `${jd}: distance off by ${len(p) - len(ref)} km`);
   }
@@ -31,13 +34,13 @@ test('Enceladus within 0.3° and 100 km of Horizons', () => {
 test('it is placed with Saturn in the heliocentric positions', () => {
   const [jd] = REF[1];
   const p = heliocentricPositions(jd);
-  assertClose(sub(p.enceladus, p.saturn), enceladusOffsetKm(jd), 1e-3);
+  assertClose(sub(p.enceladus, p.saturn), offsetKm(jd), 1e-3);
 });
 
 test('its prime meridian faces Saturn', () => {
   for (const [jd] of REF) {
     const { meridian } = bodyOrientation('enceladus', jd);
-    const toSaturn = enceladusOffsetKm(jd).map((x) => -x);
+    const toSaturn = offsetKm(jd).map((x) => -x);
     assert.ok(angleDeg(meridian, toSaturn) < 1);
   }
 });
@@ -46,12 +49,12 @@ test('the jets blow hardest near the far point of the orbit', () => {
   let near = null, far = null, strongest = null;
   for (let k = 0; k < 400; k++) {
     const jd = 2461041.5 + (k / 400) * PERIOD_DAYS * 1.01;
-    const r = len(enceladusOffsetKm(jd));
+    const r = len(offsetKm(jd));
     const s = plumeActivity(jd);
     assert.ok(s >= 0.3 - 1e-9 && s <= 1 + 1e-9);
     if (!near || r < near.r) near = { r, s };
     if (!far || r > far.r) far = { r, s };
-    if (!strongest || s > strongest.s) strongest = { s, M: meanAnomaly(jd) };
+    if (!strongest || s > strongest.s) strongest = { s, M: meanAnomaly('enceladus', jd) };
   }
   assert.ok(far.s > 2 * near.s);
   assert.ok(Math.abs((strongest.M * 180) / Math.PI - 200) < 3);
@@ -60,20 +63,20 @@ test('the jets blow hardest near the far point of the orbit', () => {
 test("Saturn's shadow", () => {
   const pole = [0, 0, 1];
   const toSun = [1, 0, 0];
-  assert.equal(saturnShadowLight([-238000, 0, 0], toSun, pole), 0, 'behind the planet');
-  assert.equal(saturnShadowLight([238000, 0, 0], toSun, pole), 1, 'on the Sun side');
-  assert.equal(saturnShadowLight([0, 238000, 0], toSun, pole), 1, 'beside it');
+  assert.equal(shadow([-238000, 0, 0], toSun, pole), 0, 'behind the planet');
+  assert.equal(shadow([238000, 0, 0], toSun, pole), 1, 'on the Sun side');
+  assert.equal(shadow([0, 238000, 0], toSun, pole), 1, 'beside it');
   // The flattened globe casts a shadow shorter pole to pole than across.
-  assert.equal(saturnShadowLight([-238000, 0, 57000], toSun, pole), 1);
-  assert.equal(saturnShadowLight([-238000, 57000, 0], toSun, pole), 0);
+  assert.equal(shadow([-238000, 0, 57000], toSun, pole), 1);
+  assert.equal(shadow([-238000, 57000, 0], toSun, pole), 0);
 });
 
 test('light on Enceladus: eclipsed once an orbit in late 2026, Saturn full at noon', () => {
-  const samples = Array.from({ length: 300 }, (_, k) => enceladusLight(2461374.5 + (k / 300) * PERIOD_DAYS));
+  const samples = Array.from({ length: 300 }, (_, k) => moonLight('enceladus', 2461374.5 + (k / 300) * PERIOD_DAYS));
   assert.ok(samples.some((l) => l.sunlight === 0));
   assert.ok(samples.filter((l) => l.sunlight === 1).length > 200);
-  assert.ok(Math.max(...samples.map((l) => l.saturnPhase)) > 0.95);
-  assert.ok(Math.min(...samples.map((l) => l.saturnPhase)) < 0.05);
+  assert.ok(Math.max(...samples.map((l) => l.planetPhase)) > 0.95);
+  assert.ok(Math.min(...samples.map((l) => l.planetPhase)) < 0.05);
 });
 
 test('about a hundred jets, all on the south polar stripes', () => {
@@ -96,9 +99,9 @@ test('body directions follow the map: north up y, east toward −z', () => {
 
 test('slow grains fall back, fast ones keep going', () => {
   const pole = [0, -248.3, 0];
-  const slow = flightSeconds(pole, [0, -0.06, 0]);
+  const slow = flightSeconds(pole, [0, -0.06, 0], GM_KM3_S2);
   assert.ok(slow > 800 && slow < 1500, `${slow} s`);
-  assert.equal(flightSeconds(pole, [0, -0.3, 0]), MAX_FLIGHT_S);
+  assert.equal(flightSeconds(pole, [0, -0.3, 0], GM_KM3_S2), MAX_FLIGHT_S);
 });
 
 test('plume grains', () => {

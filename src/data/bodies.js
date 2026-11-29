@@ -67,6 +67,17 @@ export const BODIES = [
     description: 'The largest planet, more than twice as massive as all the others combined. Its fast spin flattens it visibly and stretches its clouds into bands.',
   },
   {
+    id: 'io', name: 'Io', type: 'Moon of Jupiter', parent: 'jupiter', hotkey: 'i', color: '#e9cf6a',
+    // Pulled slightly out of round by Jupiter, like Enceladus by Saturn.
+    radiusKm: 1821.6, equatorialRadiusKm: 1829.4, sideRadiusKm: 1819.4, polarRadiusKm: 1815.7, frameRadiusKm: 1829.4, frameFactor: 3.8,
+    textures: { map: tex('2k/1k_io.jpg') },
+    atmosphere: null, rings: null,
+    // Half lit, so that plumes stand out against the sky round the edge.
+    arrival: { fromSunDeg: 100, latitudeDeg: -8 },
+    facts: { massEarths: 0.015, gravity: 1.8, rotationHours: 42.459, orbitDays: 1.769138, tiltDeg: 0, moons: 0, meanTempC: -143 },
+    description: 'The most volcanic world known. Jupiter\u2019s tides knead its insides, driving hundreds of volcanoes whose plumes arch hundreds of kilometres high. Voyager 1 discovered them in March 1979.',
+  },
+  {
     id: 'saturn', name: 'Saturn', type: 'Gas giant', parent: 'sun', hotkey: '6', color: '#e6d29a',
     radiusKm: 58232, equatorialRadiusKm: 60268, polarRadiusKm: 54364, frameRadiusKm: 140220, frameFactor: 3.2,
     textures: { map: tex('2k/2k_saturn.jpg', '8k/8k_saturn.jpg') },
