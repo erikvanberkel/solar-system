@@ -16,8 +16,14 @@ the folder has to be served by a small local web server:
   http://localhost:8000.
 - **Any system with Node.js:** `npx serve -l 8000 .`
 
-Use a recent desktop Chrome, Edge or Firefox. Everything runs offline; nothing is
-loaded from the internet.
+Use a recent desktop Chrome, Edge or Firefox, or an iPad or phone with iPadOS or iOS
+16.4 or later (or a recent Android Chrome). Everything runs offline; nothing is loaded
+from the internet.
+
+Tablets and phones would run out of memory on the largest maps, so there they stop at
+4096 pixels, which leaves Earth, the Moon, Mercury, Mars and a few others on their
+small maps, and the picture is drawn a little less finely. Add `?lite` to the address
+to try this on a computer, or `?full` to lift the limit.
 
 ## Controls
 
@@ -206,7 +212,7 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - The Milky Way and the stars behind the planets, from NASA's star map of 1.7 billion
   catalogued stars, in their true directions: the band crosses the planets' orbits at
   about 60°, with its bright centre in Sagittarius.
-- 8K textures load automatically for the body you fly to.
+- 8K textures load automatically for the body you fly to (on computers).
 
 ## Development
 

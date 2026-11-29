@@ -69,7 +69,7 @@ html, body {
   color: var(--text-dim);
 }
 
-#file-warning {
+.notice {
   position: fixed;
   inset: 0;
   display: grid;
@@ -80,28 +80,44 @@ html, body {
   z-index: 100;
 }
 
-#file-warning[hidden] { display: none; }
+.notice[hidden] { display: none; }
 
-#file-warning h1 {
+.notice h1 {
   font-weight: 600;
   font-size: 1.5rem;
   margin: 0 0 1rem;
 }
 
-#file-warning p {
+.notice p {
   max-width: 34rem;
   line-height: 1.6;
   color: var(--text-dim);
 }
 
-#file-warning code {
+.notice code {
   background: rgba(255, 255, 255, 0.08);
   padding: 0.1em 0.4em;
   border-radius: 4px;
   color: var(--text);
 }
 
-#file-warning a { color: var(--accent); }
+.notice a { color: var(--accent); }
+
+.notice .detail {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.notice button {
+  justify-self: center;
+  padding: 0.6em 1.4em;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
 
 /* ---- Labels ---- */
 .labels-layer {

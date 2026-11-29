@@ -88,7 +88,14 @@
     <div class="loading-label">Loading planet textures…</div>
   </div>
 
-  <div id="file-warning" hidden>
+  <div id="failure" class="notice" role="alert" hidden>
+    <h1></h1>
+    <p></p>
+    <p class="detail"></p>
+    <button type="button">Reload</button>
+  </div>
+
+  <div id="file-warning" class="notice" hidden>
     <h1>Start the local server first</h1>
     <p>This simulation must be opened through a local web server.
       Double-click <strong>start.cmd</strong> in this folder

@@ -15,6 +15,8 @@ import { createStarlinkScenario } from './scenarios/starlink.js';
 import { createVoyagerScenario } from './scenarios/voyager.js';
 import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
+import { deviceLimits } from './device.js';
+import { showFailure } from './ui/failure.js';
 
 const MILKY_WAY_LO = '2k/2k_starmap.jpg';
 const MILKY_WAY_HI = '8k/8k_starmap.jpg';
@@ -34,12 +36,15 @@ function showProgress(done, total) {
 
 async function main() {
   const container = document.getElementById('app');
-  const view = createRenderer(container);
+  const limits = deviceLimits(navigator, location.search);
+  const view = createRenderer(container, limits);
+  // A phone or tablet that runs out of memory drops the graphics and leaves a blank page.
+  view.renderer.domElement.addEventListener('webglcontextlost', () => showFailure('graphics'));
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 1e-4, 1e9);
   view.setScene(scene, camera);
 
-  const store = createTextureStore(view.renderer);
+  const store = createTextureStore(view.renderer, limits);
   await store.loadAll(initialTexturePaths(), showProgress);
   createStarfield(scene, store.get(MILKY_WAY_LO));
 
@@ -134,4 +139,9 @@ async function main() {
   });
 }
 
-if (location.protocol !== 'file:') main();
+if (location.protocol !== 'file:') {
+  main().catch((err) => {
+    console.error(err);
+    showFailure('start', err);
+  });
+}

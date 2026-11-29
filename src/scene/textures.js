@@ -6,8 +6,10 @@ const LINEAR = /normal|specular|clouds/;
 /**
  * Loads, caches and releases textures by path relative to textures/. Images are
  * decoded off the main thread (ImageBitmap), so even 8K maps don't freeze the view.
+ * `maxSize` is the largest map to load: the graphics chip's limit, or the lower
+ * `maxTextureSize` given for a device short of memory.
  */
-export function createTextureStore(renderer) {
+export function createTextureStore(renderer, { maxTextureSize = Infinity } = {}) {
   const loader = new THREE.ImageBitmapLoader();
   loader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const cache = new Map();
@@ -66,14 +68,15 @@ export function createTextureStore(renderer) {
     renderer.initTexture(tex);
   }
 
-  return { loadAll, loadOne, get, release, upload, maxSize: renderer.capabilities.maxTextureSize };
+  const maxSize = Math.min(maxTextureSize, renderer.capabilities.maxTextureSize);
+  return { loadAll, loadOne, get, release, upload, maxSize };
 }
 
 /**
  * Switches a body's texture slots between the 2K set and the high-resolution
  * set. Each slot is { set: { lo, hi? }, apply(texture) }. High-resolution maps
  * are swapped in only once all of them have loaded, and released when the
- * body goes back to 'lo'. Maps larger than the GPU supports are skipped.
+ * body goes back to 'lo'. Maps larger than the store's maxSize are skipped.
  */
 export function createTextureSwitcher(store, slots) {
   let wanted = 'lo';

@@ -9,9 +9,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
  * from just above a planet's surface to the whole system) and an HDR bloom
  * pipeline in which only very bright pixels (the Sun) glow.
  */
-export function createRenderer(container) {
+export function createRenderer(container, { maxPixelRatio = 2 } = {}) {
+  const pixelRatio = () => Math.min(window.devicePixelRatio, maxPixelRatio);
   const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(pixelRatio());
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -31,7 +32,7 @@ export function createRenderer(container) {
   function resize() {
     const w = container.clientWidth;
     const h = container.clientHeight;
-    const ratio = Math.min(window.devicePixelRatio, 2);
+    const ratio = pixelRatio();
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h);
     composer.setPixelRatio(ratio);
