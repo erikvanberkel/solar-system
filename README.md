@@ -49,7 +49,8 @@ loaded from the internet.
 ## Scenarios
 
 Scenarios are set-pieces on top of the free-roam solar system, started from the
-**Scenarios** section of the list. One runs at a time.
+**Scenarios** section of the list. One runs at a time. Ideas for more are tracked in
+[docs/scenarios.md](docs/scenarios.md).
 
 - **Starlink:** every tracked Starlink satellite (10,578 in the bundled snapshot) as a
   dot on its real orbit around Earth, coloured by how steeply the orbit is tilted and
