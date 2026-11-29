@@ -1,0 +1,146 @@
+{
+ "source": "NASA 3D Resources, \"Parker Solar Probe\"",
+ "units": "metres; the heat shield faces +Y",
+ "radiusM": 5.13,
+ "vertexCount": 38751,
+ "indexCount": 117735,
+ "normalsOffset": 465012,
+ "uvsOffset": 581268,
+ "indicesOffset": 891276,
+ "materials": [
+  {
+   "name": "base metal",
+   "color": [
+    0.5334,
+    0.5291,
+    0.4799
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "foil_silver",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "parker-foil_silver.webp"
+  },
+  {
+   "name": "black matte",
+   "color": [
+    0.0072,
+    0.0072,
+    0.0072
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "foil_antenna",
+   "color": [
+    0.6433,
+    0.6433,
+    0.6433
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "PSP",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "parker-psp.webp"
+  },
+  {
+   "name": "black_krinkle",
+   "color": [
+    0.0049,
+    0.0049,
+    0.0049
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 5394,
+   "material": 0
+  },
+  {
+   "start": 5394,
+   "count": 3930,
+   "material": 1
+  },
+  {
+   "start": 9324,
+   "count": 1296,
+   "material": 2
+  },
+  {
+   "start": 10620,
+   "count": 15024,
+   "material": 0
+  },
+  {
+   "start": 25644,
+   "count": 6012,
+   "material": 2
+  },
+  {
+   "start": 31656,
+   "count": 318,
+   "material": 3
+  },
+  {
+   "start": 31974,
+   "count": 336,
+   "material": 0
+  },
+  {
+   "start": 32310,
+   "count": 22572,
+   "material": 4
+  },
+  {
+   "start": 54882,
+   "count": 750,
+   "material": 1
+  },
+  {
+   "start": 55632,
+   "count": 750,
+   "material": 1
+  },
+  {
+   "start": 56382,
+   "count": 4356,
+   "material": 5
+  },
+  {
+   "start": 60738,
+   "count": 456,
+   "material": 1
+  },
+  {
+   "start": 61194,
+   "count": 3540,
+   "material": 0
+  },
+  {
+   "start": 64734,
+   "count": 53001,
+   "material": 1
+  }
+ ]
+}

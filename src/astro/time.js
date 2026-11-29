@@ -49,6 +49,14 @@ export function stepSpeed(speed, dir) {
   return SPEED_LADDER[i];
 }
 
+// Clock speeds a scenario's pacing picks from (simulated seconds per second): finer than the ladder.
+const NICE_SPEEDS = [10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, MONTH_S];
+
+/** The fastest of the nice speeds not above limit (the slowest if all are). */
+export function nicestSpeed(limit) {
+  return NICE_SPEEDS.reduce((best, s) => (s <= limit ? s : best), NICE_SPEEDS[0]);
+}
+
 /** Label for a speed: its ladder name, or for a speed off the ladder (set by a scenario) a plain one. */
 export function speedLabel(speed) {
   const abs = Math.abs(speed);

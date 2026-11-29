@@ -8,20 +8,12 @@ it ships and move it to **Built**.
 - [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
 - [x] **Webb** — separation to L2, unfolding on its real timeline.
+- [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
+  down to 6.2 million km above its surface at 191 km/s.
 
 ## Next up
 
 Assessed against what the app already has. In order of preference.
-
-- [ ] **Parker Solar Probe** (launched August 2018)
-  - Why: the only scenario that would go to the Sun, the app's most elaborate body.
-    Closest pass on 24 December 2024: 6.1 million km above the surface at 192 km/s,
-    the fastest anything human-made has travelled.
-  - Reuses: Voyager's path line, milestones, on-board camera and auto-paced clock.
-  - Scale: the viewable squeeze is centred on the Sun, so the close passes stay
-    outside the Sun without special handling. The seven Venus flybys need Voyager's
-    near-planet treatment.
-  - To check: whether NASA publishes a usable 3D model; otherwise build a simple one.
 
 - [ ] **Voyager 2** (launched August 1977)
   - Why: the only spacecraft to visit Uranus (1986) and Neptune (1989), after Jupiter

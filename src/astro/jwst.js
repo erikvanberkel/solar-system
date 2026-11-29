@@ -2,7 +2,7 @@
 // unfolding, and how fast the clock should run to make the two-week deployment
 // watchable. Pure logic; the scene and the card build on it.
 import { createTrack } from './trajectory.js';
-import { jdFromDate } from './time.js';
+import { jdFromDate, nicestSpeed } from './time.js';
 import { smoothstep } from '../scale.js';
 
 const utc = (iso) => jdFromDate(new Date(`${iso}Z`));
@@ -128,11 +128,8 @@ export function deployState(jd) {
   return state;
 }
 
-// Clock speeds the pacing picks from (simulated seconds per second).
-const NICE = [10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800, 2629800];
 const MOTION_SECONDS = 14; // on screen
 const GAP_SECONDS = 1.2; // the shortest the rest of a gap may take at the chosen speed
-const nicest = (limit) => NICE.reduce((best, s) => (s <= limit ? s : best), NICE[0]);
 
 /**
  * Clock speed that makes the deployment watchable: each motion plays in about
@@ -141,13 +138,13 @@ const nicest = (limit) => NICE.reduce((best, s) => (s <= limit ? s : best), NICE
  */
 export function paceSpeed(jd) {
   const active = activeMotion(jd);
-  if (active) return nicest(((active.end - active.start) * 86400) / MOTION_SECONDS);
+  if (active) return nicestSpeed(((active.end - active.start) * 86400) / MOTION_SECONDS);
   const next = MOTIONS.find((m) => m.start > jd);
   if (next) {
-    const nextSpeed = nicest(((next.end - next.start) * 86400) / MOTION_SECONDS);
-    return Math.min(86400, Math.max(nextSpeed, nicest(((next.start - jd) * 86400) / GAP_SECONDS)));
+    const nextSpeed = nicestSpeed(((next.end - next.start) * 86400) / MOTION_SECONDS);
+    return Math.min(86400, Math.max(nextSpeed, nicestSpeed(((next.start - jd) * 86400) / GAP_SECONDS)));
   }
-  if (jd < L2_ARRIVAL_JD) return Math.min(86400, Math.max(3600, nicest(((L2_ARRIVAL_JD - jd) * 86400) / GAP_SECONDS)));
+  if (jd < L2_ARRIVAL_JD) return Math.min(86400, Math.max(3600, nicestSpeed(((L2_ARRIVAL_JD - jd) * 86400) / GAP_SECONDS)));
   if (jd < FIRST_IMAGES_JD) return 604800;
   return 2629800;
 }

@@ -1,80 +1,25 @@
 // Voyager 1's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is at a given time, how fast the clock should run to make the
 // flight watchable, and the milestones along the way.
-import { createTrack } from './trajectory.js';
-import { heliocentricPositions, AU_KM } from './ephemeris.js';
+import { createFlight } from './flight.js';
+import { AU_KM } from './ephemeris.js';
 import { jdFromDate } from './time.js';
-import { mapNearPlanets, smoothstep } from '../scale.js';
+
+export { currentMilestone } from './flight.js';
 
 /**
- * The planets Voyager came close to. Within blendKm[0] of one, the path is
- * the real path relative to that planet, hung on the app's planet (which sits
- * up to a million km from where the real one was); beyond blendKm[1] it is
- * the real path around the Sun. clearRadii: how far from the planet's centre,
- * in planet radii, the viewable scale shows a pass (see mapNearPlanets);
- * Saturn's keeps the path outside the rings, which end at 2.33 radii.
+ * The planets Voyager came close to, each with its own track (see createFlight).
+ * Saturn's clearance keeps the path outside the rings, which end at 2.33 radii.
  */
 export const ENCOUNTERS = [
-  { id: 'earth', radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
-  { id: 'jupiter', radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
-  { id: 'saturn', radiusKm: 60268, blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
+  { body: 'earth', track: 'earth', radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
+  { body: 'jupiter', track: 'jupiter', radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
+  { body: 'saturn', track: 'saturn', radiusKm: 60268, blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
 ];
 
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
-
+/** Voyager's flight; after the data ends it coasts on in a straight line. */
 export function createVoyager(data) {
-  const sun = createTrack(data.tracks.sun);
-  const near = ENCOUNTERS.map((e) => ({ ...e, track: createTrack(data.tracks[e.id]) }));
-  const launchJd = sun.start;
-  const times = [...new Set([sun, ...near.map((e) => e.track)].flatMap((t) => t.times))].sort((a, b) => a - b);
-
-  /** Heliocentric position, km, ecliptic J2000, in the app's solar system. */
-  function positionKm(jd, planets = heliocentricPositions(jd)) {
-    const p = sun.at(jd);
-    for (const e of near) {
-      // Earth's track also covers the wait before launch; the others only their weeks.
-      if (jd > e.track.end || (jd < e.track.start && e.id !== 'earth')) continue;
-      const rel = e.track.at(jd);
-      const w = 1 - smoothstep(Math.log(e.blendKm[0]), Math.log(e.blendKm[1]), Math.log(len(rel)));
-      if (w <= 0) continue;
-      const planet = planets[e.id];
-      for (let k = 0; k < 3; k++) p[k] += w * (planet[k] + rel[k] - p[k]);
-    }
-    return p;
-  }
-
-  const anchors = (planets) => ENCOUNTERS.map((e) => ({ posKm: planets[e.id], radiusKm: e.radiusKm, clearRadii: e.clearRadii }));
-
-  return {
-    launchJd,
-    /** Last sampled time; later positions are a straight-line coast. */
-    endJd: sun.end,
-    events: data.events,
-    /** Every sampled time, dense near the planets: the vertices of the drawn path. */
-    times,
-    positionKm,
-    /** The planets to hold clear of when mapping a position for display (see mapNearPlanets). */
-    anchors,
-    /** Position as shown at scale t (0 viewable … 1 true), heliocentric ecliptic km. */
-    displayKm(jd, t, planets = heliocentricPositions(jd)) {
-      return mapNearPlanets(positionKm(jd, planets), t, anchors(planets));
-    },
-    /** Speed relative to the Sun, km/s. */
-    speedKmS(jd) {
-      return len(sun.state(Math.max(jd, launchJd + 1e-6)).v);
-    },
-    /** The encounter planet Voyager is closest to, and how far (true km). */
-    nearest(jd, planets = heliocentricPositions(jd)) {
-      const p = positionKm(jd, planets);
-      let best = null;
-      for (const e of ENCOUNTERS) {
-        const q = planets[e.id];
-        const distanceKm = Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-        if (!best || distanceKm < best.distanceKm) best = { id: e.id, distanceKm };
-      }
-      return best;
-    },
-  };
+  return { ...createFlight(data, ENCOUNTERS), events: data.events };
 }
 
 const YEAR_S = 31557600;
@@ -129,11 +74,4 @@ export function milestones(events, nowJd) {
     text: 'Still flying, still in contact, and the most distant thing people have made. It gains about 3.6 Earth–Sun distances every year.',
   });
   return list.map((m) => ({ jumpJd: m.jd, ...m }));
-}
-
-/** The latest milestone reached at time jd (a flyby counts from its lead-in), or null before launch. */
-export function currentMilestone(list, jd) {
-  let current = null;
-  for (const m of list) if (m.jumpJd <= jd) current = m;
-  return current;
 }

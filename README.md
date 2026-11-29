@@ -30,6 +30,7 @@ loaded from the internet.
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
+| Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Pause / play | `Space` |
 | Slower / faster (past zero runs time backwards) | `,` / `.` |
 | Jump to the current date and time | **Now** |
@@ -114,6 +115,30 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
     The rocket's climb from Kourou is not shown: no tracking data covers it.
     `npm run fetch-jwst` re-downloads the trajectory.
 
+- **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
+  along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
+  until it passes 6.2 million km above the Sun's surface every 88 days. Its path is drawn
+  like Voyager's: bright for the loops it has flown, faint for those still to come.
+  - **Milestones** in the card (launch, the first Venus flyby, the first pass by the
+    Sun, into the corona, the last Venus flyby, the record pass of 24 December 2024,
+    today) jump the clock there. The clock waits for the camera to arrive.
+  - **Follow** circles the probe and turns with it as it swings round the Sun, so the
+    Sun stays where it is in the picture. **On board** is the first-person view, facing
+    the Sun, Earth or straight ahead.
+  - **Auto pace** runs the clock so that every loop round the Sun takes about 20
+    seconds, half of it in the dive past the Sun, and slows down for the Venus flybys:
+    about 13 minutes from launch to today. Changing the speed yourself turns it off.
+  - The live readout includes how many times stronger the sunlight is than at Earth
+    (about 475 times at the closest) and how many passes it has made.
+  - The probe is NASA's model, drawn 1,000 times its real size, heat shield to the Sun.
+    The solar wings stay as modelled; the real ones fold back behind the shield close in.
+
+  In the viewable scale, with the Sun shrunk, the closest passes skim just above its
+  surface; true scale shows them at their real distance, about 10 solar radii from the
+  centre. Near Venus the path is the real path relative to the planet, as for Voyager.
+  JPL's data runs to 2030; after that the probe carries on round its last orbit.
+  `npm run fetch-parker` re-downloads the trajectory.
+
 ## What's realistic
 
 - Planet positions from JPL's approximate planetary elements (accurate to well under a
@@ -133,8 +158,12 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
+- `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
+  Horizons, hourly, and keeps only the samples needed to reproduce it.
 - `scripts/convert-jwst-model.mjs` turned NASA's Webb model into `models/jwst.*`, split
   into the parts that move (a one-off, like the Voyager converter).
+- `scripts/convert-parker-model.mjs` turned NASA's Parker model into `models/parker.*`,
+  with its two textures (a one-off, like the Voyager converter).
 - `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
   (a one-off; see the file for how to run it).
 - `window.sim` in the browser console exposes the running simulation for debugging.
@@ -145,7 +174,9 @@ Code layout: `src/astro/` (time, ephemeris, rotation; pure and tested), `src/sca
 `src/data/bodies.js` (facts and settings), `src/scenarios/` (the scenario switcher and
 each scenario; a scenario is `{ id, name, anchor, start, stop, update, card, liveRows }`).
 A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
-the camera can focus it like a body.
+the camera can focus it like a body. Voyager and Parker share `src/astro/flight.js` (a
+flight from JPL tracks, hung on the app's planets near a flyby) and
+`src/scene/flightPath.js` (its drawn path).
 
 ## Credits
 
@@ -158,6 +189,9 @@ the camera can focus it like a body.
 - Voyager model: "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
   ESA, Spaceflight Now and Scientific American. Model: "James Webb Space Telescope (A)" from
+  NASA 3D Resources.
+- Parker Solar Probe trajectory: NASA/JPL Horizons. Milestones: NASA; the corona crossing from
+  Kasper et al., Physical Review Letters 127, 255101 (2021). Model: "Parker Solar Probe" from
   NASA 3D Resources.
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).

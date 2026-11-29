@@ -1,26 +1,43 @@
 import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
 
+function loadTexture(url) {
+  return new Promise((resolve, reject) => {
+    new THREE.TextureLoader().load(url, (texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.flipY = false; // the converters keep glTF's texture coordinates
+      resolve(texture);
+    }, undefined, () => reject(new Error(`${url}: failed to load`)));
+  });
+}
+
 /**
  * Loads a spacecraft model in the app's own plain format (see
  * scripts/convert-voyager-model.mjs): a JSON header and one binary holding
- * positions, normals and indices, with a material per group.
+ * positions, normals, optionally texture coordinates, and indices, with a
+ * material per group. A material may name a texture file beside the model.
  */
 export async function loadSpacecraftModel(baseUrl) {
   const [header, buffer] = await Promise.all([
     fetch(`${baseUrl}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${baseUrl}.json: HTTP ${r.status}`)))),
     fetch(`${baseUrl}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${baseUrl}.bin: HTTP ${r.status}`)))),
   ]);
+  const folder = baseUrl.slice(0, baseUrl.lastIndexOf('/') + 1);
+  const maps = await Promise.all(header.materials.map((m) => (m.map ? loadTexture(folder + m.map) : null)));
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buffer, 0, 3 * header.vertexCount), 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buffer, header.normalsOffset, 3 * header.vertexCount), 3, true));
+  if (header.uvsOffset !== undefined) {
+    geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buffer, header.uvsOffset, 2 * header.vertexCount), 2));
+  }
   geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer, header.indicesOffset, header.indexCount), 1));
   for (const g of header.groups) geometry.addGroup(g.start, g.count, g.material);
-  const materials = header.materials.map((m) => {
+  const materials = header.materials.map((m, i) => {
     // Darkened a little: at full strength the sunlit side is bright enough to trip the Sun's bloom.
     const color = new THREE.Color(m.color[0], m.color[1], m.color[2]).multiplyScalar(0.68);
     return new THREE.MeshStandardMaterial({
       color,
+      map: maps[i],
       metalness: m.metalness,
       roughness: Math.max(m.roughness, 0.9),
       // A trace of its own colour, so the side turned from the Sun is not a black hole.
@@ -33,7 +50,8 @@ export async function loadSpacecraftModel(baseUrl) {
 
 /**
  * A spacecraft as something the world can hold: positioned like a body, but
- * turning itself so its dish (model +Y) points at a target.
+ * turning itself so its model's +Y axis (Voyager's dish, Parker's heat shield)
+ * points at a target.
  * `magnify` draws it larger than life; real spacecraft are a few metres across.
  */
 export function createSpacecraftView({ id, name, color, model, magnify }) {
@@ -57,8 +75,8 @@ export function createSpacecraftView({ id, name, color, model, magnify }) {
     hidden: true,
     radiusKm: (model.radiusM * magnify) / 1000,
     setTextureSet: async () => {},
-    /** Points the dish along dir (scene frame); roll is held against ecliptic north, like a star lock. */
-    pointDish(dir) {
+    /** Points the model's +Y axis along dir (scene frame); roll is held against ecliptic north, like a star lock. */
+    pointAt(dir) {
       y.copy(dir).normalize();
       z.copy(NORTH).addScaledVector(y, -NORTH.dot(y));
       if (z.lengthSq() < 1e-8) z.set(1, 0, 0).addScaledVector(y, -y.x);

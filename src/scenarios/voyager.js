@@ -4,7 +4,7 @@ import { eclToScene } from '../astro/frames.js';
 import { jdFromDate, dateFromJd } from '../astro/time.js';
 import { mapNearPlanets } from '../scale.js';
 import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
-import { createPathLine } from '../scene/pathLine.js';
+import { createFlightPath } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC } from '../ui/format.js';
@@ -22,12 +22,6 @@ const BACKDROP = {
   saturn: { body: 'saturn', leadDays: 0 },
 };
 
-// Times around "now" at which the path gets extra points, so the line runs
-// exactly through the spacecraft however far the camera zooms in.
-const FINE_STEPS_DAYS = [0];
-for (let k = 0; k <= 21; k++) FINE_STEPS_DAYS.push(2 ** k / 86400, -(2 ** k) / 86400);
-FINE_STEPS_DAYS.sort((a, b) => a - b);
-
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const unit = (v) => {
   const l = len(v);
@@ -44,9 +38,6 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   let voyager = null;
   let view = null;
   let path = null;
-  let samples = null; // the path's fixed points: { jd, p (true km), anchors }
-  let shown = null; // those points as displayed at scale shownT, scene-frame km
-  let shownT = -1;
   let list = [];
   let truePos = [0, 0, 0];
   let planetsNow = null;
@@ -64,12 +55,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     ]);
     voyager = createVoyager(data);
     view = createSpacecraftView({ id: ID, name: 'Voyager 1', color: COLOR, model, magnify: MAGNIFY });
-    samples = voyager.times.map((jd) => {
-      const planets = heliocentricPositions(jd);
-      return { jd, p: voyager.positionKm(jd, planets), anchors: voyager.anchors(planets) };
-    });
-    shown = samples.map(() => [0, 0, 0]);
-    path = createPathLine({ color: COLOR, capacity: samples.length + FINE_STEPS_DAYS.length });
+    path = createFlightPath({ flight: voyager, color: COLOR });
     scene.add(path.line);
     world.addObject({
       id: ID,
@@ -146,22 +132,6 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     controller.setLook(lookDirFor(kind));
   }
 
-  function drawPath(jd, t, originKm) {
-    if (t !== shownT) {
-      for (let i = 0; i < samples.length; i++) shown[i] = eclToScene(mapNearPlanets(samples[i].p, t, samples[i].anchors));
-      shownT = t;
-    }
-    path.begin();
-    let i = 0;
-    for (const offset of FINE_STEPS_DAYS) {
-      for (; i < samples.length && samples[i].jd < jd + offset; i++) path.push(shown[i], originKm, samples[i].jd - jd);
-      const fine = offset === 0 ? world.positionKm(ID) : display(jd + offset, t, heliocentricPositions(jd + offset));
-      path.push(fine, originKm, offset);
-    }
-    for (; i < samples.length; i++) path.push(shown[i], originKm, samples[i].jd - jd);
-    path.end();
-  }
-
   return {
     id: ID,
     name: 'Voyager 1',
@@ -198,13 +168,13 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
         }
       }
 
-      view.pointDish(world.views.get('earth').group.position.clone().sub(view.group.position));
+      view.pointAt(world.views.get('earth').group.position.clone().sub(view.group.position));
       // Riding on board, the model would only be in the way.
       const cameraKm = camera.position.distanceTo(view.group.position) * KM_PER_UNIT;
       view.mesh.visible = !(controller.firstPerson && cameraKm < 2 * view.radiusKm);
       if (controller.firstPerson && facing === 'planet' && planetAhead() !== facedTarget) setFacing('planet');
 
-      drawPath(jd, world.t, controller.originKm);
+      path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
     },
 
     /** Changes whenever the card needs redrawing. */
