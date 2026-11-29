@@ -29,6 +29,7 @@ loaded from the internet.
 | Whole system | `0` or **Overview** |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
+| Start / stop the Webb scenario | `W` or **Webb** in the list |
 | Pause / play | `Space` |
 | Slower / faster (past zero runs time backwards) | `,` / `.` |
 | Jump to the current date and time | **Now** |
@@ -85,6 +86,27 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   is the real path relative to that planet. Io, Titan and the other moons Voyager
   visited are not in the app. `npm run fetch-voyager` re-downloads the trajectory.
 
+- **Webb:** the James Webb Space Telescope from the moment it left its Ariane 5, 1,400 km
+  above Earth on 25 December 2021, unfolding on its real timeline on the way to L2,
+  1.5 million km out, and on to today.
+  - **Steps** in the card (separation, antenna, sunshield pallets, tower, sunshield
+    booms, sunshield tensioned, secondary mirror, mirror wings, arrival at L2, first
+    images) jump the clock there, with the telescope as unfolded as it was then.
+  - Each part moves at the time NASA reported it: the solar array, the antenna, the
+    two pallets, the tower, the momentum flap, the booms, the five sunshield layers
+    one by one, the secondary mirror and the two mirror wings.
+  - **Auto pace** plays each motion in about a quarter of a minute, hurries through
+    the waits between them and stops on reaching today.
+  - **Close-up** circles the telescope; **Journey** pulls back to frame Earth, the
+    Moon, L2 and Webb's path, drawn as seen with the Sun kept in one direction so its
+    loops around L2 show.
+  - The telescope is NASA's model, drawn 1,000 times its real size, sunshield to the
+    Sun. The model only comes unfolded, so the app folds it up itself: the hinges are
+    placed by eye and the sunshield layers unroll sideways along the booms rather than
+    unpleating. Webb's path in the viewable scale is squeezed like the Moon's distance.
+    The rocket's climb from Kourou is not shown: no tracking data covers it.
+    `npm run fetch-jwst` re-downloads the trajectory.
+
 ## What's realistic
 
 - Planet positions from JPL's approximate planetary elements (accurate to well under a
@@ -103,6 +125,9 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - `node scripts/fetch-textures.mjs` re-downloads the textures.
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
+- `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
+- `scripts/convert-jwst-model.mjs` turned NASA's Webb model into `models/jwst.*`, split
+  into the parts that move (a one-off, like the Voyager converter).
 - `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
   (a one-off; see the file for how to run it).
 - `window.sim` in the browser console exposes the running simulation for debugging.
@@ -124,6 +149,8 @@ the camera can focus it like a body.
 - Starlink orbital data: [CelesTrak](https://celestrak.org).
 - Voyager 1 trajectory: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
 - Voyager model: "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
+- Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
+  ESA and Spaceflight Now. Model: "James Webb Space Telescope (A)" from NASA 3D Resources.
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).
 

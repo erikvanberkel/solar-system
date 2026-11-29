@@ -410,6 +410,13 @@ body.ui-hidden .labels-layer {
 
 .steps button.current { background: rgba(255, 255, 255, 0.08); }
 
+/* Steps already behind: a dimmer filled dot. */
+.steps button.done .dot {
+  background: var(--c);
+  box-shadow: none;
+  opacity: 0.45;
+}
+
 .steps button.current .dot {
   background: var(--c);
   box-shadow: 0 0 8px var(--c);

@@ -49,8 +49,16 @@ export function stepSpeed(speed, dir) {
   return SPEED_LADDER[i];
 }
 
+/** Label for a speed: its ladder name, or for a speed off the ladder (set by a scenario) a plain one. */
 export function speedLabel(speed) {
-  const label = LABELS.get(Math.abs(SPEED_LADDER[nearestIndex(speed)]));
+  const abs = Math.abs(speed);
+  let label = LABELS.get(abs);
+  if (!label) {
+    const units = [[604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'min'], [1, 's']];
+    const [size, unit] = units.find(([u]) => abs >= u) ?? units[units.length - 1];
+    const n = Number((abs / size).toPrecision(2));
+    label = unit === 's' || unit === 'min' ? `${n} ${unit}/s` : `${n} ${unit}${n === 1 ? '' : 's'}/s`;
+  }
   return speed < 0 ? `−${label}` : label;
 }
 

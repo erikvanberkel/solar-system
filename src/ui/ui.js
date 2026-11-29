@@ -33,6 +33,9 @@ const bodyCard = (body) => ({
   legend: null,
 });
 
+/** Whether a scenario's card stands in for the focused object's: its anchor, or one of its own objects. */
+const showsCard = (s, id) => s.anchor === id || (s.ownObjects ?? []).includes(id);
+
 /** Labelled groups of buttons: `[{ label, options: [{ label, active, select }] }]`. */
 function fillControls(box, groups, onChange) {
   box.replaceChildren(
@@ -63,13 +66,14 @@ function fillControls(box, groups, onChange) {
   );
 }
 
-/** Steps along a story: `[{ label, note, current, go }]`; picking one calls go and then `onChange`. */
+/** Steps along a story: `[{ label, note, current, done, go }]`; picking one calls go and then `onChange`. */
 function fillSteps(list, steps, onChange) {
   list.replaceChildren(
     ...steps.map((s) => {
       const li = document.createElement('li');
       const b = document.createElement('button');
       b.classList.toggle('current', s.current);
+      b.classList.toggle('done', !!s.done && !s.current);
       if (s.current) b.setAttribute('aria-current', 'step');
       b.innerHTML = `<span class="dot"></span><span>${s.label}</span><span class="value">${s.note}</span>`;
       b.addEventListener('click', () => {
@@ -145,7 +149,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
   }
   /** Starts a scenario; returns to a running one if the view has wandered off; otherwise stops it. */
   function pickScenario(s) {
-    if (scenarios.active === s && s.anchor !== focusId) controller.focus(s.anchor);
+    if (scenarios.active === s && !showsCard(s, focusId)) controller.focus(s.anchor);
     else scenarios.toggle(s.id);
   }
   scenarios.onChange(() => {
@@ -162,7 +166,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
   });
 
   let focusId = null;
-  const shownScenario = () => (scenarios.active?.anchor === focusId ? scenarios.active : null);
+  const shownScenario = () => (scenarios.active && showsCard(scenarios.active, focusId) ? scenarios.active : null);
 
   let cardKey = null;
   function renderCard() {

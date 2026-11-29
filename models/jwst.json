@@ -1,0 +1,1069 @@
+{
+ "source": "NASA 3D Resources, \"James Webb Space Telescope (A)\"",
+ "units": "metres, deployed; +Y away from the Sun (the sunshield's cold side), +X along the line of sight",
+ "origin": [
+  0,
+  4,
+  0
+ ],
+ "bounds": [
+  [
+   -11.484,
+   -4.759,
+   -7.387
+  ],
+  [
+   9.721,
+   7.239,
+   7.387
+  ]
+ ],
+ "vertexCount": 82900,
+ "indexCount": 199758,
+ "normalsOffset": 994800,
+ "indicesOffset": 1243500,
+ "materials": [
+  {
+   "name": "pinkmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "lambert1",
+   "color": [
+    0.35,
+    0.35,
+    0.36
+   ],
+   "metalness": 0.3,
+   "roughness": 0.6
+  },
+  {
+   "name": "silver_mli",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "metalness": 0.45,
+   "roughness": 0.45
+  },
+  {
+   "name": "mboom_sml_pinkmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "blk_mli",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "mboom_boom_pinkmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "sc_rad_smli1",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "metalness": 0.45,
+   "roughness": 0.45
+  },
+  {
+   "name": "whitepaint_lambert",
+   "color": [
+    0.5,
+    0.5,
+    0.49
+   ],
+   "metalness": 0,
+   "roughness": 0.8
+  },
+  {
+   "name": "mboom_alum",
+   "color": [
+    0.5,
+    0.52,
+    0.55
+   ],
+   "metalness": 0.6,
+   "roughness": 0.45
+  },
+  {
+   "name": "mboom_boom_pinkmli1",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "mboom_sml_pinkmli1",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "mboon_silvermli",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "metalness": 0.45,
+   "roughness": 0.45
+  },
+  {
+   "name": "mboom_blkmli",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "corecov_smli1",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "metalness": 0.45,
+   "roughness": 0.45
+  },
+  {
+   "name": "sc_panels_pmli1",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "sc_ring_ssm",
+   "color": [
+    0.55,
+    0.58,
+    0.62
+   ],
+   "metalness": 0.7,
+   "roughness": 0.3
+  },
+  {
+   "name": "sc_sml_pmli1",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "sc_post_pmli1",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "prop_alum",
+   "color": [
+    0.5,
+    0.52,
+    0.55
+   ],
+   "metalness": 0.6,
+   "roughness": 0.45
+  },
+  {
+   "name": "sa_edge_gold1",
+   "color": [
+    0.7,
+    0.5,
+    0.18
+   ],
+   "metalness": 0.7,
+   "roughness": 0.4
+  },
+  {
+   "name": "black0_lambert",
+   "color": [
+    0.015,
+    0.015,
+    0.015
+   ],
+   "metalness": 0,
+   "roughness": 0.8
+  },
+  {
+   "name": "sc_sml_pmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "sc_post_pmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "sc_panels_pmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "blackpaint_lambert1",
+   "color": [
+    0.35,
+    0.35,
+    0.36
+   ],
+   "metalness": 0.3,
+   "roughness": 0.6
+  },
+  {
+   "name": "prop_drkalum_blin",
+   "color": [
+    0.5,
+    0.52,
+    0.55
+   ],
+   "metalness": 0.6,
+   "roughness": 0.45
+  },
+  {
+   "name": "shld_silv1",
+   "color": [
+    0.62,
+    0.6,
+    0.66
+   ],
+   "metalness": 0.55,
+   "roughness": 0.35
+  },
+  {
+   "name": "shld_pink1",
+   "color": [
+    0.55,
+    0.3,
+    0.42
+   ],
+   "metalness": 0.35,
+   "roughness": 0.4
+  },
+  {
+   "name": "blk_mli1",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "silver_mli1",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "metalness": 0.45,
+   "roughness": 0.45
+  },
+  {
+   "name": "twr_blkmli",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "paintedblack",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "straylgt_blkmli",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "tower_blkmli_tubes",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "asm_covrcleats_hr_car_v001:blkblack_",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "bipod_post_pmli",
+   "color": [
+    0.42,
+    0.27,
+    0.36
+   ],
+   "metalness": 0.2,
+   "roughness": 0.55
+  },
+  {
+   "name": "bafl_black0_lambert",
+   "color": [
+    0.015,
+    0.015,
+    0.015
+   ],
+   "metalness": 0,
+   "roughness": 0.8
+  },
+  {
+   "name": "bafl_graphite",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "mirror_blinn",
+   "color": [
+    0.83,
+    0.55,
+    0.16
+   ],
+   "metalness": 0.9,
+   "roughness": 0.28
+  },
+  {
+   "name": "carbonfiber",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "omnimirror_blinn",
+   "color": [
+    0.83,
+    0.55,
+    0.16
+   ],
+   "metalness": 0.9,
+   "roughness": 0.28
+  },
+  {
+   "name": "sacells_blinn",
+   "color": [
+    0.03,
+    0.05,
+    0.12
+   ],
+   "metalness": 0.3,
+   "roughness": 0.35
+  },
+  {
+   "name": "sc_rad_smli",
+   "color": [
+    0.6,
+    0.6,
+    0.62
+   ],
+   "metalness": 0.45,
+   "roughness": 0.45
+  },
+  {
+   "name": "sa_edge_gold",
+   "color": [
+    0.7,
+    0.5,
+    0.18
+   ],
+   "metalness": 0.7,
+   "roughness": 0.4
+  }
+ ],
+ "parts": [
+  {
+   "name": "aftPallet",
+   "groups": [
+    {
+     "start": 0,
+     "count": 1614,
+     "material": 0
+    },
+    {
+     "start": 1614,
+     "count": 1170,
+     "material": 1
+    },
+    {
+     "start": 2784,
+     "count": 1566,
+     "material": 2
+    },
+    {
+     "start": 4350,
+     "count": 5550,
+     "material": 3
+    },
+    {
+     "start": 9900,
+     "count": 657,
+     "material": 4
+    },
+    {
+     "start": 10557,
+     "count": 1464,
+     "material": 5
+    }
+   ]
+  },
+  {
+   "name": "antenna",
+   "groups": [
+    {
+     "start": 12021,
+     "count": 3774,
+     "material": 6
+    },
+    {
+     "start": 15795,
+     "count": 2280,
+     "material": 7
+    }
+   ]
+  },
+  {
+   "name": "boomPort",
+   "groups": [
+    {
+     "start": 18075,
+     "count": 1980,
+     "material": 8
+    },
+    {
+     "start": 20055,
+     "count": 2058,
+     "material": 9
+    },
+    {
+     "start": 22113,
+     "count": 1746,
+     "material": 10
+    },
+    {
+     "start": 23859,
+     "count": 471,
+     "material": 11
+    },
+    {
+     "start": 24330,
+     "count": 936,
+     "material": 12
+    }
+   ]
+  },
+  {
+   "name": "boomStarboard",
+   "groups": [
+    {
+     "start": 25266,
+     "count": 1980,
+     "material": 8
+    },
+    {
+     "start": 27246,
+     "count": 1944,
+     "material": 9
+    },
+    {
+     "start": 29190,
+     "count": 1728,
+     "material": 10
+    },
+    {
+     "start": 30918,
+     "count": 471,
+     "material": 11
+    },
+    {
+     "start": 31389,
+     "count": 894,
+     "material": 12
+    }
+   ]
+  },
+  {
+   "name": "bus",
+   "groups": [
+    {
+     "start": 32283,
+     "count": 972,
+     "material": 13
+    },
+    {
+     "start": 33255,
+     "count": 1848,
+     "material": 4
+    },
+    {
+     "start": 35103,
+     "count": 222,
+     "material": 0
+    },
+    {
+     "start": 35325,
+     "count": 7611,
+     "material": 14
+    },
+    {
+     "start": 42936,
+     "count": 3801,
+     "material": 15
+    },
+    {
+     "start": 46737,
+     "count": 7224,
+     "material": 16
+    },
+    {
+     "start": 53961,
+     "count": 2298,
+     "material": 6
+    },
+    {
+     "start": 56259,
+     "count": 4194,
+     "material": 17
+    },
+    {
+     "start": 60453,
+     "count": 2700,
+     "material": 1
+    },
+    {
+     "start": 63153,
+     "count": 4548,
+     "material": 18
+    },
+    {
+     "start": 67701,
+     "count": 696,
+     "material": 19
+    },
+    {
+     "start": 68397,
+     "count": 1470,
+     "material": 20
+    },
+    {
+     "start": 69867,
+     "count": 336,
+     "material": 7
+    },
+    {
+     "start": 70203,
+     "count": 132,
+     "material": 21
+    },
+    {
+     "start": 70335,
+     "count": 6702,
+     "material": 22
+    },
+    {
+     "start": 77037,
+     "count": 1182,
+     "material": 23
+    },
+    {
+     "start": 78219,
+     "count": 1182,
+     "material": 24
+    },
+    {
+     "start": 79401,
+     "count": 840,
+     "material": 25
+    },
+    {
+     "start": 80241,
+     "count": 1722,
+     "material": 10
+    },
+    {
+     "start": 81963,
+     "count": 1098,
+     "material": 9
+    }
+   ]
+  },
+  {
+   "name": "flap",
+   "groups": [
+    {
+     "start": 83061,
+     "count": 5652,
+     "material": 5
+    },
+    {
+     "start": 88713,
+     "count": 108,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "fwdPallet",
+   "groups": [
+    {
+     "start": 88821,
+     "count": 12384,
+     "material": 0
+    },
+    {
+     "start": 101205,
+     "count": 468,
+     "material": 2
+    },
+    {
+     "start": 101673,
+     "count": 414,
+     "material": 4
+    }
+   ]
+  },
+  {
+   "name": "layer1Port",
+   "groups": [
+    {
+     "start": 102087,
+     "count": 1500,
+     "material": 26
+    },
+    {
+     "start": 103587,
+     "count": 1500,
+     "material": 27
+    }
+   ]
+  },
+  {
+   "name": "layer1Starboard",
+   "groups": [
+    {
+     "start": 105087,
+     "count": 1542,
+     "material": 26
+    },
+    {
+     "start": 106629,
+     "count": 1542,
+     "material": 27
+    }
+   ]
+  },
+  {
+   "name": "layer2Port",
+   "groups": [
+    {
+     "start": 108171,
+     "count": 1530,
+     "material": 26
+    },
+    {
+     "start": 109701,
+     "count": 1530,
+     "material": 27
+    }
+   ]
+  },
+  {
+   "name": "layer2Starboard",
+   "groups": [
+    {
+     "start": 111231,
+     "count": 1548,
+     "material": 26
+    },
+    {
+     "start": 112779,
+     "count": 1548,
+     "material": 27
+    }
+   ]
+  },
+  {
+   "name": "layer3Port",
+   "groups": [
+    {
+     "start": 114327,
+     "count": 1584,
+     "material": 26
+    }
+   ]
+  },
+  {
+   "name": "layer3Starboard",
+   "groups": [
+    {
+     "start": 115911,
+     "count": 1566,
+     "material": 26
+    }
+   ]
+  },
+  {
+   "name": "layer4Port",
+   "groups": [
+    {
+     "start": 117477,
+     "count": 1566,
+     "material": 26
+    }
+   ]
+  },
+  {
+   "name": "layer4Starboard",
+   "groups": [
+    {
+     "start": 119043,
+     "count": 1566,
+     "material": 26
+    }
+   ]
+  },
+  {
+   "name": "layer5Port",
+   "groups": [
+    {
+     "start": 120609,
+     "count": 1632,
+     "material": 26
+    }
+   ]
+  },
+  {
+   "name": "layer5Starboard",
+   "groups": [
+    {
+     "start": 122241,
+     "count": 1608,
+     "material": 26
+    }
+   ]
+  },
+  {
+   "name": "ote",
+   "groups": [
+    {
+     "start": 123849,
+     "count": 24,
+     "material": 28
+    },
+    {
+     "start": 123873,
+     "count": 12,
+     "material": 29
+    },
+    {
+     "start": 123885,
+     "count": 27996,
+     "material": 4
+    },
+    {
+     "start": 151881,
+     "count": 1908,
+     "material": 30
+    },
+    {
+     "start": 153789,
+     "count": 4332,
+     "material": 2
+    },
+    {
+     "start": 158121,
+     "count": 1506,
+     "material": 31
+    },
+    {
+     "start": 159627,
+     "count": 1722,
+     "material": 32
+    },
+    {
+     "start": 161349,
+     "count": 7332,
+     "material": 33
+    },
+    {
+     "start": 168681,
+     "count": 11826,
+     "material": 34
+    },
+    {
+     "start": 180507,
+     "count": 3789,
+     "material": 35
+    },
+    {
+     "start": 184296,
+     "count": 648,
+     "material": 1
+    },
+    {
+     "start": 184944,
+     "count": 438,
+     "material": 36
+    },
+    {
+     "start": 185382,
+     "count": 1782,
+     "material": 37
+    },
+    {
+     "start": 187164,
+     "count": 2496,
+     "material": 38
+    },
+    {
+     "start": 189660,
+     "count": 564,
+     "material": 39
+    },
+    {
+     "start": 190224,
+     "count": 144,
+     "material": 40
+    }
+   ]
+  },
+  {
+   "name": "smssBottom",
+   "groups": [
+    {
+     "start": 190368,
+     "count": 252,
+     "material": 31
+    },
+    {
+     "start": 190620,
+     "count": 300,
+     "material": 39
+    },
+    {
+     "start": 190920,
+     "count": 480,
+     "material": 4
+    }
+   ]
+  },
+  {
+   "name": "smssTop1",
+   "groups": [
+    {
+     "start": 191400,
+     "count": 438,
+     "material": 31
+    },
+    {
+     "start": 191838,
+     "count": 54,
+     "material": 39
+    },
+    {
+     "start": 191892,
+     "count": 54,
+     "material": 4
+    }
+   ]
+  },
+  {
+   "name": "smssTop2",
+   "groups": [
+    {
+     "start": 191946,
+     "count": 582,
+     "material": 31
+    },
+    {
+     "start": 192528,
+     "count": 102,
+     "material": 39
+    },
+    {
+     "start": 192630,
+     "count": 54,
+     "material": 4
+    }
+   ]
+  },
+  {
+   "name": "solarArray",
+   "groups": [
+    {
+     "start": 192684,
+     "count": 258,
+     "material": 41
+    },
+    {
+     "start": 192942,
+     "count": 30,
+     "material": 42
+    },
+    {
+     "start": 192972,
+     "count": 372,
+     "material": 43
+    }
+   ]
+  },
+  {
+   "name": "tower",
+   "groups": [
+    {
+     "start": 193344,
+     "count": 2826,
+     "material": 39
+    },
+    {
+     "start": 196170,
+     "count": 534,
+     "material": 31
+    }
+   ]
+  },
+  {
+   "name": "wingPort",
+   "groups": [
+    {
+     "start": 196704,
+     "count": 108,
+     "material": 30
+    },
+    {
+     "start": 196812,
+     "count": 720,
+     "material": 38
+    },
+    {
+     "start": 197532,
+     "count": 564,
+     "material": 4
+    },
+    {
+     "start": 198096,
+     "count": 135,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "wingStarboard",
+   "groups": [
+    {
+     "start": 198231,
+     "count": 108,
+     "material": 30
+    },
+    {
+     "start": 198339,
+     "count": 708,
+     "material": 38
+    },
+    {
+     "start": 199047,
+     "count": 555,
+     "material": 4
+    },
+    {
+     "start": 199602,
+     "count": 156,
+     "material": 2
+    }
+   ]
+  }
+ ]
+}

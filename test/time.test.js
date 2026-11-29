@@ -60,3 +60,12 @@ test('clock defaults and setNow', () => {
   c.setNow(new Date(Date.UTC(2000, 0, 2, 12)));
   assert.equal(c.jd, 2451546);
 });
+
+test('speeds off the ladder get a plain label of their own', () => {
+  assert.equal(speedLabel(20), '20 s/s');
+  assert.equal(speedLabel(600), '10 min/s');
+  assert.equal(speedLabel(-1800), '−30 min/s');
+  assert.equal(speedLabel(7200), '2 hours/s');
+  assert.equal(speedLabel(172800), '2 days/s');
+  assert.equal(speedLabel(60), '1 min/s');
+});

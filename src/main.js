@@ -13,6 +13,7 @@ import { createUI } from './ui/ui.js';
 import { createScenarioManager } from './scenarios/manager.js';
 import { createStarlinkScenario } from './scenarios/starlink.js';
 import { createVoyagerScenario } from './scenarios/voyager.js';
+import { createJwstScenario } from './scenarios/jwst.js';
 
 const MILKY_WAY_LO = '2k/2k_stars_milky_way.jpg';
 const MILKY_WAY_HI = '8k/8k_stars_milky_way.jpg';
@@ -80,6 +81,7 @@ async function main() {
   const scenarios = createScenarioManager([
     createStarlinkScenario({ scene, world, clock, controller }),
     createVoyagerScenario({ scene, camera, world, clock, controller, labels }),
+    createJwstScenario({ scene, camera, world, clock, controller, labels }),
   ]);
 
   ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });

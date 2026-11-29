@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   RE_KM, SUN_RADIUS_KM, MOON_MEAN_DISTANCE_KM, VIEWABLE, lerpLog, smoothstep,
   mapHeliocentricDistance, mapHeliocentric, sunRadiusKm, moonOffsetFactor, systemExtentKm,
-  cameraDistanceAfterScaleStep, createScaleAnimator,
+  cameraDistanceAfterScaleStep, createScaleAnimator, mapNearEarth,
 } from '../src/scale.js';
 import { AU_KM, ELEMENTS, PLANET_IDS } from '../src/astro/ephemeris.js';
 
@@ -129,4 +129,35 @@ test('animator eases, toggles and clamps dt', () => {
   assert.equal(s.target, 0);
   s.tick(0.25);
   assert.ok(s.t < 1);
+});
+
+test('mapNearEarth leaves a point near Earth at its true distance', () => {
+  const p = [5000, 4000, 2000]; // 6,700 km from the centre: just after launch
+  assert.deepEqual(mapNearEarth(p, 0), p);
+});
+
+test('mapNearEarth squeezes far points like the Moon', () => {
+  const k = moonOffsetFactor(0);
+  const l2 = [1.5e6, 0, 0];
+  assert.ok(Math.abs(mapNearEarth(l2, 0)[0] - k * 1.5e6) < 1, `${mapNearEarth(l2, 0)[0]}`);
+  const moon = [0, 384400, 0];
+  assert.ok(Math.abs(mapNearEarth(moon, 0)[1] - k * 384400) < 1, 'crosses the Moon\'s orbit where the Moon is shown');
+});
+
+test('mapNearEarth keeps the direction and grows steadily with distance', () => {
+  let prev = 0;
+  for (let r = 6500; r < 2e6; r *= 1.01) {
+    const q = mapNearEarth([r * 0.6, r * 0.8, 0], 0);
+    const d = Math.hypot(...q);
+    assert.ok(d > prev, `shrinks at ${r} km`);
+    assert.ok(Math.abs(q[0] / d - 0.6) < 1e-12);
+    prev = d;
+  }
+});
+
+test('mapNearEarth is exact at true scale and in between moves smoothly', () => {
+  const p = [3e5, -2e5, 1e4];
+  assert.deepEqual(mapNearEarth(p, 1), p);
+  const half = Math.hypot(...mapNearEarth(p, 0.5));
+  assert.ok(half > Math.hypot(...mapNearEarth(p, 0)) && half < Math.hypot(...p));
 });

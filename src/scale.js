@@ -95,6 +95,23 @@ export function mapNearPlanets(p, t, anchors) {
   return [base[0] + shift[0] / total, base[1] + shift[1] / total, base[2] + shift[2] / total];
 }
 
+const NEAR_EARTH_KM = [8000, 380000];
+
+/**
+ * Geocentric offset (km) as shown at scale t, for a spacecraft that leaves
+ * Earth: true distance close in, so it starts clear of the planet; from just
+ * inside the Moon's orbit outward, squeezed by the same factor as the Moon.
+ * Between the two the factor blends in log distance, gently enough that the
+ * shown distance still grows all the way out.
+ */
+export function mapNearEarth(v, t) {
+  const r = Math.hypot(v[0], v[1], v[2]);
+  if (r === 0 || t >= 1) return [v[0], v[1], v[2]];
+  const w = smoothstep(Math.log(NEAR_EARTH_KM[0]), Math.log(NEAR_EARTH_KM[1]), Math.log(r));
+  const f = Math.pow(moonOffsetFactor(t), w);
+  return [v[0] * f, v[1] * f, v[2] * f];
+}
+
 export function sunRadiusKm(t) {
   return lerpLog(VIEWABLE.sunRadiusKm, SUN_RADIUS_KM, t);
 }
