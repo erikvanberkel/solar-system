@@ -89,14 +89,20 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 - **Webb:** the James Webb Space Telescope from the moment it left its Ariane 5, 1,400 km
   above Earth on 25 December 2021, unfolding on its real timeline on the way to L2,
   1.5 million km out, and on to today.
-  - **Steps** in the card (separation, antenna, sunshield pallets, tower, sunshield
+  - **Steps** in the card (separation, antenna, sunshield pallets, tower, covers and
     booms, sunshield tensioned, secondary mirror, mirror wings, arrival at L2, first
     images) jump the clock there, with the telescope as unfolded as it was then.
-  - Each part moves at the time NASA reported it: the solar array, the antenna, the
-    two pallets, the tower, the momentum flap, the booms, the five sunshield layers
-    one by one, the secondary mirror and the two mirror wings.
-  - **Auto pace** plays each motion in about a quarter of a minute, hurries through
-    the waits between them and stops on reaching today.
+  - Each part moves on the day and, as far as it was reported, at the time it really
+    did: the solar array, the antenna, the two pallets, the tower, the momentum flap,
+    the booms, the five sunshield layers one by one, the secondary mirror and the two
+    mirror wings. Most times are from NASA's blog posts of the day. A few are
+    estimates (when layers 4 and 5 started, when the solar array finished, when in
+    their operation the pallets swung down), and the tower and first mirror wing take
+    as long as the whole operation NASA timed; `src/astro/jwst.js` lists which.
+  - **Auto pace** plays each motion in 13 to 30 seconds, hurries through the waits
+    between them (about eight minutes from separation to fully unfolded) and stops on
+    reaching today, or the end of the bundled trajectory if that is older. Past that
+    end the telescope's position is not reliable.
   - **Close-up** circles the telescope; **Journey** pulls back to frame Earth, the
     Moon, L2 and Webb's path, drawn as seen with the Sun kept in one direction so its
     loops around L2 show.
@@ -150,7 +156,8 @@ the camera can focus it like a body.
 - Voyager 1 trajectory: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
 - Voyager model: "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
-  ESA and Spaceflight Now. Model: "James Webb Space Telescope (A)" from NASA 3D Resources.
+  ESA, Spaceflight Now and Scientific American. Model: "James Webb Space Telescope (A)" from
+  NASA 3D Resources.
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).
 

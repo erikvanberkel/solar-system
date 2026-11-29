@@ -100,7 +100,7 @@ for (const node of doc.getRoot().listNodes()) {
   if (!mesh) continue;
   const name = short(node.getName());
   let world = node.getWorldMatrix();
-  // The model leaves one of the momentum flap's three panels 6 m off to the side; use its mirror twin instead.
+  // The model leaves one of the momentum flap's three panels about 6 m too far aft; use its mirror twin instead.
   if (isUnder(node, 'flap1_rot')) continue;
   const mirrorTwin = isUnder(node, 'flap2_rot');
   for (const prim of mesh.listPrimitives()) {

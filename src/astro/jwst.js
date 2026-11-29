@@ -15,10 +15,17 @@ const L2_DISTANCE_KM = 1.5e6;
 
 /**
  * Each motion moves one part of the telescope from folded to deployed, in
- * UTC, from NASA's daily deployment updates (ESA and Spaceflight Now for the
- * second mirror wing). Where only the whole operation is timed, the motion
- * spans it; the solar array's two minutes are an estimate. `step` groups
- * motions into the steps shown in the card.
+ * UTC. Times are from NASA's Webb blog posts of the day, except: the solar
+ * array's start (ESA: 69 s after separation), the second mirror wing (start
+ * from ESA, end of motion from Spaceflight Now) and layer 4's end
+ * (Scientific American). Not everything was reported, so some are estimates:
+ * - the solar array's end, and the starts of layers 4 and 5 (NASA says only
+ *   that both began "this morning");
+ * - the pallets: NASA gives when each was done and that the lowering took 20
+ *   and 18 minutes, not when it happened; it is placed at the end;
+ * - the tower and the first mirror wing span the whole operation NASA timed,
+ *   preparation and latching included; the wing's swing itself took minutes.
+ * `step` groups motions into the steps shown in the card.
  */
 export const MOTIONS = [
   ['solarArray', 'separation', '2021-12-25T12:48:23', '2021-12-25T12:50:30'],
@@ -61,8 +68,8 @@ export const STEPS = [
     text: 'A telescoping tower pushes the telescope 1.2 m away from the spacecraft, room for the sunshield to open between the hot side and the cold side.',
   },
   {
-    id: 'booms', label: 'Sunshield booms',
-    text: 'The covers roll back and two booms reach out sideways, pulling the five folded layers out to the full width of a tennis court.',
+    id: 'booms', label: 'Covers and booms',
+    text: 'The aft momentum flap folds out and the covers are released on 30 December. Over the next two days two booms reach out sideways, pulling the five folded layers out to their full 14 m width: a sunshield the size of a tennis court.',
   },
   {
     id: 'tension', label: 'Sunshield tensioned',
@@ -82,7 +89,7 @@ export const STEPS = [
   },
   {
     id: 'images', label: 'First images', jumpJd: FIRST_IMAGES_JD - 0.5,
-    text: 'After months of aligning its 18 segments into one mirror and cooling down, Webb releases its first full-colour images on 12 July 2022.',
+    text: 'After months of aligning its 18 segments into one mirror and cooling down, the first full-colour image from Webb is unveiled on 11 July 2022 and the rest of the first set on the 12th.',
   },
 ].map((s) => {
   const first = MOTIONS.find((m) => m.step === s.id);

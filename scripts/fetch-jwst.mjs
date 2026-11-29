@@ -2,9 +2,11 @@
 // and packs it into data/jwst.json. Dev tool only: the app itself never touches the network.
 // Usage: node scripts/fetch-jwst.mjs
 //
-// One track around Earth, km and km/s in the ecliptic J2000 frame. Horizons
-// starts 14 minutes after Webb left its rocket, so the minutes from separation
-// are filled in by integrating its free fall backwards from the first point.
+// One track around Earth, km and km/s in the ecliptic J2000 frame. Horizons'
+// coverage starts at 13:00 UTC, 13 minutes after Webb left its rocket, and
+// this script takes it from 13:02. The 15 minutes from separation are filled
+// in by integrating Webb's free fall backwards from that first point (run
+// forwards over Horizons' own data, the same model is 0.3 km off after 15 minutes).
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
