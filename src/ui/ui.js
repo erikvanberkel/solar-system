@@ -110,6 +110,27 @@ function fillLegend(list, rows, onToggle) {
 
 /** Overlay: body list, scenarios, info card, time and view controls, keyboard shortcuts. */
 export function createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios }) {
+  // Panels: the list folds away under the date bar, the card down to its title; a tap on
+  // the bar or the title does it. On a narrow screen (a phone) both start folded, and
+  // picking from the list folds it again.
+  const narrow = window.matchMedia('(max-width: 700px)');
+  const isOpen = (panel) => !document.body.classList.contains(`${panel}-collapsed`);
+  const setOpen = (panel, open) => {
+    document.body.classList.toggle(`${panel}-collapsed`, !open);
+    $(`toggle-${panel}`).setAttribute('aria-expanded', String(open));
+  };
+  const foldOnClick = (el, panel) =>
+    el.addEventListener('click', (e) => {
+      setOpen(panel, !isOpen(panel));
+      e.target.closest('button')?.blur(); // so Space goes on pausing the clock
+    });
+  for (const panel of ['bodies', 'info']) setOpen(panel, !narrow.matches);
+  foldOnClick($('topbar'), 'bodies');
+  foldOnClick($('info').querySelector('.info-head'), 'info');
+  const picked = () => {
+    if (narrow.matches) setOpen('bodies', false);
+  };
+
   // Body list
   const nav = $('bodies');
   const buttons = new Map();
@@ -121,6 +142,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     b.addEventListener('click', () => {
       controller.focus(body.id);
       b.blur();
+      picked();
     });
     nav.appendChild(b);
     buttons.set(body.id, b);
@@ -143,6 +165,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     b.addEventListener('click', () => {
       pickScenario(s);
       b.blur();
+      picked();
     });
     nav.appendChild(b);
     scenarioButtons.set(s.id, b);

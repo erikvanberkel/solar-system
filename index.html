@@ -19,8 +19,13 @@
 
   <div id="ui">
     <header id="topbar" class="glass">
-      <div class="brand">Solar System</div>
-      <div id="date">—</div>
+      <div>
+        <div class="brand">Solar System</div>
+        <div id="date">—</div>
+      </div>
+      <button id="toggle-bodies" class="panel-toggle" aria-controls="bodies" aria-expanded="true" title="Show or hide the list" aria-label="List of bodies and scenarios">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+      </button>
     </header>
 
     <nav id="bodies" class="glass" aria-label="Bodies"></nav>
@@ -32,6 +37,9 @@
           <h2 id="info-name">—</h2>
           <div id="info-type" class="muted">—</div>
         </div>
+        <button id="toggle-info" class="panel-toggle" aria-controls="info" aria-expanded="true" title="Show or hide the details" aria-label="Details">
+          <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5z"/></svg>
+        </button>
       </div>
       <dl id="info-facts" class="facts"></dl>
       <ul id="info-legend" class="legend" hidden></ul>

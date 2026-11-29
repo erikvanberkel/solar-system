@@ -187,9 +187,41 @@ body.ui-hidden .labels-layer {
   position: absolute;
   top: 16px;
   left: 16px;
-  padding: 10px 14px;
-  min-width: 200px;
+  padding: 10px 8px 10px 14px;
+  min-width: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
 }
+
+/* Folds a panel away: the list under the date bar, the card down to its title. */
+.panel-toggle {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.panel-toggle:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
+
+.panel-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  transition: transform 0.2s ease;
+}
+
+body.bodies-collapsed #bodies { display: none; }
+body.info-collapsed #info > :not(.info-head) { display: none; }
+body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 
 .brand {
   font-size: 11px;
@@ -208,7 +240,9 @@ body.ui-hidden .labels-layer {
   position: absolute;
   top: 92px;
   left: 16px;
-  width: 200px;
+  width: 220px;
+  max-height: calc(100% - 180px);
+  overflow-y: auto;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -293,7 +327,10 @@ body.ui-hidden .labels-layer {
   display: flex;
   align-items: center;
   gap: 12px;
+  cursor: pointer;
 }
+
+#toggle-info { margin: -4px -8px 0 auto; }
 
 .info-dot {
   width: 12px;
@@ -582,4 +619,62 @@ body.ui-hidden .labels-layer {
   margin-left: 10px;
   pointer-events: none;
   color: #fff;
+}
+
+/* ---- Narrow screens (phones): the date bar across the top, the list dropping down
+   from it over the card, the card below it, the time bar wrapping onto two rows. ---- */
+@media (max-width: 700px) {
+  #topbar {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    min-width: 0;
+  }
+
+  .panel-toggle {
+    width: 38px;
+    height: 38px;
+  }
+
+  #bodies {
+    top: 82px;
+    left: 10px;
+    z-index: 2;
+    max-height: calc(100% - 82px - 150px);
+  }
+
+  #info {
+    top: 82px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: calc(100% - 82px - 150px);
+    padding: 12px 14px;
+  }
+
+  #controls {
+    left: 10px;
+    right: 10px;
+    bottom: 56px; /* above the credits, four short lines on a phone */
+    transform: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 8px;
+    white-space: normal;
+  }
+
+  #controls .sep { display: none; }
+  #controls button.text { padding: 7px 7px; }
+  #speed { min-width: 72px; }
+
+  /* It speaks of mouse and keyboard. */
+  #hint { display: none; }
+
+  #credits {
+    left: 10px;
+    right: 10px;
+    bottom: 4px;
+    text-align: center;
+    font-size: 9px;
+  }
 }

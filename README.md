@@ -37,6 +37,10 @@ loaded from the internet.
 | Viewable ↔ true scale | `T` or the **Viewable / True scale** switch |
 | Labels / orbit lines | `L` / `O` |
 | Hide the interface | `H` |
+| Fold away the list / the card | ☰ on the date bar / ▾ on the card's title (or tap the bar or the title) |
+
+On a phone, the list and the card start folded away, picking from the list folds it
+again, and the time bar wraps onto two rows.
 
 ## The two scales
 
