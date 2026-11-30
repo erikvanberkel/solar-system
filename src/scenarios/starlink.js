@@ -246,7 +246,7 @@ export function createStarlinkScenario({
       const { count, stats, shellCounts } = constellation;
       const steps = [
         { label: 'Off', note: 'just the satellites', current: !trip, go: () => trip && pickTrip(trip) },
-        ...TRIPS.map((t) => ({ label: t.label, note: t.note, current: trip === t, go: () => pickTrip(t) })),
+        ...TRIPS.map((t) => ({ id: t.id, label: t.label, note: t.note, current: trip === t, go: () => pickTrip(t) })),
       ];
       if (trip) {
         return {

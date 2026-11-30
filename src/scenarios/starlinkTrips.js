@@ -1,6 +1,7 @@
 // Preset trips for the Starlink scenario, each picked to show a different way
 // Starlink carries a message. `expect` is what test/starlinkTrips.test.js checks
 // against the bundled snapshot: how many laser hops the route usually takes.
+// A trip's `id` is what a link names it by (`?scenario=starlink&step=flight`).
 const LONDON = { name: 'London', lat: 51.507, lon: -0.128 };
 
 export const TRIPS = [
@@ -13,7 +14,7 @@ export const TRIPS = [
     expect: { maxLasers: 0 },
   },
   {
-    id: 'atlantic',
+    id: 'ship',
     label: 'Ship → London',
     note: 'lasers at sea',
     from: { name: 'Ship in the mid-Atlantic', lat: 32, lon: -28 },
@@ -22,7 +23,7 @@ export const TRIPS = [
     expect: { minLasers: 1, landsEastOf: -20 },
   },
   {
-    id: 'pacific',
+    id: 'flight',
     label: 'Flight → Los Angeles',
     note: 'a long laser chain',
     from: { name: 'Flight over the Pacific', lat: -12, lon: -140 },
@@ -30,7 +31,7 @@ export const TRIPS = [
     expect: { minLasers: 3 },
   },
   {
-    id: 'antarctica',
+    id: 'mcmurdo',
     label: 'McMurdo → Christchurch',
     note: 'polar orbits',
     from: { name: 'McMurdo Station', lat: -77.846, lon: 166.676 },

@@ -229,6 +229,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
   const steps = () => {
     const current = currentStep(clock.jd);
     return STEPS.map((s, i) => ({
+      id: s.id,
       label: s.label,
       note: formatDateUTC(dateFromJd(s.jd)),
       current: i === current,

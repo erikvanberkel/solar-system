@@ -270,6 +270,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
         ],
         controls,
         steps: list.map((m) => ({
+          id: m.id,
           label: m.label,
           note: formatDateUTC(dateFromJd(m.jd)),
           current: m === current,

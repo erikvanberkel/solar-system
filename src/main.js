@@ -11,6 +11,7 @@ import { createLabels } from './scene/labels.js';
 import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
 import { createScenarioManager } from './scenarios/manager.js';
+import { createDeepLinks } from './deeplink.js';
 import { createStarlinkScenario } from './scenarios/starlink.js';
 import { createVoyagerScenario } from './scenarios/voyager.js';
 import { createVoyager2Scenario } from './scenarios/voyager2.js';
@@ -97,11 +98,15 @@ async function main() {
   ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });
   ui.setFocus(controller.focusId);
 
+  // A link such as ?scenario=starlink&step=flight opens straight into a scenario.
+  const links = createDeepLinks({ scenarios, location, history });
+  links.open().catch((err) => console.warn('The link could not be opened', err));
+
   document.getElementById('loading').classList.add('done');
   if (store.maxSize >= 8192) {
     store.loadOne(MILKY_WAY_HI).then((tex) => setStarfieldTexture(scene, tex)).catch(() => {});
   }
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui, scenarios };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui, scenarios, links };
 
   let last = performance.now();
   const start = last;
@@ -138,6 +143,7 @@ async function main() {
     view.render();
     labels.render(scene, camera);
     ui.update();
+    links.sync();
   });
 }
 

@@ -64,6 +64,28 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 **Scenarios** section of the list. One runs at a time. Ideas for more are tracked in
 [docs/scenarios.md](docs/scenarios.md).
 
+### Links
+
+The address can open the app straight into a scenario, and at a step of it:
+
+- `http://localhost:8000/?scenario=starlink&step=flight` starts Starlink with the flight
+  over the Pacific as the trip.
+- `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
+
+`scenario` is one of `voyager2`, `voyager1`, `parker`, `starlink`, `jwst`; `step` is
+optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
+pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
+
+| Scenario | Steps |
+|---|---|
+| `voyager2` | `launch`, `jupiter`, `saturn`, `uranus`, `neptune`, `interstellar`, `today` |
+| `voyager1` | `launch`, `jupiter`, `saturn`, `portrait`, `interstellar`, `lightday`, `today` |
+| `parker` | `launch`, `venus1`, `firstPass`, `corona`, `venus7`, `closest`, `today` |
+| `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
+| `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
+
+### The scenarios
+
 - **Voyager 2:** the only spacecraft to have visited Uranus and Neptune: its whole flight
   from launch on 20 August 1977, sixteen days before its twin, past Jupiter (1979),
   Saturn (1981), Uranus (1986) and Neptune (1989) and out to where it is today, along
@@ -264,8 +286,11 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
 
 Code layout: `src/astro/` (time, ephemeris, rotation; pure and tested), `src/scale.js`,
 `src/camera/` (flights, controller), `src/scene/` (rendering), `src/ui/` (overlay),
-`src/data/bodies.js` (facts and settings), `src/scenarios/` (the scenario switcher and
-each scenario; a scenario is `{ id, name, anchor, start, stop, update, card, liveRows }`).
+`src/data/bodies.js` (facts and settings), `src/deeplink.js` (links into scenarios),
+`src/scenarios/` (the scenario switcher and
+each scenario; a scenario is `{ id, name, anchor, start, stop, update, card, liveRows }`,
+with a `cardKey` that changes when its card does; a step of its card with an `id` can be
+linked to).
 A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
 the camera can focus it like a body. The two Voyagers are one scenario given two missions
 (`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers and Parker share `src/astro/flight.js` (a

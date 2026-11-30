@@ -74,7 +74,10 @@ function fillControls(box, groups, onChange) {
   );
 }
 
-/** Steps along a story: `[{ label, note, current, done, go }]`; picking one calls go and then `onChange`. */
+/**
+ * Steps along a story: `[{ id, label, note, current, done, go }]`; picking one calls go and
+ * then `onChange`. A step with an `id` can be linked to (see deeplink.js).
+ */
 function fillSteps(list, steps, onChange) {
   list.replaceChildren(
     ...steps.map((s) => {
