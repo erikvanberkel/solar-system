@@ -1,6 +1,7 @@
-// Voyager 1's flight, placed in the app's solar system. Pure logic: where the
+// A Voyager's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is at a given time, how fast the clock should run to make the
-// flight watchable, and the milestones along the way.
+// flight watchable, and Voyager 1's milestones along the way (Voyager 2's are
+// in voyager2.js).
 import { createFlight } from './flight.js';
 import { AU_KM } from './ephemeris.js';
 import { jdFromDate } from './time.js';
@@ -8,50 +9,63 @@ import { jdFromDate } from './time.js';
 export { currentMilestone } from './flight.js';
 
 /**
- * The planets Voyager came close to, each with its own track (see createFlight).
- * Saturn's clearance keeps the path outside the rings, which end at 2.33 radii.
+ * How the flight is hung on each planet a Voyager came close to (see
+ * createFlight); a planet's track in the data has the planet's name. Saturn's
+ * clearance keeps the path outside the rings, which end at 2.33 radii.
+ * Neptune's is tight: Voyager 2 really passed at 1.18 radii, over its north pole.
  */
-export const ENCOUNTERS = [
-  { body: 'earth', track: 'earth', radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
-  { body: 'jupiter', track: 'jupiter', radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
-  { body: 'saturn', track: 'saturn', radiusKm: 60268, blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
-];
+const ENCOUNTER_AT = {
+  earth: { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
+  jupiter: { radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
+  saturn: { radiusKm: 60268, blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
+  uranus: { radiusKm: 25559, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
+  neptune: { radiusKm: 24764, blendKm: [3e6, 3e7], clearRadii: [1.1, 3] },
+};
 
-/** Voyager's flight; after the data ends it coasts on in a straight line. */
+/**
+ * A Voyager's flight, from its JPL tracks: around the Sun, and around Earth
+ * and every planet it visited. After the data ends it coasts on in a straight line.
+ */
 export function createVoyager(data) {
-  return { ...createFlight(data, ENCOUNTERS), events: data.events };
+  const encounters = Object.keys(data.tracks).filter((name) => name !== 'sun').map((body) => ({ body, track: body, ...ENCOUNTER_AT[body] }));
+  return { ...createFlight(data, encounters), events: data.events };
 }
 
 const STOP_LINGER_DAYS = 5; // a planet stays the next stop this long after it is passed
 
+/** The flybys in the order flown: [[planet, { jd, distanceKm }], …]. */
+const flybys = (events) => Object.entries(events).filter(([, e]) => e && typeof e === 'object').sort((p, q) => p[1].jd - q[1].jd);
+
 /**
- * The planet Voyager is heading for at time jd, as { body, jd } (the closest
- * approach), or null once Saturn is behind it and nothing is left ahead. A
- * planet stays the next stop for a few days after it is passed.
+ * The planet a Voyager is heading for at time jd, as { body, jd } (the closest
+ * approach), or null once the last one is behind it. A planet stays the next
+ * stop for a few days after it is passed.
  */
 export function nextStop(events, jd) {
-  for (const body of ['jupiter', 'saturn']) if (jd < events[body].jd + STOP_LINGER_DAYS) return { body, jd: events[body].jd };
+  for (const [body, e] of flybys(events)) if (jd < e.jd + STOP_LINGER_DAYS) return { body, jd: e.jd };
   return null;
 }
 
 const YEAR_S = 31557600;
+const MONTH_S = YEAR_S / 12;
 
 /**
  * Clock speed (simulated seconds per second, from the speed ladder) that makes
- * the flight watchable: slow through a flyby, fast across the empty stretches.
+ * the flight watchable: slow through a flyby, fast across the empty stretches,
+ * fastest once no flyby is left ahead (flybyAhead: whether nextStop still gives one).
  */
-export function paceSpeed({ nearestKm, sunDistanceKm }) {
+export function paceSpeed({ nearestKm, sunDistanceKm, flybyAhead = false }) {
   if (nearestKm < 1.5e6) return 3600;
   if (nearestKm < 1.2e7) return 21600;
   if (nearestKm < 4e7) return 86400;
   if (sunDistanceKm < 12 * AU_KM) return 604800;
-  return YEAR_S;
+  return flybyAhead ? MONTH_S : YEAR_S;
 }
 
 const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
-const LEAD_DAYS = 1.5; // a flyby milestone starts this long before the closest approach
+export const LEAD_DAYS = 1.5; // a flyby milestone starts this long before the closest approach
 
-/** The flight's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */
+/** Voyager 1's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */
 export function milestones(events, nowJd) {
   const list = [
     {

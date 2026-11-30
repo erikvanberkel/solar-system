@@ -13,6 +13,7 @@ import { createUI } from './ui/ui.js';
 import { createScenarioManager } from './scenarios/manager.js';
 import { createStarlinkScenario } from './scenarios/starlink.js';
 import { createVoyagerScenario } from './scenarios/voyager.js';
+import { createVoyager2Scenario } from './scenarios/voyager2.js';
 import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
 import { deviceLimits } from './device.js';
@@ -86,7 +87,8 @@ async function main() {
 
   const scenarios = createScenarioManager([
     // In order of launch.
-    createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // 1977
+    createVoyager2Scenario({ scene, camera, world, clock, controller, labels }), // August 1977
+    createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // September 1977
     createParkerScenario({ scene, camera, world, clock, controller, labels }), // 2018
     createStarlinkScenario({ scene, camera, world, clock, controller }), // 2019
     createJwstScenario({ scene, camera, world, clock, controller, labels }), // 2021

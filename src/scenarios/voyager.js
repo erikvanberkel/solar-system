@@ -10,8 +10,16 @@ import { KM_PER_UNIT } from '../scene/units.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 
-const ID = 'voyager1';
-const COLOR = '#ffd27d';
+/** What sets one Voyager's scenario apart from the other's (see voyager2.js). */
+const VOYAGER_1 = {
+  id: 'voyager1',
+  name: 'Voyager 1',
+  hotkey: 'v',
+  color: '#ffd27d',
+  dataUrl: 'data/voyager1.json',
+  milestones,
+  waiting: 'On the launch pad at Cape Canaveral, waiting for 5 September 1977.',
+};
 const MAGNIFY = 1000; // the 3.7 m dish is drawn 3.7 km across, or it could not be seen or rendered
 const NEAR_PLANET_KM = 5e7; // show the distance to a planet within this range
 // What to frame behind the spacecraft at a milestone. Leaving Earth, its direction swings
@@ -20,6 +28,8 @@ const BACKDROP = {
   launch: { body: 'earth', leadDays: 0.5 },
   jupiter: { body: 'jupiter', leadDays: 0 },
   saturn: { body: 'saturn', leadDays: 0 },
+  uranus: { body: 'uranus', leadDays: 0 },
+  neptune: { body: 'neptune', leadDays: 0 },
 };
 
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -30,11 +40,13 @@ const unit = (v) => {
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
 /**
- * Scenario: Voyager 1's flight from launch to today, along the trajectory
+ * Scenario: a Voyager's flight from launch to today, along the trajectory
  * JPL publishes (a bundled copy; refresh it with scripts/fetch-voyager.mjs).
  * The spacecraft can be followed from outside or ridden in first person.
+ * `mission` picks the spacecraft: Voyager 1 unless given (the two were built alike, so they share a model).
  */
-export function createVoyagerScenario({ scene, camera, world, clock, controller, labels, dataUrl = 'data/voyager1.json', modelUrl = 'models/voyager1' }) {
+export function createVoyagerScenario({ scene, camera, world, clock, controller, labels, mission = VOYAGER_1, modelUrl = 'models/voyager1' }) {
+  const { id, name, color, dataUrl } = mission;
   let voyager = null;
   let view = null;
   let path = null;
@@ -54,11 +66,11 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       loadSpacecraftModel(modelUrl),
     ]);
     voyager = createVoyager(data);
-    view = createSpacecraftView({ id: ID, name: 'Voyager 1', color: COLOR, model, magnify: MAGNIFY });
-    path = createFlightPath({ flight: voyager, color: COLOR });
+    view = createSpacecraftView({ id, name, color, model, magnify: MAGNIFY });
+    path = createFlightPath({ flight: voyager, color });
     scene.add(path.line);
     world.addObject({
-      id: ID,
+      id,
       view,
       radiusKm: 1.1 * view.radiusKm,
       frameDistanceKm: 4 * view.radiusKm,
@@ -69,7 +81,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       },
       trueHeliocentricKm: () => truePos,
     });
-    labels.add(ID, view);
+    labels.add(id, view);
   }
 
   function setVisible(on) {
@@ -79,7 +91,11 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   }
 
   function pace() {
-    autoSpeed = paceSpeed({ nearestKm: voyager.nearest(clock.jd, planetsNow).distanceKm, sunDistanceKm: len(truePos) });
+    autoSpeed = paceSpeed({
+      nearestKm: voyager.nearest(clock.jd, planetsNow).distanceKm,
+      sunDistanceKm: len(truePos),
+      flybyAhead: nextStop(voyager.events, clock.jd) !== null,
+    });
     clock.speed = autoSpeed;
   }
 
@@ -104,10 +120,10 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     auto = true;
     pace();
     if (controller.firstPerson) setFacing(facing);
-    else controller.focus(ID, backdrop ? { dir: backdropDir(backdrop) } : {});
+    else controller.focus(id, backdrop ? { dir: backdropDir(backdrop) } : {});
   }
 
-  /** What "the next planet" is right now: the one ahead, or the Sun once both are behind. */
+  /** What "the next planet" is right now: the one ahead, or the Sun once the last is behind. */
   function planetAhead() {
     return nextStop(voyager.events, clock.jd)?.body ?? 'sun';
   }
@@ -127,7 +143,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     if (kind === 'ahead') return aheadDir;
     const target = kind === 'earth' ? 'earth' : planetAhead();
     facedTarget = target;
-    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(ID)));
+    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(id)));
     if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
     return toTarget;
   }
@@ -139,16 +155,16 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   }
 
   return {
-    id: ID,
-    name: 'Voyager 1',
-    hotkey: 'v',
-    color: COLOR,
+    id,
+    name,
+    hotkey: mission.hotkey,
+    color,
     /** The scenario's card shows while the spacecraft is in focus. */
-    anchor: ID,
+    anchor: id,
 
     async start() {
       if (!voyager) await load();
-      list = milestones(voyager.events, jdFromDate(new Date()));
+      list = mission.milestones(voyager.events, jdFromDate(new Date()));
       setVisible(true);
       facing = 'planet';
       jumpTo(voyager.launchJd, BACKDROP.launch);
@@ -156,7 +172,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
 
     stop() {
       setVisible(false);
-      if (controller.focusId === ID) controller.focus('earth');
+      if (controller.focusId === id) controller.focus('earth');
     },
 
     update({ jd }) {
@@ -180,7 +196,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       view.mesh.visible = !(controller.firstPerson && cameraKm < 2 * view.radiusKm);
       if (controller.firstPerson && (facing === 'planet' || facing === 'next') && planetAhead() !== facedTarget) setFacing(facing);
 
-      path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
+      path.draw(jd, world.t, controller.originKm, world.positionKm(id));
     },
 
     /** Changes whenever the card needs redrawing. */
@@ -201,7 +217,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
               label: 'On board',
               active: onBoard,
               select: () => {
-                if (controller.focusId !== ID) controller.focus(ID, { instant: true });
+                if (controller.focusId !== id) controller.focus(id, { instant: true });
                 if (facing === 'next' && !nextStop(voyager.events, clock.jd)) facing = 'ahead';
                 controller.setFirstPerson(true, { lookDir: lookDirFor(facing) });
               },
@@ -235,11 +251,11 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
         ],
       });
       return {
-        name: 'Voyager 1',
+        name,
         type: 'Interplanetary probe · NASA/JPL',
-        color: COLOR,
+        color,
         facts: [
-          ['Launched', '5 Sep 1977'],
+          ['Launched', formatDateUTC(dateFromJd(voyager.launchJd))],
           ['Mass', '722 kg'],
           ['Dish', '3.7 m across'],
           ['Drawn', `${MAGNIFY.toLocaleString('en-US')}× real size`],
@@ -251,9 +267,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
           current: m === current,
           go: () => jumpTo(m.jumpJd, BACKDROP[m.id]),
         })),
-        description: current
-          ? current.text
-          : 'On the launch pad at Cape Canaveral, waiting for 5 September 1977.',
+        description: current ? current.text : mission.waiting,
       };
     },
 

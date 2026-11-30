@@ -33,6 +33,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
 | Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus, `R` for Triton |
 | Whole system | `0` or **Overview** |
+| Start / stop the Voyager 2 scenario | `G` (for its Grand Tour) or **Voyager 2** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
@@ -62,6 +63,26 @@ again, and the time bar wraps onto two rows.
 Scenarios are set-pieces on top of the free-roam solar system, started from the
 **Scenarios** section of the list. One runs at a time. Ideas for more are tracked in
 [docs/scenarios.md](docs/scenarios.md).
+
+- **Voyager 2:** the only spacecraft to have visited Uranus and Neptune: its whole flight
+  from launch on 20 August 1977, sixteen days before its twin, past Jupiter (1979),
+  Saturn (1981), Uranus (1986) and Neptune (1989) and out to where it is today, along
+  the trajectory JPL publishes. It works like Voyager 1, described next: the same
+  **Follow**, **On board** and **Next stop** views, the same model, the same drawn path.
+  - **Milestones** in the card (launch, the four flybys, interstellar space in 2018,
+    today) jump the clock to that moment.
+  - **Auto pace** slows for each flyby and runs at a month a second between the outer
+    planets: about 20 minutes from launch to today.
+
+  True scale shows the passes at their real distances from each planet's centre:
+  721,000 km at Jupiter, 161,000 km at Saturn, 107,000 km at Uranus and 29,200 km at
+  Neptune, less than 5,000 km above the clouds over its north pole. In the viewable
+  scale they are drawn close in, as for Voyager 1; only the Neptune pass, really 1.18
+  planet radii from the centre, is drawn a little farther out than it was (1.3).
+  Triton is in the app, and at true scale Voyager 2 passes it as it did, 39,800 km from
+  its centre at 09:10 UTC on 25 August 1989; Uranus's rings and the other moons it
+  visited are not.
+  `npm run fetch-voyager2` re-downloads the trajectory.
 
 - **Voyager 1:** the spacecraft's whole flight, from launch on 5 September 1977 past
   Jupiter and Saturn and out to where it is today, along the trajectory JPL publishes.
@@ -227,7 +248,8 @@ Scenarios are set-pieces on top of the free-roam solar system, started from the
   (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
-- `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons.
+- `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons;
+  `node scripts/fetch-voyager.mjs 2` Voyager 2's.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
   Horizons, hourly, and keeps only the samples needed to reproduce it.
@@ -245,7 +267,8 @@ Code layout: `src/astro/` (time, ephemeris, rotation; pure and tested), `src/sca
 `src/data/bodies.js` (facts and settings), `src/scenarios/` (the scenario switcher and
 each scenario; a scenario is `{ id, name, anchor, start, stop, update, card, liveRows }`).
 A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
-the camera can focus it like a body. Voyager and Parker share `src/astro/flight.js` (a
+the camera can focus it like a body. The two Voyagers are one scenario given two missions
+(`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers and Parker share `src/astro/flight.js` (a
 flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
 
@@ -271,8 +294,9 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Starlink ground stations: [Starlink Insider](https://starlinkinsider.com/starlink-gateway-locations/)
   and FCC filings, compiled as [juliensimon/starlink-ground-stations](https://huggingface.co/datasets/juliensimon/starlink-ground-stations)
   (March 2026 copy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-- Voyager 1 trajectory: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
-- Voyager model: "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
+- Voyager 1 and 2 trajectories: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
+  Flyby and milestone facts: NASA/JPL.
+- Voyager model (used for both): "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
   ESA, Spaceflight Now and Scientific American. Model: "James Webb Space Telescope (A)" from
   NASA 3D Resources.

@@ -5,6 +5,8 @@ it ships and move it to **Built**.
 
 ## Built
 
+- [x] **Voyager 2** — launch to today, flybys of Jupiter, Saturn, Uranus and Neptune; shares
+  Voyager 1's code, model and views.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
   down to 6.2 million km above its surface at 191 km/s.
@@ -15,13 +17,6 @@ it ships and move it to **Built**.
 ## Next up
 
 Assessed against what the app already has. In order of preference.
-
-- [ ] **Voyager 2** (launched August 1977)
-  - Why: the only spacecraft to visit Uranus (1986) and Neptune (1989), after Jupiter
-    and Saturn. Gives those two planets a purpose in the app.
-  - Reuses: the Voyager model and nearly all of the Voyager 1 code.
-  - Drawback: would feel like a longer Voyager 1.
-  - Missing in the app: Uranus's rings, Triton, Miranda.
 
 - [ ] **Cassini at Saturn** (in orbit 2004–2017)
   - Why: years of looping orbits and the final dives between the rings and the
@@ -46,6 +41,7 @@ Nothing below has been checked for data, models or fit.
 
 Things the app lacks that several scenarios above run into.
 
-- Moons other than ours (Io, Titan, Enceladus, Triton): Cassini, both Voyagers.
+- Moons other than ours (Io, Titan, Enceladus, Triton, Miranda): Cassini, both Voyagers.
+- Uranus's rings: Voyager 2.
 - Dwarf planets: New Horizons.
 - A rocket ascent from the ground: Webb and Apollo start in orbit without it.
