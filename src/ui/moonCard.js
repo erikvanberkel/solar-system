@@ -6,9 +6,19 @@ import { formatKm, formatDays } from './format.js';
 // Beyond this a moon of a planet with no major moons counts as outer.
 const OUTER_FALLBACK_KM = 3e6;
 
-function diameter({ radiusKm, radiusFrom }) {
+/** Is the moon out beyond its planet's major moons? */
+function isOuter(record) {
+  const major = moonsOf(record.parent).major;
+  const edge = major.length ? Math.max(...major.map((b) => CATALOG_BY_ID[b.id].orbit.aKm)) : OUTER_FALLBACK_KM;
+  return record.catalog.orbit.aKm > edge;
+}
+
+// An estimated size comes from a table of sizes. For an outer moon, seen only
+// as a point of light, that is an estimate from its brightness; an inner one's
+// may come from spacecraft pictures too, so the card does not say how.
+function diameter({ radiusKm, radiusFrom }, outer) {
   if (radiusKm == null) return 'not measured';
-  if (radiusFrom === 'estimated') return `about ${formatKm(2 * radiusKm)} (estimated from its brightness)`;
+  if (radiusFrom === 'estimated') return `about ${formatKm(2 * radiusKm)}${outer ? ' (estimated from its brightness)' : ''}`;
   return formatKm(2 * radiusKm);
 }
 
@@ -18,18 +28,16 @@ function discovered({ year, announced, by }) {
   return by ? `${when} · ${by}` : when;
 }
 
-function description(record) {
-  const { orbit, radiusFrom } = record.catalog;
+function description(record, outer) {
+  const { orbit, radiusKm, radiusFrom } = record.catalog;
   const planet = BODY_BY_ID[record.parent].name;
-  const major = moonsOf(record.parent).major;
-  const edge = major.length ? Math.max(...major.map((b) => CATALOG_BY_ID[b.id].orbit.aKm)) : OUTER_FALLBACK_KM;
-  const backwards = orbit.iDeg > 90;
-  let text = `One of ${planet}'s ${orbit.aKm > edge ? 'outer' : 'inner'} moons`;
-  if (backwards) text += ', a captured body circling backwards';
+  let text = `One of ${planet}'s ${outer ? 'outer' : 'inner'} moons`;
+  if (orbit.iDeg > 90) text += ', a captured body circling backwards';
   text += `, ${formatKm(orbit.aKm)} out.`;
-  text += radiusFrom !== 'measured'
-    ? ' It has never been seen up close; the shape shown is made up.'
-    : ' Spacecraft have photographed it; the shape shown here is not its own.';
+  if (radiusKm == null) text += ' Its size has not been measured, so the size and shape shown are made up.';
+  else if (radiusFrom === 'measured') text += ' Spacecraft have photographed it; the shape shown here is not its own.';
+  else if (outer) text += ' It has never been seen up close; the shape shown is made up.';
+  else text += ' The shape shown is made up.';
   return text;
 }
 
@@ -37,14 +45,15 @@ function description(record) {
 export function smallMoonCard(record) {
   const c = record.catalog;
   const planet = BODY_BY_ID[record.parent].name;
-  const facts = [['Diameter', diameter(c)]];
+  const outer = isOuter(record);
+  const facts = [['Diameter', diameter(c, outer)]];
   facts.push(['Orbit', `${formatDays(periodDays(record.id))} (around ${planet})${c.orbit.iDeg > 90 ? ', backwards' : ''}`]);
-  facts.push([`From ${planet}`, `${formatKm(c.orbit.aKm)} on average`]);
+  facts.push(['Mean distance', formatKm(c.orbit.aKm)]);
   facts.push(['Orbit shape', `eccentricity ${c.orbit.e.toFixed(2)} · tilted ${c.orbit.iDeg.toFixed(1)}°`]);
   if (c.group) facts.push(['Family', `${c.group} group`]);
   const found = c.discovered && discovered(c.discovered);
   if (found) facts.push(['Discovered', found]);
-  return { name: record.name, type: record.type, color: record.color, facts, description: description(record), legend: null };
+  return { name: record.name, type: record.type, color: record.color, facts, description: description(record, outer), legend: null };
 }
 
 /** Live rows: a moon whose place along its orbit is only a guess says so. */

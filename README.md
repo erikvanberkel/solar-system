@@ -80,10 +80,11 @@ flown to, and has a card. They come in two kinds:
   the moon in focus) and fading away as the view pulls far back. Point at a ring to see
   the moon's name and its orbit; click it to fly there. The **Labels** switch hides the
   rings with the names, and a running scenario hides them too. Close up, a small moon
-  is a grey rock at its size. Nobody has seen most of them close up, so the rock's
-  shape is made up, and the card says so. Its card also says how each fact is known:
-  a size is measured or only estimated from the moon's brightness, and a moon whose
-  place along its orbit cannot be pinned down says "Place along its orbit: not known".
+  is a grey rock at its size. The rock's shape is made up, and the card says so. The
+  card also says what is known of the size: measured; "about" so much, from a table of
+  sizes (for an outer moon, estimated from its brightness); or not measured, and then
+  the size shown is made up as well. A moon whose place along its orbit cannot be
+  pinned down says "Place along its orbit: not known".
 
 **The list** on the left shows each planet with its moon count and an arrow. Click the
 name to fly there; click the arrow to fold its moons open. One planet is open at a
@@ -111,10 +112,11 @@ the whole system stays near its planet; true scale shows them where they are.
 
 - Orbits: JPL's [Planetary Satellite Mean Elements](https://ssd.jpl.nasa.gov/sats/elem/),
   with their timing fitted to JPL Horizons positions for 1975–2035. Sizes: JPL's
-  physical parameters (46 measured), and for the rest radii estimated from brightness
-  in Wikipedia's "List of natural satellites", which also gives the families of the
-  outer moons. Discoverers: JPL's discovery table. The data was fetched on 2026-12-03
-  and is kept in `src/data/moonCatalog.js`; the app itself never touches the network.
+  physical parameters (46 measured), and for most of the rest Wikipedia's "List of
+  natural satellites" (for the outer moons, sizes estimated from their brightness),
+  which also gives the families of the outer moons. Discoverers: JPL's discovery
+  table. The data was fetched on 2026-12-03 and is kept in `src/data/moonCatalog.js`;
+  the app itself never touches the network.
 - `npm run fetch-moons` rebuilds that file from those sources. It checks its own fits
   against Horizons and prints the worst errors.
 - The 15 new moon maps are from NASA 3D Resources (Europa, Ganymede, Callisto and the
