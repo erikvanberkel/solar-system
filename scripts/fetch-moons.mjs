@@ -4,13 +4,16 @@
 // Usage: node scripts/fetch-moons.mjs
 //
 // Each moon follows a mean orbit (src/astro/moonOrbits.js): an ellipse whose
-// plane, size and shape come from JPL's mean elements table. The table's lap
-// times and turning rates are printed too coarsely to carry a moon across
-// decades, so the timing is fitted to Horizons' positions, every 30 days from
-// 1975 to 2035 (or over the years Horizons has). Every other position is held
-// back to measure the fit; a moon more than 20° off somewhere in those years
-// is marked as not pinned down. Sizes: JPL's measured radius, else Wikipedia's
-// estimate. Discovery: JPL's table, with the year announced from Wikipedia.
+// plane and size come from JPL's mean elements table. The table's lap times
+// and turning rates are printed too coarsely to carry a moon across decades,
+// so the timing is fitted to Horizons' positions, every 30 days from 1975 to
+// 2035 (or over the years Horizons has). Every other position is held back to
+// measure the fit; a moon more than 20° off somewhere in those years is marked
+// as not pinned down. The shape (e and tilt) is the table's, or the average
+// over the fitted years where that fits the held-back positions better: some
+// outer moons keep far from the table's shape in these years. Sizes: JPL's
+// measured radius, else Wikipedia's estimate. Discovery: JPL's table, with the
+// year announced from Wikipedia.
 //
 // Horizons' answers are kept in .cache/moons/<code>.txt and reused, so a run
 // that stops part-way (there are about 460 moons to ask for) picks up where
@@ -19,7 +22,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fitOrbit } from './lib/orbit-fit.mjs';
+import { fitBestShape } from './lib/orbit-fit.mjs';
 import {
   parseElements, parsePhysical, parseDiscovery, parseWikipediaList, displayName, moonId, matchKey,
 } from './lib/moon-tables.mjs';
@@ -54,7 +57,9 @@ const MAJOR = ['moon', 'io', 'enceladus', 'titan', 'triton', 'charon', ...NEW_MA
 const MAJOR_LIMIT_DEG = 2;
 const PLACE_KNOWN_DEG = 20;
 const MIN_SAMPLES = 4; // two to fit a line through, two to check it
-// JPL's elements page misspells two names; its discovery page and Wikipedia have them right.
+// JPL's elements page misspells two names. Checked: these two are the only
+// moons its discovery page has under no matching name, and that page and
+// Wikipedia both spell them Megaclite (Jupiter XIX) and Philophrosyne.
 const NAME_FIXES = { Magaclite: 'Megaclite', Philophrosyn: 'Philophrosyne' };
 
 const DEG = Math.PI / 180;
@@ -121,8 +126,10 @@ function samplesFrom(text) {
 /**
  * The pole of the table's reference plane, ecliptic J2000. JPL measures tilts
  * from the pole a planet spins about; Uranus spins backwards about the IAU's
- * north pole, so for its equator that pole is turned over (Ariel, tilted 0.0°
- * in the table, circles 180° from the IAU's north).
+ * north pole, so for its equator that pole is turned over. Checked: Ariel,
+ * tilted 0.0° in the table, averages 179.98° from the IAU's north in Horizons'
+ * states over 1975–2035, and with the pole turned over Uranus's five major
+ * moons all fit within 0.6°.
  */
 function referencePole(moon) {
   if (moon.frame === 'ecliptic') return [0, 0, 1];
@@ -182,7 +189,7 @@ for (const d of discovery) for (const name of [d.name, ...d.designations]) if (n
 
 console.log('Fitting each moon to JPL Horizons:');
 const catalog = [];
-const fits = new Map(); // id → fitOrbit's result, for the report
+const fits = new Map(); // id → fitBestShape's result, for the report
 const noWikipedia = [];
 for (const [k, moon] of elements.entries()) {
   const name = displayName(NAME_FIXES[moon.name] ?? moon.name);
@@ -193,7 +200,7 @@ for (const [k, moon] of elements.entries()) {
 
   const seed = { lon: perDay(moon.P), node: perDay(moon.Pnode * 365.25), peri: perDay(moon.Papsis * 365.25) };
   const shape = { pole: referencePole(moon), aKm: moon.a, e: moon.e, iDeg: moon.i };
-  const fit = samples.length >= MIN_SAMPLES ? fitOrbit({ samples, ...shape, gm: SYSTEM_GM[moon.planet], seed }) : null;
+  const fit = samples.length >= MIN_SAMPLES ? fitBestShape({ samples, ...shape, gm: SYSTEM_GM[moon.planet], seed }) : null;
   const orbit = fit ? fit.orbit : { ...shape, ...tableTiming(moon, seed) };
   if (fit) fits.set(id, fit);
 
@@ -208,6 +215,7 @@ for (const [k, moon] of elements.entries()) {
     planet: moon.planet,
     jplCode: moon.code,
     orbit: stored(orbit),
+    shapeFrom: fit ? fit.shapeFrom : 'table',
     placeKnown: fit ? fit.maxErrDeg <= PLACE_KNOWN_DEG : false,
     fitErrDeg: fit ? round(fit.maxErrDeg, 3) : null,
     radiusKm: measured?.radiusKm ?? wiki?.radiusKm ?? null,
@@ -233,11 +241,13 @@ for (const m of lost) console.log(`  ${label(m)}: ${degrees(m.fitErrDeg)}`);
 const sizeless = catalog.filter((m) => m.radiusKm == null);
 console.log(`\nNo size, measured or estimated: ${sizeless.length}\n  ${sizeless.map(label).join(', ')}`);
 console.log(`\nNo match on Wikipedia: ${noWikipedia.length}\n  ${noWikipedia.join(', ')}`);
+const averaged = catalog.filter((m) => m.shapeFrom === 'average');
+console.log(`\nShape (e, tilt) from the fitted years, fitting better than the table's: ${averaged.length}\n  ${averaged.map(label).join(', ')}`);
 console.log('\nMajor moons (largest error):');
 for (const id of MAJOR) {
   const m = catalog.find((x) => x.id === id);
   const note = NEW_MAJOR.includes(id) ? '' : '  (moved by the app\'s own code; not checked)';
-  console.log(`  ${(m ? label(m) : id).padEnd(22)} ${degrees(m?.fitErrDeg).padStart(12)}${note}`);
+  console.log(`  ${(m ? label(m) : id).padEnd(22)} ${degrees(m?.fitErrDeg).padStart(12)}  ${m?.shapeFrom ?? ''} shape${note}`);
 }
 
 const within = (m) => m?.fitErrDeg != null && m.fitErrDeg <= MAJOR_LIMIT_DEG;
@@ -252,10 +262,12 @@ await mkdir(dirname(TARGET), { recursive: true });
 await writeFile(TARGET, `// Generated by scripts/fetch-moons.mjs (npm run fetch-moons): do not edit by hand.
 // Every known moon of the planets and Pluto. Orbits from JPL's mean elements
 // (ssd.jpl.nasa.gov/sats/elem), their timing fitted to JPL Horizons over
-// fitYears (src/astro/moonOrbits.js reads them); fitErrDeg is the largest error
-// there, seen from the planet, and placeKnown is false over 20° or with no
-// positions to fit. Sizes from JPL (measured) or Wikipedia's "List of natural
-// satellites" (estimated); discovery from JPL, the year announced from Wikipedia.
+// fitYears (src/astro/moonOrbits.js reads them); the orbit's e and tilt are the
+// table's or, where that fits better, their average over those years (shapeFrom).
+// fitErrDeg is the largest error there, seen from the planet, and placeKnown is
+// false over 20° or with no positions to fit. Sizes from JPL (measured) or
+// Wikipedia's "List of natural satellites" (estimated); discovery from JPL, the
+// year announced from Wikipedia.
 // Grouped by planet from the Sun outward, nearest first.
 export const CATALOG_INFO = { fetched: '${fetched}', fitYears: [${FIT_YEARS.join(', ')}] };
 

@@ -29,7 +29,12 @@ const HORIZONS = {
   nereid: [[2443937.5, 2585801, 9287140, 775136], [2446454.5, 2693912, 9230946, 777413], [2451545, 893765, 9317777, 679587], [2461377.5, -2795872, 3491851, 73128]], // nep098_merged
   hydra: [[2443937.5, 47491, 36966, -22740], [2446454.5, 33242, 49171, 20521], [2451545, 31410, -960, -57007], [2461377.5, -47616, -33459, 29984]], // plu060_merged
   amalthea: [[2443937.5, -178204, -35408, -4958], [2446454.5, 164694, -75424, -1477], [2451545, 112556, 141512, 7618], [2461377.5, 178907, 26456, 2573]], // jup365_merged
+  halimede: [[2443937.5, -16032191, -12679281, -1316538], [2446454.5, 1052592, 6595730, 11293331], [2451545, -16279333, -11118511, 2679321], [2461377.5, -3954786, 3899271, 13105685]], // nep104_merged
 };
+const NEW_MAJOR = [
+  'phobos', 'deimos', 'europa', 'ganymede', 'callisto', 'mimas', 'tethys', 'dione', 'rhea', 'iapetus',
+  'miranda', 'ariel', 'umbriel', 'titania', 'oberon',
+];
 
 test('every moon of JPL\'s table is there once', () => {
   assert.ok(MOON_CATALOG.length >= 460);
@@ -86,6 +91,32 @@ test('major moons are within 2° of JPL Horizons from the Voyager years to now',
       assert.ok(off < 2, `${id} at JD ${jd}: ${off.toFixed(2)}° off`);
     }
   }
+});
+
+test('the fifteen new major moons are fitted within 2°, whichever shape they take', () => {
+  for (const id of NEW_MAJOR) {
+    const m = byId(id);
+    assert.ok(['table', 'average'].includes(m.shapeFrom), `${id}: ${m.shapeFrom}`);
+    assert.ok(m.fitErrDeg <= 2, `${id}: ${m.fitErrDeg}° off`);
+  }
+});
+
+test('a moon that keeps far from the table\'s shape in these years takes the average', () => {
+  // JPL's table gives Halimede e 0.521, tilt 119.6°; with that shape its best fit
+  // was 38.6° off (fetch of 3 December 2026). Over 1975–2035 it keeps nearer e 0.26.
+  const halimede = byId('halimede');
+  const tableShapeErrDeg = 38.564;
+  assert.equal(halimede.shapeFrom, 'average');
+  assert.ok(Math.abs(halimede.orbit.e - 0.521) > 0.1, `e ${halimede.orbit.e}`);
+  assert.ok(halimede.fitErrDeg < tableShapeErrDeg, `${halimede.fitErrDeg}° against ${tableShapeErrDeg}° with the table's shape`);
+  assert.ok(halimede.placeKnown && halimede.fitErrDeg < 5, `${halimede.fitErrDeg}° off`);
+  for (const [jd, ...want] of HORIZONS.halimede) {
+    const off = angleDeg(orbitOffsetKm(halimede.orbit, jd), want);
+    assert.ok(off < 5, `halimede at JD ${jd}: ${off.toFixed(2)}° off`);
+  }
+  // Seen from Pluto, Charon's pull on Pluto spoils the speeds and so the average: the table wins.
+  for (const id of ['styx', 'nix', 'kerberos', 'hydra']) assert.equal(byId(id).shapeFrom, 'table', id);
+  for (const m of MOON_CATALOG) assert.ok(['table', 'average'].includes(m.shapeFrom), `${m.name}: ${m.shapeFrom}`);
 });
 
 test('small moons that are pinned down are within 20°', () => {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { orbitOffsetKm, orbitNormal, orbitPeriodDays } from '../src/astro/moonOrbits.js';
 import { bodyOrientation } from '../src/astro/rotation.js';
 import { J2000_JD } from '../src/astro/time.js';
-import { fitOrbit } from '../scripts/lib/orbit-fit.mjs';
+import { fitOrbit, fitBestShape } from '../scripts/lib/orbit-fit.mjs';
 import { len, dot, unit, sub, assertClose } from './helpers.js';
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -85,6 +85,33 @@ test('a swing that only looks slow in the fitted samples is not taken for a wobb
   const { orbit, maxErrDeg } = fitTo(swinging, SATURN_GM, { lon: 22.5, node: 0.0014, peri: 0.0015 });
   assert.equal(orbit.wobble, null);
   assert.ok(maxErrDeg < 3.5, `${maxErrDeg}° off`);
+});
+
+test('an orbit takes the shape of the fitted years where the table\'s fits worse', () => {
+  // The table says e 0.3, tilt 25°; over these years the moon keeps to e 0.15, tilt 20°.
+  const real = { ...ORBIT, e: 0.15, iDeg: 20 };
+  const given = { samples: samplesOf(real), pole: real.pole, aKm: real.aKm, gm: SATURN_GM, seed: { lon: 22.5, node: 0.0014, peri: 0.0015 } };
+  const tableShape = fitOrbit({ ...given, e: 0.3, iDeg: 25 });
+  const best = fitBestShape({ ...given, e: 0.3, iDeg: 25 });
+  assert.equal(best.shapeFrom, 'average');
+  assert.ok(Math.abs(best.orbit.e - 0.15) < 0.001 && Math.abs(best.orbit.iDeg - 20) < 0.05, `e ${best.orbit.e}, tilt ${best.orbit.iDeg}`);
+  assert.ok(best.maxErrDeg < 0.1, `${best.maxErrDeg}° off`);
+  assert.ok(best.maxErrDeg < tableShape.maxErrDeg, `${best.maxErrDeg}° against ${tableShape.maxErrDeg}° with the table's shape`);
+});
+
+test('the table\'s shape is kept where the speeds mislead the average, and on a tie', () => {
+  // Like Pluto's small moons seen from Pluto: a fast swing of the centre (here 3%
+  // of the moon's speed, every 6.4 days) makes the speeds, and so the average e, wrong.
+  const samples = samplesOf(ORBIT).map((s, k) => {
+    const turn = (2 * Math.PI * 30 * k) / 6.387, push = 0.03 * len(s.v);
+    return { ...s, v: [s.v[0] + push * Math.cos(turn), s.v[1] + push * Math.sin(turn), s.v[2]] };
+  });
+  const given = { pole: ORBIT.pole, aKm: ORBIT.aKm, e: ORBIT.e, iDeg: ORBIT.iDeg, gm: SATURN_GM, seed: { lon: 22.5, node: 0.0014, peri: 0.0015 } };
+  const swung = fitBestShape({ ...given, samples });
+  assert.equal(swung.shapeFrom, 'table');
+  assert.equal(swung.orbit.e, ORBIT.e);
+  // Exact states average to the table's own shape: the same fit, and the table keeps it.
+  assert.equal(fitBestShape({ ...given, samples: samplesOf(ORBIT) }).shapeFrom, 'table');
 });
 
 test('a fast inner moon whose lap time is known to four digits is still unwrapped', () => {

@@ -1,6 +1,7 @@
 // Fits a moon's mean orbit (src/astro/moonOrbits.js) to positions and speeds,
-// such as JPL Horizons gives: the plane, size and shape come from JPL's table,
-// the fit finds the timing. Positions km, speeds km/s, GM km³/s², times in days.
+// such as JPL Horizons gives: the plane and size come from JPL's table, the
+// shape from the table or the states themselves (fitBestShape), and the fit
+// finds the timing. Positions km, speeds km/s, GM km³/s², times in days.
 import { orbitFrame, orbitOffsetKm } from '../../src/astro/moonOrbits.js';
 import { J2000_JD } from '../../src/astro/time.js';
 
@@ -12,6 +13,7 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 const even = (xs) => xs.filter((_, k) => k % 2 === 0);
+const round = (x, digits) => Number(x.toFixed(digits));
 
 /** Angle from a to b turning about the unit axis n, radians. */
 const angleAbout = (a, b, n) => Math.atan2(dot(n, cross(a, b)), dot(a, b));
@@ -196,4 +198,35 @@ export function fitOrbit({ samples, pole, aKm, e, iDeg, gm, seed }) {
     };
   });
   return fits.reduce((best, fit) => (fit.rmsErrDeg < best.rmsErrDeg ? fit : best));
+}
+
+/**
+ * The shape the fitted (even-numbered) samples have on average: eccentricity,
+ * and tilt from the reference plane's unit pole in degrees.
+ */
+function averageShape(samples, pole, gm) {
+  const fitted = even(samples);
+  let eSum = 0, iSum = 0;
+  for (const { r, v } of fitted) {
+    const h = cross(r, v);
+    eSum += len(cross(v, h).map((c, k) => c / gm - r[k] / len(r)));
+    iSum += Math.acos(Math.min(1, Math.max(-1, dot(h, pole) / len(h)))) * RAD;
+  }
+  return { e: eSum / fitted.length, iDeg: iSum / fitted.length };
+}
+
+/**
+ * fitOrbit twice: with the table's shape (e, iDeg) and with the shape the
+ * fitted samples have on average (e to 4 decimals, iDeg to 2). The one with
+ * the smaller largest error at the held-back dates is kept, the table's on a
+ * tie; `shapeFrom` says which. Some outer moons keep far from the table's shape
+ * in these years (the Sun pulls them about); for others the speeds mislead the
+ * average (Pluto's small moons, seen from a Pluto that Charon swings about).
+ */
+export function fitBestShape({ samples, pole, aKm, e, iDeg, gm, seed }) {
+  const table = { ...fitOrbit({ samples, pole, aKm, e, iDeg, gm, seed }), shapeFrom: 'table' };
+  const shape = averageShape(samples, pole, gm);
+  if (!(shape.e < 1)) return table; // unbound on average: no shape to try
+  const average = fitOrbit({ samples, pole, aKm, e: round(shape.e, 4), iDeg: round(shape.iDeg, 2), gm, seed });
+  return average.maxErrDeg < table.maxErrDeg ? { ...average, shapeFrom: 'average' } : table;
 }
