@@ -183,8 +183,11 @@ are.
   Enceladus, Titan and Triton no longer show beside their planets. Otherwise the
   overview would gain a dozen names and fifteen rings, seven of them stacked on
   Saturn (Claude's call).
-- **Small moons** are drawn as faint dots, a couple of pixels across, with no
-  label and no orbit line. A planet's dots appear only while the focus is that
+- **Small moons** are drawn as faint marks with no label and no orbit line: a
+  small open ring, about five pixels across, like the ring beside a named
+  body's label but smaller and with no name. (A plain dot of a couple of pixels,
+  the first idea, could not be told from a star once it was on screen; Claude's
+  call.) They are called dots below. A planet's dots appear only while the focus is that
   planet or one of its moons, and fade out as the view pulls far back. The Labels
   switch hides them along with the names.
 - Pointing at a dot shows its name beside it and its orbit as a faint line.
