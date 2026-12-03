@@ -263,3 +263,26 @@ export const BODY_BY_ID = Object.fromEntries(BODIES.map((b) => [b.id, b]));
 
 /** The 21 major moons, in the list's order. */
 export const MAJOR_MOON_IDS = BODIES.filter(isMoon).map((b) => b.id);
+
+const SMALL_COLOR = '#9aa3ad';
+
+/** Every other moon in the catalogue: a record each, with no textures, facts or hotkey. */
+export const SMALL_MOONS = MOON_CATALOG.filter((m) => !MAJOR_MOON_IDS.includes(m.id)).map((entry) => {
+  const radiusKm = entry.radiusKm ?? 1;
+  return {
+    id: entry.id, name: entry.name, type: `Moon of ${nameOf(entry.planet)}`, parent: entry.planet, small: true, color: SMALL_COLOR,
+    radiusKm, equatorialRadiusKm: radiusKm, polarRadiusKm: radiusKm, frameRadiusKm: radiusKm, frameFactor: 4,
+    catalog: entry,
+  };
+});
+
+// Small moons can be looked up by id, but are not in BODIES (the list, the scene).
+for (const m of SMALL_MOONS) BODY_BY_ID[m.id] = m;
+
+/** A planet's moons, major and small, each nearest first. */
+export function moonsOf(planetId) {
+  return {
+    major: BODIES.filter((b) => b.parent === planetId),
+    small: SMALL_MOONS.filter((m) => m.parent === planetId).sort((a, b) => a.catalog.orbit.aKm - b.catalog.orbit.aKm),
+  };
+}

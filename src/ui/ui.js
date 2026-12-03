@@ -1,4 +1,5 @@
 import { BODIES, BODY_BY_ID } from '../data/bodies.js';
+import { smallMoonCard, smallMoonLiveRows } from './moonCard.js';
 import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC } from './format.js';
 import { speedLabel, dateFromJd } from '../astro/time.js';
 import { plumeActivity } from '../astro/enceladus.js';
@@ -32,7 +33,7 @@ function factRows(body) {
 
 const dl = (rows) => rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 
-const bodyCard = (body) => ({
+const bodyCard = (body) => body.small ? smallMoonCard(body) : ({
   name: body.name,
   type: body.type,
   color: body.color,
@@ -244,7 +245,12 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     }
     if (!BODY_BY_ID[focusId]) return;
     const here = world.trueHeliocentricKm(focusId);
-    const rows = [];
+    const rows = BODY_BY_ID[focusId].small ? smallMoonLiveRows(BODY_BY_ID[focusId]) : [];
+    // A small moon is not in the scene yet, so there may be nowhere to measure from.
+    if (!here) {
+      $('info-live').innerHTML = dl(rows);
+      return;
+    }
     // The Moon's planet is Earth, which has its own rows below.
     const planet = planetOfMoon(BODY_BY_ID[focusId]);
     if (planet && planet.id !== 'earth') {
