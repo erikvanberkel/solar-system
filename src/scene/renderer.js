@@ -7,11 +7,14 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 /**
  * WebGL renderer with a logarithmic depth buffer (needed for the huge range
  * from just above a planet's surface to the whole system) and an HDR bloom
- * pipeline in which only very bright pixels (the Sun) glow.
+ * pipeline in which only very bright pixels (the Sun) glow. `smoothing` is the
+ * number of samples taken per pixel, so that edges and thin lines are not jagged.
  */
-export function createRenderer(container, { maxPixelRatio = 2 } = {}) {
+export function createRenderer(container, { maxPixelRatio = 2, smoothing = 4 } = {}) {
   const pixelRatio = () => Math.min(window.devicePixelRatio, maxPixelRatio);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+  // The scene is drawn into the bloom pipeline's own picture, so the smoothing is
+  // asked for there (below): on the canvas itself it would smooth nothing.
+  const renderer = new THREE.WebGLRenderer({ antialias: false, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -19,7 +22,12 @@ export function createRenderer(container, { maxPixelRatio = 2 } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
-  const composer = new EffectComposer(renderer);
+  const ratio = pixelRatio();
+  const target = new THREE.WebGLRenderTarget(container.clientWidth * ratio, container.clientHeight * ratio, {
+    type: THREE.HalfFloatType,
+    samples: smoothing,
+  });
+  const composer = new EffectComposer(renderer, target);
   const renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
   const size = new THREE.Vector2(container.clientWidth, container.clientHeight);
   const bloomPass = new UnrealBloomPass(size, 0.9, 0.5, 1.25);

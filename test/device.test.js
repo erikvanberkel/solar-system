@@ -7,15 +7,15 @@ const OLD_IPAD = 'Mozilla/5.0 (iPad; CPU OS 16_7 like Mac OS X) AppleWebKit/605.
 const PHONE = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36';
 const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
 
-test('tablets and phones stop at 4096-pixel textures', () => {
+test('tablets and phones stop at 4096-pixel textures and draw without smoothing', () => {
   for (const [userAgent, maxTouchPoints] of [[IPAD, 5], [OLD_IPAD, 5], [PHONE, 5]]) {
-    assert.deepEqual(deviceLimits({ userAgent, maxTouchPoints }), { maxTextureSize: 4096, maxPixelRatio: 1.5 });
+    assert.deepEqual(deviceLimits({ userAgent, maxTouchPoints }), { maxTextureSize: 4096, maxPixelRatio: 1.5, smoothing: 0 });
   }
 });
 
-test('computers are not limited, with or without a touch screen', () => {
+test('computers are not limited and smooth edges and lines, with or without a touch screen', () => {
   for (const [userAgent, maxTouchPoints] of [[IPAD, 0], [WINDOWS, 0], [WINDOWS, 10]]) {
-    assert.deepEqual(deviceLimits({ userAgent, maxTouchPoints }), { maxTextureSize: Infinity, maxPixelRatio: 2 });
+    assert.deepEqual(deviceLimits({ userAgent, maxTouchPoints }), { maxTextureSize: Infinity, maxPixelRatio: 2, smoothing: 4 });
   }
 });
 
