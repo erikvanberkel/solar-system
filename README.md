@@ -1,10 +1,11 @@
 # Solar System
 
 A photo-real 3D solar system that runs in your browser: the Sun, the eight planets and
-the dwarf planet Pluto and every known moon of them, 460 in all, at their real
-positions for the date shown. Fly to any body, look at it up
-close, then zoom out to see where it sits among the others. A switch turns the whole
-system smoothly into **true scale**.
+the dwarf planet Pluto at their real positions for the date shown, and every known moon
+of them, 460 in all, most of them close to where they really are (see
+[how exact](#how-exact-the-positions-are)). Fly to any body, look at it up close, then
+zoom out to see where it sits among the others. A switch turns the whole system
+smoothly into **true scale**.
 
 ## Running it
 
@@ -81,29 +82,37 @@ flown to, and has a card. They come in two kinds:
   the moon's name and its orbit; click it to fly there. The **Labels** switch hides the
   rings with the names, and so does hiding the interface with `H`; the moons themselves
   stay. A running scenario hides the small moons altogether, except one in focus.
-  Close up, a small moon is a grey rock at its size. The rock's shape is made up, and the card says so. The
-  card also says what is known of the size: measured; "about" so much, from a table of
-  sizes (for an outer moon, estimated from its brightness); or not measured, and then
-  the size shown is made up as well. A moon whose place along its orbit cannot be
-  pinned down says "Place along its orbit: not known".
+  Close up, a small moon is a grey rock at its size. The rock's shape is made up, and
+  the card says so. The card also says what is known of the size: measured; "about" so
+  much, from a table of sizes (for an outer moon, estimated from its brightness); or
+  not measured, and then the size shown is made up as well. A moon whose place along
+  its orbit cannot be pinned down says "Place along its orbit: not known".
 
-**The list** on the left shows each planet with its moon count and an arrow. Click the
-name to fly there; click the arrow to fold its moons open. One planet is open at a
-time: flying to a planet or to one of its moons opens that planet and closes the
-other. An open planet lists its major moons, nearest first, then **+ N more**, which
-opens a box with a filter field and a row for each small moon, nearest first; typing
-narrows the rows, and a click flies there. Moons without a name are listed by their
-designation, such as S/2019 S 41. In the viewable scale each planet's moons are drawn
-closer to it than they really are (true distances close in, squeezed farther out) so
-the whole system stays near its planet; true scale shows them where they are.
+**The list** on the left shows the Sun, the planets and Pluto, and each planet with moons
+shows its moon count and an arrow. Click the name to fly there; click the arrow to fold
+its moons open. One planet is open at a time: flying to a planet or to one of its moons
+opens that planet and closes the other. An open planet lists its major moons, nearest
+first, then **+ N more**, which opens a box with a filter field and a row for each
+small moon, nearest first; typing narrows the rows, and a click flies there. Moons
+without a name are listed by their designation, such as S/2019 S 41. In the viewable
+scale each planet's moons are drawn closer to it than they really are (true distances
+close in, squeezed farther out) so the whole system stays near its planet; true scale
+shows them where they are.
 
 ### How exact the positions are
 
 - **Major moons** are within a degree or two of where they really are.
-- **Small outer moons** are on the right orbit, but may be several degrees off along
+- **Small outer moons** are on the right orbit, but may be up to about 20° off along
   it, because the Sun tugs them about more than a fixed ellipse can follow.
-- **Some are not pinned down** (114 of the 460): they are drawn on their orbit, but
-  their place along it may be more than 20° out, and their cards say it is not known.
+- **Some are not pinned down** (114 of the 460): their fitted place along the orbit is
+  more than about 20° off somewhere between 1975 and 2035, or there are no positions to
+  fit it to. They are drawn on their orbit, and their cards say their place is not known.
+- **A small moon's orbit shape** on its card (how oval, how tilted) is, for most of
+  them, its average over 1975–2035, used where it fits the moon's positions better than
+  the published figures, so it may differ from what other sources give. The tilt is
+  measured from the plane JPL gives the orbit in: the planet's equator, its Laplace
+  plane (which lies between the equator and the planet's own path round the Sun) or,
+  for most outer moons, the ecliptic.
 - All of this holds for **1975 to 2035**; outside those years the moons keep going on
   the same orbits but may be well off. The six moons that were in the app first (the
   Moon, Io, Enceladus, Titan, Triton, Charon) keep their own, finer motion, described
