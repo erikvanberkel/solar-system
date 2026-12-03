@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { screenRadiusPx } from './screen.js';
+import { moonShows } from './inSystem.js';
 import { KM_PER_UNIT } from './units.js';
 
 const HIDE_ABOVE_PX = 40;
@@ -83,6 +84,7 @@ export function createLabels(container, world, { onPick, canvas }) {
       if (!visible) return;
       const h = container.clientHeight;
       const focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
+      const focusPos = world.views.get(focusId)?.group.position;
       for (const [id, obj] of labels) {
         if (world.views.get(id).hidden) {
           obj.visible = false;
@@ -98,6 +100,15 @@ export function createLabels(container, world, { onPick, canvas }) {
         if (show && id !== focusId) show = !behindFocus(pos, camera, focusRadius);
         // A moon's name gives way to its planet's when the two sit on top of each other.
         const parent = world.views.get(id).body.parent;
+        if (show && parent && parent !== 'sun') {
+          const planetPos = world.views.get(parent).group.position;
+          show = moonShows({
+            moonId: id,
+            focusId,
+            focusToPlanetKm: focusPos ? focusPos.distanceTo(planetPos) * KM_PER_UNIT : Infinity,
+            moonToPlanetKm: pos.distanceTo(planetPos) * KM_PER_UNIT,
+          });
+        }
         if (show && parent && parent !== 'sun') {
           const sm = toScreen(pos, camera, a);
           const sp = toScreen(world.views.get(parent).group.position, camera, b);

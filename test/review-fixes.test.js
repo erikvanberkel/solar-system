@@ -90,3 +90,8 @@ test('a moon\'s orbit stays while its planet, or anything in its system, is in f
   assert.equal(orbitOpacityFactor({ id: 'titan', focusId: 'earth', cameraDistanceKm: 3.5 * RE, focusRadiusKm: RE, focusHelioDistanceKm: 77 * RE }), 0);
   assert.ok(orbitOpacityFactor({ id: 'saturn', focusId: 'saturn', ...close }) < 0.05);
 });
+
+test("a moon's orbit is not drawn from outside its system, such as in the overview", () => {
+  assert.equal(orbitOpacityFactor({ id: 'titan', focusId: 'sun', focusInSystem: false, cameraDistanceKm: 6e6, focusRadiusKm: 159000, focusHelioDistanceKm: 0 }), 0);
+  assert.equal(orbitOpacityFactor({ id: 'moon', focusId: 'mars', focusInSystem: false, cameraDistanceKm: 6e6, focusRadiusKm: 3390, focusHelioDistanceKm: 2e8 }), 0);
+});

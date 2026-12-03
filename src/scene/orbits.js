@@ -8,12 +8,12 @@ import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
 import { mapHeliocentric, mapMoon, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
 import { createSmoothLine } from './smoothLine.js';
+import { moonShows } from './inSystem.js';
 import { KM_PER_UNIT } from './units.js';
 
 const N = 1024;
 const MOON_N = 256;
 const MOON_PERIOD_DAYS = 27.321661;
-const IN_SYSTEM = 2; // the focus is in a moon's system within this many times the moon's distance from its planet
 const OPACITY = 0.45;
 
 /**
@@ -60,17 +60,42 @@ export function createOrbits(scene, world) {
         entry.line.commit(entry.count);
       }
 
-      const moon = lines.get('moon');
-      const earth = world.positionKm('earth');
-      const f = moonOffsetFactor(t);
-      for (let k = 0; k <= MOON_N; k++) {
-        const g = eclToScene(moonGeocentric(jd + (k * MOON_PERIOD_DAYS) / MOON_N));
-        write(moon, k, [earth[0] + g[0] * f, earth[1] + g[1] * f, earth[2] + g[2] * f], o);
+      // How strongly each line shows, worked out first so a hidden moon line costs no points.
+      const f0 = world.positionKm(focusId);
+      const fade = {
+        focusId,
+        cameraDistanceKm,
+        focusRadiusKm: world.radiusKm(focusId),
+        focusHelioDistanceKm: Math.hypot(f0[0], f0[1], f0[2]),
+      };
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      const factors = new Map();
+      for (const id of lines.keys()) {
+        const parent = BODY_BY_ID[id].parent;
+        const focusInSystem = parent !== 'sun' && moonShows({
+          moonId: id,
+          focusId,
+          focusToPlanetKm: dist(f0, world.positionKm(parent)),
+          moonToPlanetKm: dist(world.positionKm(id), world.positionKm(parent)),
+        });
+        factors.set(id, orbitOpacityFactor({ id, focusInSystem, ...fade }));
       }
-      moon.line.commit(moon.count);
+      const shown = (id) => factors.get(id) > 0.001;
+
+      if (shown('moon')) {
+        const moon = lines.get('moon');
+        const earth = world.positionKm('earth');
+        const f = moonOffsetFactor(t);
+        for (let k = 0; k <= MOON_N; k++) {
+          const g = eclToScene(moonGeocentric(jd + (k * MOON_PERIOD_DAYS) / MOON_N));
+          write(moon, k, [earth[0] + g[0] * f, earth[1] + g[1] * f, earth[2] + g[2] * f], o);
+        }
+        moon.line.commit(moon.count);
+      }
 
       // Each moon's orbit round its shown planet, drawn as the moon itself is (see mapMoon).
       for (const id of MOON_IDS) {
+        if (!shown(id)) continue;
         const entry = lines.get(id);
         const { planet } = MOONS[id];
         const planetKm = world.trueHeliocentricKm(planet);
@@ -81,19 +106,8 @@ export function createOrbits(scene, world) {
         entry.line.commit(entry.count);
       }
 
-      const f0 = world.positionKm(focusId);
-      const fade = {
-        focusId,
-        cameraDistanceKm,
-        focusRadiusKm: world.radiusKm(focusId),
-        focusHelioDistanceKm: Math.hypot(f0[0], f0[1], f0[2]),
-      };
-      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       for (const [id, entry] of lines) {
-        const parent = BODY_BY_ID[id].parent;
-        const focusInSystem = parent !== 'sun'
-          && dist(f0, world.positionKm(parent)) < IN_SYSTEM * dist(world.positionKm(id), world.positionKm(parent));
-        const k = orbitOpacityFactor({ id, focusInSystem, ...fade });
+        const k = factors.get(id);
         entry.line.setOpacity(OPACITY * k);
         entry.line.mesh.visible = k > 0.001;
       }
