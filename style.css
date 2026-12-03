@@ -294,12 +294,113 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 
 #bodies button:hover { background: rgba(255, 255, 255, 0.06); }
 
-#bodies button.active {
+/* The row in focus: a planet's whole row, or a single button. */
+#bodies button.active,
+#bodies .body-row.active {
   background: rgba(255, 255, 255, 0.1);
   box-shadow: inset 2px 0 0 var(--c);
 }
 
 #bodies button.child { padding-left: 28px; }
+
+/* A planet's row: its name flies there, its count of moons opens them below. */
+#bodies .body-row {
+  display: flex;
+  border-radius: 8px;
+}
+
+#bodies .body-row > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A body with no moons keeps the count's space, so the keys line up. */
+#bodies .moons-toggle,
+#bodies .moons-space {
+  flex: none;
+  width: 50px;
+}
+
+#bodies .moons-toggle {
+  justify-content: flex-end;
+  gap: 1px;
+  padding-inline: 0 4px;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+#bodies .moons-toggle:hover,
+#bodies button.more:hover { color: var(--text); }
+
+#bodies button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  transition: transform 0.2s ease;
+}
+
+#bodies button[aria-expanded="false"] svg { transform: rotate(-90deg); }
+
+#bodies .moons {
+  display: flex;
+  flex-direction: column;
+}
+
+/* "+ 285 more", under the major moons and in line with their names. */
+#bodies button.more {
+  padding-left: 47px;
+  padding-right: 4px;
+  color: var(--text-dim);
+}
+
+#bodies button.more svg { margin-left: auto; }
+
+/* The small moons: a box about eight rows high, the field over seven rows that scroll on their own. */
+#bodies .more-box {
+  margin: 2px 4px 6px 37px;
+  border: 1px solid var(--glass-border);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+#bodies .more-box input {
+  display: block;
+  width: 100%;
+  padding: 5px 9px;
+  border: 0;
+  border-bottom: 1px solid var(--glass-border);
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 17px;
+}
+
+#bodies .more-box input::placeholder { color: var(--text-dim); }
+
+#bodies .more-box input:focus {
+  outline: 1px solid rgba(143, 184, 255, 0.6);
+  outline-offset: -1px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+#bodies .more-rows {
+  display: flex;
+  flex-direction: column;
+  max-height: 175px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+#bodies .more-rows button,
+#bodies .more-rows .none {
+  padding: 4px 9px;
+  line-height: 17px;
+}
+
+#bodies .more-rows .none { color: var(--text-dim); }
 
 #bodies .dot {
   width: 9px;
@@ -342,6 +443,9 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   color: var(--text-dim);
   opacity: 0.7;
 }
+
+/* After the list's other rules, so it wins over the display they set. */
+#bodies [hidden] { display: none; }
 
 #info {
   position: absolute;

@@ -1,5 +1,7 @@
 import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { smallMoonCard, smallMoonLiveRows } from './moonCard.js';
+import { createBodyList } from './bodyList.js';
+import { isTyping } from './moonList.js';
 import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC } from './format.js';
 import { speedLabel, dateFromJd } from '../astro/time.js';
 import { plumeActivity } from '../astro/enceladus.js';
@@ -143,22 +145,14 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     if (narrow.matches) setOpen('bodies', false);
   };
 
-  // Body list
+  // Body list: folds open by planet (bodyList.js).
   const nav = $('bodies');
-  const buttons = new Map();
-  for (const body of BODIES) {
-    const b = document.createElement('button');
-    b.style.setProperty('--c', body.color);
-    if (planetOfMoon(body)) b.classList.add('child');
-    b.innerHTML = `<span class="dot"></span><span>${body.name}</span><span class="key">${body.hotkey ?? ''}</span>`;
-    b.addEventListener('click', () => {
-      controller.focus(body.id);
-      b.blur();
+  const bodyList = createBodyList(nav, {
+    pick: (id) => {
+      controller.focus(id);
       picked();
-    });
-    nav.appendChild(b);
-    buttons.set(body.id, b);
-  }
+    },
+  });
 
   // Scenarios: one can run at a time; its card replaces that of the body it plays around.
   const scenarioButtons = new Map();
@@ -227,7 +221,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
 
   function setFocus(id) {
     focusId = id;
-    for (const [bid, b] of buttons) b.classList.toggle('active', bid === id);
+    bodyList.setFocus(id);
     renderCard();
   }
 
@@ -295,6 +289,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
   const planetKeys = new Map(BODIES.filter((b) => b.hotkey).map((b) => [b.hotkey, b.id]));
   const scenarioKeys = new Map(scenarios.list.filter((s) => s.hotkey).map((s) => [s.hotkey, s.id]));
   window.addEventListener('keydown', (e) => {
+    if (isTyping(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (planetKeys.has(k)) controller.focus(planetKeys.get(k));
