@@ -246,11 +246,6 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     if (!BODY_BY_ID[focusId]) return;
     const here = world.trueHeliocentricKm(focusId);
     const rows = BODY_BY_ID[focusId].small ? smallMoonLiveRows(BODY_BY_ID[focusId]) : [];
-    // A small moon is not in the scene yet, so there may be nowhere to measure from.
-    if (!here) {
-      $('info-live').innerHTML = dl(rows);
-      return;
-    }
     // The Moon's planet is Earth, which has its own rows below.
     const planet = planetOfMoon(BODY_BY_ID[focusId]);
     if (planet && planet.id !== 'earth') {

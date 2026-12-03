@@ -378,9 +378,12 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   letter-spacing: 0.02em;
 }
 
+/* The values have first call on the width: the names give way, down to their
+   longest word, before a value wraps (a long list of discoverers wraps onto more
+   lines, still to the right). Names keep to the left and values to the right. */
 .facts {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(min-content, 1fr) auto;
   gap: 6px 14px;
   margin: 14px 0 0;
 }
@@ -389,7 +392,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 
 .facts dd {
   margin: 0;
-  white-space: nowrap;
+  overflow-wrap: break-word;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

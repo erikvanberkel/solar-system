@@ -1,5 +1,6 @@
 // When and how the small moons are drawn and picked. Pure logic (no three.js),
-// so it can be tested; smallMoons.js draws what these decide.
+// so it can be tested; smallMoons.js draws what these decide. A "dot" here is a
+// small moon's mark on screen, drawn as a small open ring.
 import { BODY_BY_ID } from '../data/bodies.js';
 import { smoothstep } from '../scale.js';
 import { systemOf } from './inSystem.js';

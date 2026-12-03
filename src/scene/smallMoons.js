@@ -6,10 +6,14 @@ import { createTag, fitTag, MOON_MIN_SEPARATION_PX } from './labels.js';
 import { screenRadiusPx } from './screen.js';
 import { KM_PER_UNIT } from './units.js';
 
-const DOT_COLOR = '#9aa3ad';
-const DOT_PX = 2;
-const DOT_OPACITY = 0.7;
-const DOT_UP_TO_PX = 1.5; // a moon whose rock is bigger than this on screen (radius) shows as the rock alone
+// Each small moon too small to see is marked by an open ring, the motif of a label's ring
+// but smaller and unnamed, so it is not taken for a star.
+const RING_COLOR = '#9aa3ad';
+const RING_ACROSS_PX = 5;
+const RING_STROKE_PX = 1;
+const RING_SQUARE_PX = 7; // the square each ring is drawn in, with room for its soft edge
+const RING_OPACITY = 0.75;
+const RING_UP_TO_PX = 3; // a moon whose rock is bigger than this on screen (radius) shows as the rock alone
 const ROCK_COLOR = '#8a8a86';
 const ROCK_LUMPS = 0.18; // each corner of the shape pushed in or out by up to this share of the radius
 const ROCK_SEED = 2026;
@@ -80,6 +84,25 @@ function rockGeometry() {
   return geometry;
 }
 
+/**
+ * The ring, white (the material gives it its colour), drawn at the screen's own
+ * pixels: one texel to a pixel, sampled as it is, so it stays crisp.
+ */
+function ringTexture(pixelRatio) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.max(1, Math.round(RING_SQUARE_PX * pixelRatio));
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = RING_STROKE_PX * pixelRatio;
+  ctx.beginPath();
+  ctx.arc(canvas.width / 2, canvas.width / 2, ((RING_ACROSS_PX - RING_STROKE_PX) / 2) * pixelRatio, 0, 2 * Math.PI);
+  ctx.stroke();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+  return texture;
+}
+
 /** Each small moon's rock is the shared shape turned its own way: an axis and an angle seeded from its id. */
 const TURNS = new Map(
   SMALL_MOONS.map((m) => {
@@ -91,9 +114,9 @@ const TURNS = new Map(
 
 /**
  * The small moons of the system the view is in (see smallMoonRules.js): a
- * faint dot for each moon too small on screen to see, a rough grey rock at
- * each one's size, and the name of the one pointed at or in focus. Two draw
- * calls, however many moons. Pointing at a dot names it; `pickAt` says which
+ * small ring marking each moon too small on screen to see, a rough grey rock
+ * at each one's size, and the name of the one pointed at or in focus. Two draw
+ * calls, however many moons. Pointing at a ring names it; `pickAt` says which
  * moon a click lands on.
  */
 export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
@@ -101,16 +124,28 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
   group.name = 'small-moons';
   scene.add(group);
 
-  const dotPositions = new Float32Array(3 * CAPACITY);
-  const dotGeometry = new THREE.BufferGeometry();
-  dotGeometry.setAttribute('position', new THREE.BufferAttribute(dotPositions, 3).setUsage(THREE.DynamicDrawUsage));
-  dotGeometry.setDrawRange(0, 0);
-  const dotMaterial = new THREE.PointsMaterial({
-    color: DOT_COLOR, size: DOT_PX, sizeAttenuation: false, transparent: true, depthWrite: false,
+  const ringPositions = new Float32Array(3 * CAPACITY);
+  const ringGeometry = new THREE.BufferGeometry();
+  ringGeometry.setAttribute('position', new THREE.BufferAttribute(ringPositions, 3).setUsage(THREE.DynamicDrawUsage));
+  ringGeometry.setDrawRange(0, 0);
+  // Not scaled with distance; seen through, and hidden behind a planet as anything else is.
+  const ringMaterial = new THREE.PointsMaterial({
+    color: RING_COLOR, sizeAttenuation: false, transparent: true, depthWrite: false,
   });
-  const dots = new THREE.Points(dotGeometry, dotMaterial);
-  dots.frustumCulled = false;
-  group.add(dots);
+  const rings = new THREE.Points(ringGeometry, ringMaterial);
+  rings.frustumCulled = false;
+  group.add(rings);
+  let ringPixelRatio = 0; // what the ring's picture was drawn for
+
+  /** Draws the ring for the screen's pixel ratio, at one texel to a pixel. */
+  function fitRing(pixelRatio) {
+    ringPixelRatio = pixelRatio;
+    ringMaterial.map?.dispose();
+    ringMaterial.map = ringTexture(pixelRatio);
+    // three.js draws a point `size` × pixel ratio pixels across: as many as the picture has.
+    ringMaterial.size = ringMaterial.map.image.width / pixelRatio;
+    ringMaterial.needsUpdate = true;
+  }
 
   const rocks = new THREE.InstancedMesh(
     rockGeometry(),
@@ -232,21 +267,22 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
     /**
      * Draws this frame's small moons, where the world has them (world.positionKm);
      * call after world.place, so the camera and the planets are where they are drawn.
-     * `frame`: { t, focusId, cameraDistanceKm, scenarioRunning, labelsVisible, originKm }.
+     * `frame`: { t, focusId, cameraDistanceKm, scenarioRunning, labelsVisible, originKm, pixelRatio }.
      */
     update(frame) {
-      const { t, cameraDistanceKm, scenarioRunning, labelsVisible, originKm } = frame;
+      const { t, cameraDistanceKm, scenarioRunning, labelsVisible, originKm, pixelRatio } = frame;
+      if (pixelRatio !== ringPixelRatio) fitRing(pixelRatio);
       focusId = frame.focusId;
       focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
       const { rocks: rocksOf, always } = drawnMoons({ focusId, dotsPlanetId: dotsPlanet({ focusId, scenarioRunning, labelsVisible }) });
       const system = SYSTEMS.get(rocksOf);
       const strength = system ? dotsOpacity({ cameraDistanceKm, systemShownKm: systemShownKm(rocksOf, t) }) : 0;
-      const showDots = strength > 0.001;
+      const showRings = strength > 0.001;
       const h = domElement.clientHeight;
       planetId = rocksOf ?? (always && BODY_BY_ID[always].parent);
 
       drawn = 0;
-      let dotCount = 0;
+      let ringCount = 0;
       const draw = (id) => {
         const p = world.positionKm(id);
         place.set((p[0] - originKm[0]) / KM_PER_UNIT, (p[1] - originKm[1]) / KM_PER_UNIT, (p[2] - originKm[2]) / KM_PER_UNIT);
@@ -256,22 +292,22 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
         place.toArray(drawnPos, 3 * drawn);
         drawnRadius[drawn] = r;
         drawn++;
-        if (showDots && screenRadiusPx(r, camera.position.distanceTo(place), camera.fov, h) <= DOT_UP_TO_PX) {
-          place.toArray(dotPositions, 3 * dotCount++);
+        if (showRings && screenRadiusPx(r, camera.position.distanceTo(place), camera.fov, h) <= RING_UP_TO_PX) {
+          place.toArray(ringPositions, 3 * ringCount++);
         }
       };
       if (always) draw(always);
       for (const m of system?.moons ?? []) if (m.id !== always) draw(m.id);
-      // With no dots showing, only the moon in focus is there to point at.
-      pickable = showDots ? drawn : always ? 1 : 0;
+      // With no rings showing, only the moon in focus is there to point at.
+      pickable = showRings ? drawn : always ? 1 : 0;
 
       rocks.count = drawn;
       rocks.visible = drawn > 0;
       rocks.instanceMatrix.needsUpdate = true;
-      dotGeometry.setDrawRange(0, dotCount);
-      dotGeometry.attributes.position.needsUpdate = true;
-      dotMaterial.opacity = DOT_OPACITY * strength;
-      dots.visible = dotCount > 0;
+      ringGeometry.setDrawRange(0, ringCount);
+      ringGeometry.attributes.position.needsUpdate = true;
+      ringMaterial.opacity = RING_OPACITY * strength;
+      rings.visible = ringCount > 0;
 
       // A moon pointed at stays named only while it can still be pointed at.
       if (hoverId && drawnAt(hoverId) >= pickable) hoverId = null;

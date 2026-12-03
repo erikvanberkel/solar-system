@@ -165,6 +165,7 @@ async function main() {
       scenarioRunning: scenarios.active !== null,
       labelsVisible: labels.visible,
       originKm: controller.originKm,
+      pixelRatio: view.renderer.getPixelRatio(),
     });
     scenarios.update({
       jd: clock.jd,
