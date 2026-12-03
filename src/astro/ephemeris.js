@@ -99,7 +99,12 @@ export function moonGeocentric(jd) {
   return [r * cl * Math.cos(lon * DEG), r * cl * Math.sin(lon * DEG), r * Math.sin(lat * DEG)];
 }
 
-/** Heliocentric ecliptic J2000 positions (km) of every body at jd, other planets' moons included. */
+/**
+ * Heliocentric ecliptic J2000 positions (km) of every body at jd, other planets'
+ * moons included. Those moons are worked out when first read, and then kept: a
+ * flight's path asks for every body at each of thousands of times, and reads
+ * only the few it passes.
+ */
 export function heliocentricPositions(jd) {
   const out = { sun: [0, 0, 0] };
   for (const id of AROUND_SUN_IDS) out[id] = planetHeliocentric(id, jd);
@@ -111,12 +116,18 @@ export function heliocentricPositions(jd) {
   const geo = moonGeocentric(jd);
   offBarycentre('earth', geo, EARTH_MOON_MASS_RATIO);
   out.moon = [out.earth[0] + geo[0], out.earth[1] + geo[1], out.earth[2] + geo[2]];
-  offBarycentre('pluto', moonOffsetKm('charon', jd), PLUTO_CHARON_MASS_RATIO);
-  for (const id of MOON_IDS) {
-    const offset = moonOffsetKm(id, jd);
-    out[id] = out[MOONS[id].planet].map((x, k) => x + offset[k]);
-  }
-  return out;
+  const charon = moonOffsetKm('charon', jd);
+  offBarycentre('pluto', charon, PLUTO_CHARON_MASS_RATIO);
+  // Every moon has its key from the start, empty until read.
+  for (const id of MOON_IDS) out[id] = undefined;
+  return new Proxy(out, {
+    get(target, key) {
+      if (target[key] !== undefined || !Object.hasOwn(MOONS, key)) return target[key];
+      const offset = key === 'charon' ? charon : moonOffsetKm(key, jd);
+      const planet = target[MOONS[key].planet];
+      return (target[key] = planet.map((x, k) => x + offset[k]));
+    },
+  });
 }
 
 /**

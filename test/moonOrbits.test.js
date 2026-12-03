@@ -18,6 +18,16 @@ const PHOBOS = { pole: bodyOrientation('mars', J2000_JD).pole, aKm: 9376, e: 0.0
   node: [164.931, -0.43573], peri: [315.178, 0.87146], lon: [47.652, 1128.8446], wobble: null };
 const MARS_GM = 42828.4;
 
+test('each orbit keeps its own frame: the same answer, to the last bit, as a fresh copy of it', () => {
+  const copy = (o) => ({ ...o, pole: [...o.pole] });
+  for (const jd of [J2000_JD, 2461377.5]) {
+    for (const orbit of [ORBIT, PHOBOS, ORBIT, PHOBOS]) {
+      assert.deepEqual(orbitOffsetKm(orbit, jd), orbitOffsetKm(copy(orbit), jd));
+      assert.deepEqual(orbitNormal(orbit, jd), orbitNormal(copy(orbit), jd));
+    }
+  }
+});
+
 /** An orbit's positions and speeds every 30 days from 1975 to 2035, as JPL Horizons gives them. */
 function samplesOf(orbit) {
   const h = 30 / 86400; // speeds by central difference over ±30 s

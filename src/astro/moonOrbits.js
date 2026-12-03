@@ -40,9 +40,14 @@ export function orbitAnglesAt({ node, peri, lon, wobble }, jd) {
   };
 }
 
+// Each orbit's frame, worked out the first time it is needed and kept.
+const FRAMES = new WeakMap();
+
 /** A vector given in the reference plane's axes, turned into ecliptic J2000. */
 function toEcliptic(orbit, [a, b, c]) {
-  const { x, y, z } = orbitFrame(orbit.pole);
+  let frame = FRAMES.get(orbit);
+  if (!frame) FRAMES.set(orbit, (frame = orbitFrame(orbit.pole)));
+  const { x, y, z } = frame;
   return [0, 1, 2].map((k) => a * x[k] + b * y[k] + c * z[k]);
 }
 
