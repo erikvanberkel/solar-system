@@ -12,6 +12,7 @@
     "fetch-io-map": "node scripts/fetch-io-map.mjs",
     "fetch-triton-map": "node scripts/fetch-triton-map.mjs",
     "fetch-pluto-maps": "node scripts/fetch-pluto-maps.mjs",
+    "fetch-moon-maps": "node scripts/fetch-moon-maps.mjs",
     "fetch-starlink": "node scripts/fetch-starlink.mjs",
     "fetch-voyager": "node scripts/fetch-voyager.mjs",
     "fetch-voyager2": "node scripts/fetch-voyager.mjs 2",

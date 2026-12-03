@@ -30,6 +30,27 @@ NASA 3D Resources describes its assets as free and without copyright.
 The unmapped patches at the poles are filled in from their edges.
 Rebuild with `node scripts/fetch-io-map.mjs`.
 
+## NASA 3D Resources maps of fifteen more moons
+
+`1k_phobos.jpg`, `1k_deimos.jpg`, `1k_europa.jpg`, `1k_ganymede.jpg`, `1k_callisto.jpg`,
+`1k_mimas.jpg`, `1k_tethys.jpg`, `1k_dione.jpg`, `1k_rhea.jpg`, `1k_iapetus.jpg`,
+`1k_miranda.jpg`, `1k_ariel.jpg`, `1k_umbriel.jpg`, `1k_titania.jpg` and `1k_oberon.jpg`
+are converted from the grey global maps "Mars - Phobos", "Mars - Deimos",
+"Jupiter - Europa", "Jupiter - Ganymede", "Jupiter - Callisto", "Saturn - Mimas",
+"Saturn - Tethys", "Saturn - Dione", "Saturn - Rhea", "Saturn - Iapetus",
+"Uranus - Miranda", "Uranus - Ariel", "Uranus - Umbriel", "Uranus - Titania" and
+"Uranus - Oberon": https://github.com/nasa/NASA-3D-Resources
+
+NASA 3D Resources describes its assets as free and without copyright.
+Kept at 1440 × 720, grey. The lines along the maps' edges, the seams where sheets
+of the source meet (Phobos, Deimos, Dione), a cut-off label (Deimos) and black
+corners (Deimos, Dione) are painted over. Voyager 2 saw only the southern halves
+of Uranus's five moons: the rest, about 60% of each map, is filled with the grey at
+the edge of the imaged part, blending into one even tone. Those five are turned
+south up: the app puts at the top the pole a moon's orbit turns counter-clockwise
+about, which for them is the south pole. Rebuild with
+`node scripts/fetch-moon-maps.mjs`.
+
 ## NASA Voyager 2 map of Triton
 
 `2k_triton.jpg` and `8k_triton.jpg` are converted from PIA18668, "Map of Triton":
