@@ -1,6 +1,8 @@
 // Reads the moon tables scripts/fetch-moons.mjs downloads: JPL's mean orbital
 // elements, physical parameters and discovery circumstances (HTML pages), and
-// Wikipedia's "List of natural satellites" (wikitext). Pure functions.
+// Wikipedia's "List of natural satellites" (wikitext); and the timing the
+// elements table itself gives a moon. Pure functions.
+import { J2000_JD } from '../../src/astro/time.js';
 
 const ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', pm: '±', times: '×' };
 
@@ -215,3 +217,40 @@ export const moonId = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').r
 
 /** The key the tables are matched on: the name without spaces, slashes or underscores, in lower case. */
 export const matchKey = (name) => name.replace(/[\s/_]/g, '').toLowerCase();
+
+const wrap360 = (deg) => ((deg % 360) + 360) % 360;
+
+/** Degrees per day for a period in days, by its size; 0 when the table gives none. */
+const perDay = (periodDays) => (periodDays ? 360 / Math.abs(periodDays) : 0);
+
+/**
+ * A row of the elements table's turning rates, degrees per day: the mean
+ * longitude's, the node's and the closest point's. The node turns against the
+ * moon's own direction: backwards (−360/Pnode) for a moon going forward, forward
+ * for one tilted over 90°. The closest point lies at node + ω, and Papsis is the
+ * period of ω alone, so it turns at 360/Papsis plus the node's rate. Checked
+ * against the fits to Horizons: 223 of 224 backwards moons' nodes turn forward,
+ * and Phoebe's closest point turns at 0.003298°/day against 0.003434 from here;
+ * the Moon's at 0.111387°/day against 0.111363.
+ */
+export function tableRates(row) {
+  const turn = perDay(row.Pnode * 365.25);
+  const node = row.i > 90 ? turn : -turn || 0; // no period: 0, not −0
+  return { lon: perDay(row.P), node, peri: perDay(row.Papsis * 365.25) + node };
+}
+
+/**
+ * A row's own timing (see src/astro/moonOrbits.js), for a moon Horizons has
+ * no positions for: ω, M and the node at the table's epoch carried back to
+ * J2000 at the given rates (tableRates).
+ */
+export function tableTiming(row, rates) {
+  const days = row.epochJd - J2000_JD;
+  const peri = row.node + row.w;
+  return {
+    node: [wrap360(row.node - rates.node * days), rates.node],
+    peri: [wrap360(peri - rates.peri * days), rates.peri],
+    lon: [wrap360(peri + row.M - rates.lon * days), rates.lon],
+    wobble: null,
+  };
+}

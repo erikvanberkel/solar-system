@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseElements, parsePhysical, parseDiscovery, parseWikipediaList, displayName, moonId, matchKey,
+  parseElements, parsePhysical, parseDiscovery, parseWikipediaList, displayName, moonId, matchKey, tableRates, tableTiming,
 } from '../scripts/lib/moon-tables.mjs';
 
 // Rows pasted from the real pages (blank lines and long references trimmed).
@@ -458,4 +458,41 @@ test('the discovery table gives each moon its planet, year and discoverers', () 
       by: 'S.S. Sheppard, D.C. Jewitt, E.J. Ashton, B.J. Gladman, J.-M. Petit, M. Alexandersen',
     },
   ]);
+});
+
+// Two rows of JPL's elements table as parseElements reads them: the Moon goes
+// forward (tilt 5.16°), Phoebe backwards (175.2°). Periods in days, Papsis and Pnode in years.
+const MOON_ROW = { frame: 'ecliptic', epochJd: 2451545, a: 384400, e: 0.0554, w: 318.15, M: 135.27, i: 5.16, node: 125.08, P: 27.322, Papsis: 5.997, Pnode: 18.6 };
+const PHOEBE_ROW = { frame: 'Laplace', epochJd: 2451545, a: 12929400, e: 0.164, w: 240.3, M: 308, i: 175.2, node: 192.7, P: 550.30391, Papsis: 468.321, Pnode: 741.483 };
+
+test('a forward moon\'s node turns backwards, and its closest point at ω\'s rate less the node\'s', () => {
+  const rates = tableRates(MOON_ROW);
+  assert.ok(Math.abs(rates.lon - 360 / 27.322) < 1e-12);
+  assert.ok(Math.abs(rates.node + 360 / (18.6 * 365.25)) < 1e-12, `node ${rates.node}°/day`); // −0.052991
+  assert.ok(Math.abs(rates.peri - (360 / (5.997 * 365.25) - 360 / (18.6 * 365.25))) < 1e-12, `closest point ${rates.peri}°/day`); // +0.111363
+  assert.ok(rates.node < 0 && rates.peri > 0);
+});
+
+test('a backwards moon\'s node turns forward, and its closest point at ω\'s rate plus the node\'s', () => {
+  const rates = tableRates(PHOEBE_ROW);
+  assert.ok(Math.abs(rates.node - 360 / (741.483 * 365.25)) < 1e-12, `node ${rates.node}°/day`); // +0.001329
+  assert.ok(Math.abs(rates.peri - (360 / (468.321 * 365.25) + 360 / (741.483 * 365.25))) < 1e-12, `closest point ${rates.peri}°/day`); // +0.003434
+  assert.ok(rates.node > 0 && rates.peri > 0);
+});
+
+test('the table\'s timing is its angles at its epoch, carried to J2000 at its rates', () => {
+  const later = { ...PHOEBE_ROW, epochJd: 2451545 + 1000 }; // the angles given 1000 days after J2000
+  const rates = tableRates(later);
+  const { node, peri, lon, wobble } = tableTiming(later, rates);
+  const at = (angle, rate) => ((angle - rate * 1000) % 360 + 360) % 360;
+  assert.deepEqual([node[1], peri[1], lon[1]], [rates.node, rates.peri, rates.lon]);
+  assert.ok(Math.abs(node[0] - at(192.7, rates.node)) < 1e-9, `node ${node[0]}`);
+  assert.ok(Math.abs(peri[0] - at(192.7 + 240.3, rates.peri)) < 1e-9, `closest point ${peri[0]}`);
+  assert.ok(Math.abs(lon[0] - at(192.7 + 240.3 + 308, rates.lon)) < 1e-9, `mean longitude ${lon[0]}`);
+  assert.equal(wobble, null);
+});
+
+test('a period the table leaves out, or gives with a sign, counts by its size', () => {
+  assert.deepEqual(tableRates({ ...MOON_ROW, Papsis: null, Pnode: null }), { lon: 360 / 27.322, node: 0, peri: 0 });
+  assert.deepEqual(tableRates({ ...MOON_ROW, Pnode: -18.6 }), tableRates(MOON_ROW));
 });

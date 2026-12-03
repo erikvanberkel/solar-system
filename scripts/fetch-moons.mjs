@@ -24,7 +24,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fitBestShape } from './lib/orbit-fit.mjs';
 import {
-  parseElements, parsePhysical, parseDiscovery, parseWikipediaList, displayName, moonId, matchKey,
+  parseElements, parsePhysical, parseDiscovery, parseWikipediaList, displayName, moonId, matchKey, tableRates, tableTiming,
 } from './lib/moon-tables.mjs';
 import { bodyOrientation, IAU } from '../src/astro/rotation.js';
 import { equToEcl } from '../src/astro/frames.js';
@@ -63,7 +63,6 @@ const MIN_SAMPLES = 4; // two to fit a line through, two to check it
 const NAME_FIXES = { Magaclite: 'Megaclite', Philophrosyn: 'Philophrosyne' };
 
 const DEG = Math.PI / 180;
-const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 const round = (x, digits) => Number(x.toFixed(digits));
 const unit = (v) => v.map((x) => x / Math.hypot(...v));
 
@@ -142,38 +141,6 @@ function referencePole(moon) {
     return unit(IAU[moon.planet].W[1] < 0 ? pole.map((x) => -x) : pole);
   }
   throw new Error(`${moon.name}: unknown frame ${moon.frame}`);
-}
-
-/** Degrees per day for a period in days, by its size; 0 when the table gives none. */
-const perDay = (periodDays) => (periodDays ? 360 / Math.abs(periodDays) : 0);
-
-/**
- * The table's turning rates, degrees per day: the mean longitude's, the
- * node's (backwards: −360/Pnode) and the closest point's. The model's closest
- * point lies at node + ω, and JPL's Papsis is the period of ω alone, so it
- * turns at 360/Papsis − 360/Pnode. Checked against the fits: the Moon's closest
- * point turns at 0.111387°/day, and 360/(5.997 yr) − 360/(18.6 yr) gives
- * 0.111367°/day; Puck's table gives 1.9 and 3.9 years, and its fitted node and
- * closest point both turn in about 3.9 years.
- */
-function tableRates(moon) {
-  const node = -perDay(moon.Pnode * 365.25);
-  return { lon: perDay(moon.P), node, peri: perDay(moon.Papsis * 365.25) + node };
-}
-
-/**
- * The table's own timing, for a moon Horizons has no positions for: ω, M and
- * the node at the table's epoch carried back to J2000 at the table's rates.
- */
-function tableTiming(moon, rates) {
-  const days = moon.epochJd - J2000_JD;
-  const peri = moon.node + moon.w;
-  return {
-    node: [wrap360(moon.node - rates.node * days), rates.node],
-    peri: [wrap360(peri - rates.peri * days), rates.peri],
-    lon: [wrap360(peri + moon.M - rates.lon * days), rates.lon],
-    wobble: null,
-  };
 }
 
 /** An orbit as stored: angles to 6 decimals, rates to 9, the pole to 12. */
