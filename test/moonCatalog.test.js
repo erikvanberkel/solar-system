@@ -97,6 +97,7 @@ test('the fifteen new major moons are fitted within 2°, whichever shape they ta
   for (const id of NEW_MAJOR) {
     const m = byId(id);
     assert.ok(['table', 'average'].includes(m.shapeFrom), `${id}: ${m.shapeFrom}`);
+    assert.equal(typeof m.fitErrDeg, 'number', `${id} has positions to fit`);
     assert.ok(m.fitErrDeg <= 2, `${id}: ${m.fitErrDeg}° off`);
   }
 });
@@ -107,6 +108,7 @@ test('a moon that keeps far from the table\'s shape in these years takes the ave
   const halimede = byId('halimede');
   const tableShapeErrDeg = 38.564;
   assert.equal(halimede.shapeFrom, 'average');
+  assert.equal(typeof halimede.fitErrDeg, 'number');
   assert.ok(Math.abs(halimede.orbit.e - 0.521) > 0.1, `e ${halimede.orbit.e}`);
   assert.ok(halimede.fitErrDeg < tableShapeErrDeg, `${halimede.fitErrDeg}° against ${tableShapeErrDeg}° with the table's shape`);
   assert.ok(halimede.placeKnown && halimede.fitErrDeg < 5, `${halimede.fitErrDeg}° off`);
@@ -127,6 +129,15 @@ test('small moons that are pinned down are within 20°', () => {
       assert.ok(off < 20, `${id} at JD ${jd}: ${off.toFixed(2)}° off`);
     }
   }
+});
+
+test('no moon is announced before it was discovered', () => {
+  for (const { name, discovered: { year, announced } } of MOON_CATALOG) {
+    if (announced != null) assert.ok(year != null && announced >= year, `${name}: discovered ${year}, announced ${announced}`);
+  }
+  // Both years from one source (Wikipedia, which dates the images): Epimetheus
+  // was seen in 1966, Larissa on Voyager's images of 1981.
+  assert.deepEqual([byId('epimetheus').discovered.year, byId('larissa').discovered.year], [1966, 1981]);
 });
 
 test('unnamed moons carry their designation', () => {
