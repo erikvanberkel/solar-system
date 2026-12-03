@@ -211,7 +211,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
       // Bend around bodies: keep the camera at least 1.1 radii from every body.
       const cam = [0, 1, 2].map((i) => originKm[i] + s.dir[i] * s.distanceKm);
       const spheres = [...world.views.keys()].map((id) => ({ centerKm: world.positionKm(id), radiusKm: world.radiusKm(id) }));
-      const p = pushOutside(cam, spheres, 1.1);
+      const p = pushOutside(cam, spheres, 1.1, world.positionKm(flightTargetId));
       camera.position.set(
         (p[0] - originKm[0]) / KM_PER_UNIT,
         (p[1] - originKm[1]) / KM_PER_UNIT,

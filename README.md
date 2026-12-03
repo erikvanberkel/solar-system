@@ -36,6 +36,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Start / stop the Voyager 2 scenario | `G` (for its Grand Tour) or **Voyager 2** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Cassini scenario | `C` or **Cassini** in the list |
+| Start / stop the ISS scenario | `X` or **ISS** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
@@ -73,7 +74,7 @@ The address can open the app straight into a scenario, and at a step of it:
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
 
-`scenario` is one of `voyager2`, `voyager1`, `cassini`, `parker`, `starlink`, `jwst`; `step` is
+`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `parker`, `starlink`, `jwst`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
 pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
 
@@ -82,6 +83,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 | `voyager2` | `launch`, `jupiter`, `saturn`, `uranus`, `neptune`, `interstellar`, `today` |
 | `voyager1` | `launch`, `jupiter`, `saturn`, `portrait`, `interstellar`, `lightday`, `today` |
 | `cassini` | `launch`, `venus1`, `venus2`, `earth`, `jupiter`, `arrival`, `huygens`, `smile`, `plume`, `finale`, `end` |
+| `iss` | `now`, `sunset`, `sunrise` (the next after the current time) |
 | `parker` | `launch`, `venus1`, `firstPass`, `corona`, `venus7`, `closest`, `today` |
 | `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
 | `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
@@ -165,6 +167,22 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   resonance with Dione, within 0.3°; near a moon the path is the real path relative to
   the app's moon, so the dives through Enceladus's jets go through the jets drawn at its
   south pole. `npm run fetch-cassini` re-downloads the trajectory.
+
+- **International Space Station:** where the station is now, from a bundled CelesTrak
+  element set, drawn at its real size (109 m across) 420 km above the real Earth, in
+  any scale. It starts in real time; **Orbit a minute** runs an orbit in a minute and a
+  half.
+  - **Follow** circles the station and turns with it round Earth, so the ground stays
+    below and the horizon beyond. **On board** looks **Down** at the ground going by,
+    **Ahead** to the horizon, or at the **Sun**.
+  - **Next sunset** and **Next sunrise** jump to just before the station passes into or
+    out of Earth's shadow, sixteen times a day; in the shadow the station goes dark.
+    The card shows what it is over, its height and speed, and the countdown to the next.
+  - The orbit is a circle turned by Earth's oblateness and sped up by drag, within 20 km
+    of the full SGP4 model (JPL's) within a day of the element set; weeks away the real
+    station has been boosted and the position is only indicative. The model is NASA's,
+    turned to fly as the station does: modules along the orbit, truss across it.
+    `npm run fetch-iss` refreshes the element set.
 
 - **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
   along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
@@ -308,6 +326,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   `node scripts/fetch-voyager.mjs 2` Voyager 2's.
 - `node scripts/fetch-cassini.mjs` re-downloads Cassini's trajectory from JPL Horizons,
   with every orbit of Saturn and every close flyby of Titan and Enceladus.
+- `node scripts/fetch-iss.mjs` refreshes the ISS element set from CelesTrak.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
   Horizons, hourly, and keeps only the samples needed to reproduce it.
@@ -317,6 +336,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   with its two textures (a one-off, like the Voyager converter).
 - `scripts/convert-cassini-model.mjs` turned NASA's Cassini-Huygens model into
   `models/cassini.*`, with the Huygens probe as a part that can be hidden.
+- `scripts/convert-iss-model.mjs` turned NASA's ISS model into `models/iss.*`, scaled to
+  metres and coloured (the source has no textures).
 - `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
   (a one-off; see the file for how to run it).
 - `window.sim` in the browser console exposes the running simulation for debugging.
@@ -353,7 +374,8 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
   positions for these moons' orbits: NASA/JPL Horizons.
 - Earth normal and specular maps: three.js examples (NASA-derived).
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
-- Starlink orbital data: [CelesTrak](https://celestrak.org).
+- Starlink and ISS orbital data: [CelesTrak](https://celestrak.org). ISS model:
+  "International Space Station (ISS) (B)" from NASA 3D Resources.
 - Starlink ground stations: [Starlink Insider](https://starlinkinsider.com/starlink-gateway-locations/)
   and FCC filings, compiled as [juliensimon/starlink-ground-stations](https://huggingface.co/datasets/juliensimon/starlink-ground-stations)
   (March 2026 copy, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).

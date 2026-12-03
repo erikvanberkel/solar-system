@@ -1,0 +1,44 @@
+{
+ "source": "NASA 3D Resources, \"International Space Station (ISS) (B)\"",
+ "units": "metres; +Y along the module stack (flight), +Z along the truss, +X toward Earth",
+ "radiusM": 65.31,
+ "vertexCount": 98869,
+ "indexCount": 516600,
+ "normalsOffset": 1186428,
+ "uvsOffset": 1483036,
+ "indicesOffset": 2273988,
+ "materials": [
+  {
+   "name": "white",
+   "color": [
+    0.72,
+    0.72,
+    0.7
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "solar arrays",
+   "color": [
+    0.36,
+    0.2,
+    0.06
+   ],
+   "metalness": 0.4,
+   "roughness": 0.35
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 515256,
+   "material": 0
+  },
+  {
+   "start": 515256,
+   "count": 1344,
+   "material": 1
+  }
+ ]
+}

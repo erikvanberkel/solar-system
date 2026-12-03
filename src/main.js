@@ -18,6 +18,7 @@ import { createVoyager2Scenario } from './scenarios/voyager2.js';
 import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
 import { createCassiniScenario } from './scenarios/cassini.js';
+import { createIssScenario } from './scenarios/iss.js';
 import { deviceLimits } from './device.js';
 import { showFailure } from './ui/failure.js';
 
@@ -44,7 +45,8 @@ async function main() {
   // A phone or tablet that runs out of memory drops the graphics and leaves a blank page.
   view.renderer.domElement.addEventListener('webglcontextlost', () => showFailure('graphics'));
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 1e-4, 1e9);
+  // Near plane at 1 m (a scene unit is 1,000 km): the space station is drawn at its real size.
+  const camera = new THREE.PerspectiveCamera(45, 1, 1e-6, 1e9);
   view.setScene(scene, camera);
 
   const store = createTextureStore(view.renderer, limits);
@@ -92,6 +94,7 @@ async function main() {
     createVoyager2Scenario({ scene, camera, world, clock, controller, labels }), // August 1977
     createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // September 1977
     createCassiniScenario({ scene, camera, world, clock, controller, labels }), // 1997
+    createIssScenario({ scene, camera, world, clock, controller, labels }), // 1998
     createParkerScenario({ scene, camera, world, clock, controller, labels }), // 2018
     createStarlinkScenario({ scene, camera, world, clock, controller }), // 2019
     createJwstScenario({ scene, camera, world, clock, controller, labels }), // 2021

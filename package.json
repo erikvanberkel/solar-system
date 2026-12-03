@@ -15,6 +15,7 @@
     "fetch-voyager": "node scripts/fetch-voyager.mjs",
     "fetch-voyager2": "node scripts/fetch-voyager.mjs 2",
     "fetch-cassini": "node scripts/fetch-cassini.mjs",
+    "fetch-iss": "node scripts/fetch-iss.mjs",
     "fetch-jwst": "node scripts/fetch-jwst.mjs",
     "fetch-parker": "node scripts/fetch-parker.mjs",
     "fetch-ground-stations": "node scripts/fetch-ground-stations.mjs"

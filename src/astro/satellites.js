@@ -26,7 +26,7 @@ export function shellIndex(incDeg) {
 const mod360 = (x) => ((x % 360) + 360) % 360;
 
 /** Orbit radius (km) and drift rates (degrees per day) of a circular orbit. */
-function orbit(incDeg, revPerDay) {
+export function orbit(incDeg, revPerDay) {
   const n = (revPerDay * TWO_PI) / 86400; // rad/s
   const a = Math.cbrt(EARTH_MU / (n * n));
   const k = 1.5 * J2 * (EARTH_RADIUS_KM / a) ** 2 * revPerDay * 360;
@@ -63,6 +63,8 @@ export function parseTle(text) {
       raanDeg: Number(l2.slice(17, 25)),
       argLatDeg: mod360(Number(l2.slice(34, 42)) + Number(l2.slice(43, 51))),
       revPerDay: Number(l2.slice(52, 63)),
+      // How fast drag speeds it up, revolutions per day² (the TLE holds half of it).
+      revPerDay2: 2 * Number(l1.slice(33, 43)),
     };
     if (Object.values(sat).every((v) => typeof v === 'string' || Number.isFinite(v)) && sat.revPerDay > 0) sats.push(sat);
     i++;

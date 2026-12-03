@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { orbitOpacityFactor } from '../src/scene/orbitFade.js';
 import { pushOutside } from '../src/camera/flight.js';
+import { len } from './helpers.js';
 import { shouldFocusOnClick } from '../src/camera/input.js';
 import { remapHeliocentric, mapHeliocentric, RE_KM } from '../src/scale.js';
 
@@ -23,6 +24,18 @@ test('other orbits fade in an Earth close-up, the Moon orbit stays', () => {
   assert.ok(orbitOpacityFactor({ id: 'mars', ...near }) < 0.05);
   assert.equal(orbitOpacityFactor({ id: 'moon', ...near }), 1);
   assert.equal(orbitOpacityFactor({ id: 'earth', ...near }), 0);
+});
+
+test('pushOutside lets the camera reach a spacecraft skimming a body, but no deeper', () => {
+  const earth = [{ centerKm: [0, 0, 0], radiusKm: 6378 }];
+  const iss = [6800, 0, 0]; // 1.07 radii out, inside the usual 1.1-radius margin
+  // Just above the station: left where it is.
+  assert.deepEqual(pushOutside([6800.1, 0.2, 0], earth, 1.1, iss), [6800.1, 0.2, 0]);
+  // Below the station: lifted to the station's own height, not to 1.1 radii.
+  const p = pushOutside([6790, 0, 0], earth, 1.1, iss);
+  assert.ok(Math.abs(len(p) - 6800) < 1e-6);
+  // Flying to Earth itself, the margin stays.
+  assert.ok(Math.abs(len(pushOutside([6500, 0, 0], earth, 1.1, [0, 0, 0])) - 1.1 * 6378) < 1e-6);
 });
 
 test('pushOutside keeps the camera out of bodies', () => {

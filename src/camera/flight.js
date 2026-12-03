@@ -103,13 +103,21 @@ export function sampleFlight(flight, targetPosKm) {
  * Moves a camera position (km) out of any sphere it is inside, to `factor`
  * times that sphere's radius, along the line from the sphere's centre.
  * Continuous, so flights bend smoothly around bodies instead of through them.
+ * Given the flight's target (km), a sphere the target skims, nearer than
+ * `factor` radii, keeps the camera out only to the target's own distance, so
+ * a space station or a spacecraft diving past a planet can still be reached.
  */
-export function pushOutside(pointKm, spheres, factor = 1.1) {
+export function pushOutside(pointKm, spheres, factor = 1.1, targetKm = null) {
   let p = [...pointKm];
   for (const { centerKm: c, radiusKm } of spheres) {
     const v = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
     const d = lenOf(v);
-    const min = radiusKm * factor;
+    let min = radiusKm * factor;
+    if (targetKm) {
+      // A target skimming the body (outside it, within the margin) is reached at its own height.
+      const t = lenOf([targetKm[0] - c[0], targetKm[1] - c[1], targetKm[2] - c[2]]);
+      if (t > radiusKm) min = Math.min(min, t);
+    }
     if (d >= min) continue;
     const u = d > 1e-9 ? [v[0] / d, v[1] / d, v[2] / d] : [0, 1, 0];
     p = [c[0] + u[0] * min, c[1] + u[1] * min, c[2] + u[2] * min];

@@ -11,6 +11,8 @@ it ships and move it to **Built**.
 - [x] **Cassini** — launch to the plunge into Saturn: four gravity assists, then 294 orbits,
   127 Titan flybys and the dives through Enceladus's plume and between the rings and the
   planet. Added Titan and Enceladus, and a scale of its own for Saturn's system.
+- [x] **International Space Station** — where it is now, at its real size above Earth;
+  orbital sunsets and sunrises, the view down from on board.
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
   down to 6.2 million km above its surface at 191 km/s.
 - [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off;
@@ -27,8 +29,6 @@ Nothing assessed is waiting; see the ideas below.
 
 Nothing below has been checked for data, models or fit.
 
-- [ ] **International Space Station** — one satellite, with a view down at Earth.
-  Could reuse the Starlink orbit math.
 - [ ] **Artemis I** (late 2022) — Orion's loop out past the Moon and back.
 - [ ] **Apollo 11** (July 1969) — to the Moon and back. Unknown whether a trajectory
   is published anywhere usable.
