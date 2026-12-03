@@ -9,6 +9,27 @@ export function formatKm(km) {
   return `${(km / 1e9).toFixed(2)} billion km`;
 }
 
+const EARTH_KG = 5.9722e24;
+// Below this many Earths a mass is given in kilograms.
+const KG_BELOW_EARTHS = 1e-6;
+const SUPERSCRIPT = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+
+/**
+ * A mass given in Earths, as the card shows it: "95.2 Earths", a small one to
+ * three figures ("0.0000181 Earths"), and one so small that it would be a
+ * string of zeros in kilograms instead ("1.06 × 10¹⁶ kg").
+ */
+export function formatMass(earths) {
+  if (earths < KG_BELOW_EARTHS) {
+    const [digits, power] = (earths * EARTH_KG).toExponential(2).split('e');
+    return `${digits} × 10${[...String(Number(power))].map((c) => SUPERSCRIPT[c]).join('')} kg`;
+  }
+  const figures = earths < 0.0001
+    ? earths.toLocaleString('en-US', { maximumSignificantDigits: 3 })
+    : earths.toLocaleString('en-US', { maximumFractionDigits: 4 }).replace('-', '−');
+  return `${figures} Earth${earths === 1 ? '' : 's'}`;
+}
+
 export function formatAu(km) {
   const au = km / AU_KM;
   return `${au.toFixed(au < 0.1 ? 4 : 2)} AU`;

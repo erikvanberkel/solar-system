@@ -2,7 +2,7 @@ import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { smallMoonCard, smallMoonLiveRows } from './moonCard.js';
 import { createBodyList } from './bodyList.js';
 import { isTyping } from './moonList.js';
-import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC } from './format.js';
+import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatMass } from './format.js';
 import { speedLabel, dateFromJd } from '../astro/time.js';
 import { plumeActivity } from '../astro/enceladus.js';
 import { MOONS, moonLight } from '../astro/moons.js';
@@ -11,8 +11,6 @@ import { geysersInDaylight } from '../astro/triton.js';
 const $ = (id) => document.getElementById(id);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const num = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 4 }).replace('-', '−');
-/** A small moon's mass would round to nothing, so it keeps three significant figures. */
-const mass = (x) => (x < 0.0001 ? x.toLocaleString('en-US', { maximumSignificantDigits: 3 }) : num(x));
 /** The planet a moon circles, or null for anything else. */
 const planetOfMoon = (body) => (body.parent && body.parent !== 'sun' ? BODY_BY_ID[body.parent] : null);
 
@@ -20,7 +18,7 @@ function factRows(body) {
   const f = body.facts;
   const rows = [
     ['Diameter', formatKm(2 * body.radiusKm)],
-    ['Mass', `${mass(f.massEarths)} Earth${f.massEarths === 1 ? '' : 's'}`],
+    ['Mass', formatMass(f.massEarths)],
     ['Gravity', `${f.gravity} m/s²`],
     ['Rotation', formatHours(f.rotationHours)],
   ];

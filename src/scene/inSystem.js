@@ -13,7 +13,6 @@ const PLANETS_WITH_MOONS = new Set(Object.values(CATALOG_BY_ID).map((m) => m.pla
 export function systemOf(id) {
   const body = BODY_BY_ID[id];
   if (body && body.parent && body.parent !== 'sun') return body.parent;
-  if (CATALOG_BY_ID[id]) return CATALOG_BY_ID[id].planet;
   return PLANETS_WITH_MOONS.has(id) && body ? id : null;
 }
 
@@ -25,6 +24,6 @@ export function systemOf(id) {
 export function moonShows({ moonId, focusId, focusToPlanetKm, moonToPlanetKm }) {
   const planet = systemOf(moonId);
   if (systemOf(focusId) === planet) return true;
-  if (BODY_BY_ID[focusId] || CATALOG_BY_ID[focusId]) return false;
+  if (BODY_BY_ID[focusId]) return false;
   return focusToPlanetKm < IN_SYSTEM * moonToPlanetKm;
 }

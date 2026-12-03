@@ -194,7 +194,7 @@ const MORE_MOONS = {
   },
   dione: {
     color: '#c8d2da', meanTempC: -186,
-    description: 'An icy moon whose trailing side is laced with bright wisps, which Cassini showed to be cliffs of ice hundreds of metres high. An ocean may lie about 100 km below its crust.',
+    description: 'An icy moon whose trailing side is laced with bright wisps, which Cassini showed to be cliffs of ice hundreds of metres high. An ocean may lie about 100 km below its surface.',
   },
   rhea: {
     color: '#bbb3a8', meanTempC: -197,

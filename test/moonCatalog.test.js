@@ -146,3 +146,13 @@ test('unnamed moons carry their designation', () => {
   for (const m of unnamed) assert.match(m.id, /^s-\d{4}-[jsun]-\d+$/);
   assert.equal(byId('s-2019-s-41').name, 'S/2019 S 41');
 });
+
+// Names and discoverers are written into the page as markup (labels, list rows, cards).
+test('no text in the catalogue holds a character that markup would read: < > & or "', () => {
+  const texts = (value) => (typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
+  for (const m of MOON_CATALOG) {
+    for (const text of texts(m)) assert.doesNotMatch(text, /[<>&"]/, `${m.id}: ${text}`);
+  }
+  assert.ok(texts(byId('s-2019-s-41')).includes('S/2019 S 41'));
+  assert.ok(texts(byId('phobos')).includes('A. Hall')); // the discoverer, inside `discovered`
+});

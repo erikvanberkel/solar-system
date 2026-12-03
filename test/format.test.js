@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatElapsed, formatDateUTC, formatCountdown } from '../src/ui/format.js';
+import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatElapsed, formatDateUTC, formatCountdown, formatMass } from '../src/ui/format.js';
 
 test('formatCountdown says how long until something, or that it is behind', () => {
   assert.equal(formatCountdown(12.4), 'in 12 days');
@@ -54,4 +54,18 @@ test('formatElapsed counts mission time in the units that fit', () => {
 
 test('formatDateUTC gives the day without the time', () => {
   assert.equal(formatDateUTC(new Date(Date.UTC(1979, 2, 5, 12, 5))), '5 Mar 1979');
+});
+
+test('formatMass: in Earths, or in kilograms where Earths would be a string of zeros', () => {
+  assert.equal(formatMass(1), '1 Earth');
+  assert.equal(formatMass(333000), '333,000 Earths');
+  assert.equal(formatMass(95.2), '95.2 Earths');
+  assert.equal(formatMass(0.0123), '0.0123 Earths');
+  assert.equal(formatMass(0.00010339559538340682), '0.0001 Earths'); // Tethys
+  assert.equal(formatMass(0.0000181), '0.0000181 Earths'); // Enceladus
+  assert.equal(formatMass(0.000006280700514767971), '0.00000628 Earths'); // Mimas
+  assert.equal(formatMass(1.7779709345018596e-9), '1.06 × 10¹⁶ kg'); // Phobos
+  assert.equal(formatMass(2.413444389714673e-10), '1.44 × 10¹⁵ kg'); // Deimos
+  assert.equal(formatMass(9.9999e-10), '5.97 × 10¹⁵ kg');
+  assert.equal(formatMass(1.6743e-9), '1.00 × 10¹⁶ kg'); // rounds up into the next power of ten
 });

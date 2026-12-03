@@ -1,5 +1,6 @@
 // Simulation time: Julian dates, the speed ladder and the clock.
-// UTC is treated as TT; the ~69 s difference is irrelevant at this precision.
+// UTC is treated as TT. The ~69 s between them is nothing for the planets, but
+// puts the fastest moons, Phobos and Metis, up to about a degree along their orbits.
 
 export const J2000_JD = 2451545.0;
 export const MAX_FRAME_DT = 0.25; // seconds; longer frames (tab switches) are clamped

@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { systemOf, moonShows } from '../src/scene/inSystem.js';
+import { BODY_BY_ID, CATALOG_BY_ID } from '../src/data/bodies.js';
+
+// systemOf and moonShows look moons up as bodies only.
+test('every moon of the catalogue is a body circling its planet', () => {
+  for (const [id, { planet }] of Object.entries(CATALOG_BY_ID)) assert.equal(BODY_BY_ID[id]?.parent, planet, id);
+});
 
 test('systemOf: a moon gives its planet, a planet with moons itself, others null', () => {
   assert.equal(systemOf('io'), 'jupiter');

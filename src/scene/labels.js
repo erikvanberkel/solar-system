@@ -122,11 +122,11 @@ export function createLabels(container, world, { onPick, canvas }) {
             focusToPlanetKm: focusPos ? focusPos.distanceTo(planetPos) * KM_PER_UNIT : Infinity,
             moonToPlanetKm: pos.distanceTo(planetPos) * KM_PER_UNIT,
           });
-        }
-        if (show && parent && parent !== 'sun') {
-          const sm = toScreen(pos, camera, a);
-          const sp = toScreen(world.views.get(parent).group.position, camera, b);
-          show = Math.hypot(sm.x - sp.x, sm.y - sp.y) >= MOON_MIN_SEPARATION_PX;
+          if (show) {
+            const sm = toScreen(pos, camera, a);
+            const sp = toScreen(planetPos, camera, b);
+            show = Math.hypot(sm.x - sp.x, sm.y - sp.y) >= MOON_MIN_SEPARATION_PX;
+          }
         }
         obj.visible = show;
       }
