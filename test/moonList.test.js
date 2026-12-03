@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BODY_BY_ID, moonsOf } from '../src/data/bodies.js';
-import { listRows, nextOpen, toggleOpen, filterMoons, isTyping } from '../src/ui/moonList.js';
+import { listRows, nextOpen, toggleOpen, filterMoons, isTyping, markedRow, moonsLabel, moreText, moreLabel } from '../src/ui/moonList.js';
 
 test('the list is the Sun, the planets and Pluto, with their moon counts', () => {
   const rows = listRows();
@@ -62,4 +62,50 @@ test('a text area and a drop-down count as typing too', () => {
   assert.ok(isTyping({ target: { tagName: 'SELECT' } }));
   assert.ok(!isTyping({ target: { tagName: 'BODY' } }));
   assert.ok(!isTyping({}));
+});
+
+// The mark: which row carries it, given the focus, the open planet, whether that
+// planet's box of small moons is open, and whether the focused moon's row passes the filter.
+const at = (focusId, open, moreOpen = false, shownByFilter = true) => markedRow({ focusId, open, moreOpen, shownByFilter });
+const row = (id) => ({ id, more: false });
+const more = (id) => ({ id, more: true });
+
+test('a body with its own row showing carries the mark', () => {
+  assert.deepEqual(at('saturn', null), row('saturn'));
+  assert.deepEqual(at('sun', 'saturn'), row('sun'));
+  assert.deepEqual(at('pluto', 'jupiter', true), row('pluto'));
+  assert.deepEqual(at('titan', 'saturn'), row('titan'));
+  assert.deepEqual(at('moon', 'earth'), row('moon'));
+  assert.deepEqual(at('telesto', 'saturn', true, true), row('telesto'));
+});
+
+test('a moon whose planet is closed marks the planet', () => {
+  assert.deepEqual(at('titan', null), row('saturn'));
+  assert.deepEqual(at('telesto', null), row('saturn'));
+  assert.deepEqual(at('telesto', 'jupiter', true), row('saturn'));
+  assert.deepEqual(at('moon', null), row('earth'));
+  assert.deepEqual(at('phobos', 'saturn'), row('mars'));
+});
+
+test('a small moon whose box is closed, or whose row the filter hides, marks "+ N more"', () => {
+  assert.deepEqual(at('telesto', 'saturn', false), more('saturn'));
+  assert.deepEqual(at('telesto', 'saturn', true, false), more('saturn'));
+  assert.deepEqual(at('s-2019-s-41', 'saturn', false, false), more('saturn'));
+  // A major moon's row is not in the box, so the filter does not touch it.
+  assert.deepEqual(at('titan', 'saturn', true, false), row('titan'));
+});
+
+test('a spacecraft has no row, so nothing is marked', () => {
+  assert.equal(at('cassini', 'saturn'), null);
+  assert.equal(at(null, null), null);
+});
+
+test('the arrow and "+ N more" are named for a screen reader, with the words shown', () => {
+  assert.equal(moonsLabel(292, 'Saturn'), '292 moons of Saturn');
+  assert.equal(moonsLabel(1, 'Earth'), '1 moon of Earth');
+  assert.equal(moreText(false, 285), '+ 285 more');
+  assert.equal(moreText(true, 285), '− 285 more');
+  assert.equal(moreLabel(false, 285, 'Saturn'), '+ 285 more moons of Saturn');
+  assert.equal(moreLabel(true, 285, 'Saturn'), '− 285 more moons of Saturn');
+  for (const open of [false, true]) assert.ok(moreLabel(open, 4, 'Pluto').startsWith(moreText(open, 4)));
 });

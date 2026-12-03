@@ -4,7 +4,7 @@
 // What shows and when is decided in moonList.js.
 import { BODY_BY_ID, moonsOf } from '../data/bodies.js';
 import { systemOf } from '../scene/inSystem.js';
-import { listRows, nextOpen, toggleOpen, filterMoons } from './moonList.js';
+import { listRows, nextOpen, toggleOpen, filterMoons, markedRow, moonsLabel, moreText, moreLabel } from './moonList.js';
 
 // The card's fold arrow: points down when open, turned to point right when closed.
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5z"/></svg>';
@@ -30,9 +30,9 @@ export function createBodyList(nav, { pick }) {
     const b = document.createElement('button');
     b.style.setProperty('--c', body.color);
     b.innerHTML = `<span class="dot"></span><span>${body.name}</span><span class="key">${body.hotkey ?? ''}</span>`;
-    b.addEventListener('click', () => {
+    b.addEventListener('click', (e) => {
       pick(body.id);
-      b.blur();
+      letGo(e);
     });
     return b;
   }
@@ -55,7 +55,7 @@ export function createBodyList(nav, { pick }) {
     toggle.className = 'moons-toggle';
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', `moons-${body.id}`);
-    toggle.setAttribute('aria-label', `Moons of ${body.name}`);
+    toggle.setAttribute('aria-label', moonsLabel(moonCount, body.name));
     toggle.innerHTML = `<span class="count">${moonCount}</span>${ARROW}`;
     toggle.addEventListener('click', (e) => {
       setOpen(toggleOpen(open, body.id));
@@ -85,6 +85,7 @@ export function createBodyList(nav, { pick }) {
     if (!small.length) return;
 
     p.small = small;
+    p.planetName = planet.name;
     p.more = document.createElement('button');
     p.more.className = 'more';
     p.more.style.setProperty('--c', small[0].color);
@@ -119,6 +120,7 @@ export function createBodyList(nav, { pick }) {
     p.list.className = 'more-rows';
     p.none = document.createElement('div');
     p.none.className = 'none';
+    p.none.setAttribute('role', 'status');
     p.none.textContent = 'No moon by that name';
     p.none.hidden = true;
     p.list.append(p.none);
@@ -127,7 +129,8 @@ export function createBodyList(nav, { pick }) {
   }
 
   function labelMore(p) {
-    p.more.firstChild.textContent = `${p.moreOpen ? '−' : '+'} ${p.small.length} more`;
+    p.more.firstChild.textContent = moreText(p.moreOpen, p.small.length);
+    p.more.setAttribute('aria-label', moreLabel(p.moreOpen, p.small.length, p.planetName));
   }
 
   /** One row per small moon, made the first time the box opens (Saturn has 285). */
@@ -137,9 +140,9 @@ export function createBodyList(nav, { pick }) {
       const b = document.createElement('button');
       b.style.setProperty('--c', moon.color);
       b.textContent = moon.name;
-      b.addEventListener('click', () => {
+      b.addEventListener('click', (e) => {
         pick(moon.id);
-        b.blur();
+        letGo(e);
       });
       p.rows.set(moon.id, b);
       marked.set(moon.id, b);
@@ -154,6 +157,7 @@ export function createBodyList(nav, { pick }) {
     const kept = new Set(filterMoons(p.small, p.field.value).map((m) => m.id));
     for (const [id, row] of p.rows) row.hidden = !kept.has(id);
     p.none.hidden = kept.size > 0;
+    mark({ scroll: false }); // the field stays in view while it is typed in
   }
 
   /** Opens or closes a planet's box of small moons; closing it empties the field. */
@@ -181,16 +185,21 @@ export function createBodyList(nav, { pick }) {
   }
 
   /**
-   * Marks the row of the body in focus. A small moon's row is scrolled into view
-   * while its box is open; while the box is closed, "+ N more" is marked instead.
+   * Marks the row that shows where the focus is (see markedRow): its own, its
+   * planet's or "+ N more". A small moon's own row is scrolled into view.
    */
-  function mark() {
-    for (const [id, el] of marked) el.classList.toggle('active', id === focusId);
+  function mark({ scroll = true } = {}) {
+    const p = planets.get(open);
     const body = BODY_BY_ID[focusId];
-    for (const [id, p] of planets) {
-      p.more?.classList.toggle('active', !!body?.small && body.parent === id && !p.moreOpen);
-    }
-    if (body?.small && planets.get(body.parent)?.moreOpen) marked.get(focusId).scrollIntoView({ block: 'nearest' });
+    const at = markedRow({
+      focusId,
+      open,
+      moreOpen: !!p?.moreOpen,
+      shownByFilter: !!body?.small && filterMoons([body], p?.field?.value).length > 0,
+    });
+    for (const [id, el] of marked) el.classList.toggle('active', !!at && !at.more && at.id === id);
+    for (const [id, q] of planets) q.more?.classList.toggle('active', !!at?.more && at.id === id);
+    if (scroll && at && !at.more && BODY_BY_ID[at.id].small) marked.get(at.id).scrollIntoView({ block: 'nearest' });
   }
 
   function setFocus(id) {
