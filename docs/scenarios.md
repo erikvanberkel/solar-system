@@ -42,8 +42,8 @@ Nothing below has been checked for data, models or fit.
 
 Things the app lacks that several scenarios above run into.
 
-- More moons (Miranda): Voyager 2. Io, Enceladus, Titan and Triton are in, but Voyager
-  1's Titan pass (1980) is not hung on the app's Titan yet.
-- Uranus's rings: Voyager 2.
+- More moons: Miranda and the other major moons are now in the app. Still open:
+  Voyager 1's Titan pass (1980) is not hung on the app's Titan yet.
+- Uranus's rings: Voyager 2 (still open).
 - Small bodies: Arrokoth, which New Horizons passed in 2019 and the app does not draw.
 - A rocket ascent from the ground: Webb, Artemis I and Apollo start past it.

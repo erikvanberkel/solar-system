@@ -1,8 +1,8 @@
 # Solar System
 
 A photo-real 3D solar system that runs in your browser: the Sun, the eight planets and
-the dwarf planet Pluto, the Moon and the moons Io (Jupiter), Enceladus and Titan
-(Saturn), Triton (Neptune) and Charon (Pluto), at their real positions for the date shown. Fly to any body, look at it up
+the dwarf planet Pluto and every known moon of them, 460 in all, at their real
+positions for the date shown. Fly to any body, look at it up
 close, then zoom out to see where it sits among the others. A switch turns the whole
 system smoothly into **true scale**.
 
@@ -63,6 +63,64 @@ again, and the time bar wraps onto two rows.
   spread out to their real distances and the Sun shrinks to a bright point. Labels and
   orbit lines keep the planets findable.
 
+## The moons
+
+All 460 known moons of the planets and Pluto are in the app: Saturn 292, Jupiter 115,
+Uranus 29, Neptune 16, Pluto 5, Mars 2 and Earth 1. Each can be found in the list,
+flown to, and has a card. They come in two kinds:
+
+- **21 major moons** are full bodies with a map, a label and an orbit line: the Moon;
+  Phobos and Deimos; Io, Europa, Ganymede and Callisto; Mimas, Enceladus, Tethys,
+  Dione, Rhea, Titan and Iapetus; Miranda, Ariel, Umbriel, Titania and Oberon; Triton;
+  Charon. Their names and orbit lines show while the view is inside their planet's
+  system (the focus is the planet, one of its moons, or something near them), so from
+  the overview the planets are not crowded with moons' names.
+- **439 small moons** have no map, no label and no orbit line until you ask. Each is
+  marked by a small open ring, shown only round the planet in focus (or the planet of
+  the moon in focus) and fading away as the view pulls far back. Point at a ring to see
+  the moon's name and its orbit; click it to fly there. The **Labels** switch hides the
+  rings with the names, and a running scenario hides them too. Close up, a small moon
+  is a grey rock at its size. Nobody has seen most of them close up, so the rock's
+  shape is made up, and the card says so. Its card also says how each fact is known:
+  a size is measured or only estimated from the moon's brightness, and a moon whose
+  place along its orbit cannot be pinned down says "Place along its orbit: not known".
+
+**The list** on the left shows each planet with its moon count and an arrow. Click the
+name to fly there; click the arrow to fold its moons open. One planet is open at a
+time: flying to a planet or to one of its moons opens that planet and closes the
+other. An open planet lists its major moons, nearest first, then **+ N more**, which
+opens a box with a filter field and a row for each small moon, nearest first; typing
+narrows the rows, and a click flies there. Moons without a name are listed by their
+designation, such as S/2019 S 41. In the viewable scale each planet's moons are drawn
+closer to it than they really are (true distances close in, squeezed farther out) so
+the whole system stays near its planet; true scale shows them where they are.
+
+### How exact the positions are
+
+- **Major moons** are within a degree or two of where they really are.
+- **Small outer moons** are on the right orbit, but may be several degrees off along
+  it, because the Sun tugs them about more than a fixed ellipse can follow.
+- **Some are not pinned down** (114 of the 460): they are drawn on their orbit, but
+  their place along it may be more than 20° out, and their cards say it is not known.
+- All of this holds for **1975 to 2035**; outside those years the moons keep going on
+  the same orbits but may be well off. The six moons that were in the app first (the
+  Moon, Io, Enceladus, Titan, Triton, Charon) keep their own, finer motion, described
+  below.
+
+### Where the moons come from
+
+- Orbits: JPL's [Planetary Satellite Mean Elements](https://ssd.jpl.nasa.gov/sats/elem/),
+  with their timing fitted to JPL Horizons positions for 1975–2035. Sizes: JPL's
+  physical parameters (46 measured), and for the rest radii estimated from brightness
+  in Wikipedia's "List of natural satellites", which also gives the families of the
+  outer moons. Discoverers: JPL's discovery table. The data was fetched on 2026-12-03
+  and is kept in `src/data/moonCatalog.js`; the app itself never touches the network.
+- `npm run fetch-moons` rebuilds that file from those sources. It checks its own fits
+  against Horizons and prints the worst errors.
+- The 15 new moon maps are from NASA 3D Resources (Europa, Ganymede, Callisto and the
+  others; see `textures/CREDITS.md`). `npm run fetch-moon-maps` rebuilds them (Windows
+  only).
+
 ## Scenarios
 
 Scenarios are set-pieces on top of the free-roam solar system, started from the
@@ -111,8 +169,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   scale they are drawn close in, as for Voyager 1; only the Neptune pass, really 1.18
   planet radii from the centre, is drawn a little farther out than it was (1.3).
   Triton is in the app, and at true scale Voyager 2 passes it as it did, 39,800 km from
-  its centre at 09:10 UTC on 25 August 1989; Uranus's rings and the other moons it
-  visited are not.
+  its centre at 09:10 UTC on 25 August 1989. Uranus's rings are not drawn, and its
+  passes by Uranus's moons (Miranda and the rest are in the app) are not hung on them.
   `npm run fetch-voyager2` re-downloads the trajectory.
 
 - **Voyager 1:** the spacecraft's whole flight, from launch on 5 September 1977 past
@@ -374,6 +432,9 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   (Windows only).
 - `node scripts/fetch-pluto-maps.mjs` rebuilds Pluto's and Charon's maps from NASA's
   originals (Windows only).
+- `npm run fetch-moons` rebuilds `src/data/moonCatalog.js` from JPL and Wikipedia.
+- `npm run fetch-moon-maps` rebuilds the 15 moon maps from NASA 3D Resources
+  (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons;
@@ -458,6 +519,10 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Artemis I trajectory: NASA/JSC as-flown navigation data via NASA/JPL Horizons. Milestones:
   NASA. The Orion model is made for the app.
 - Titan's map is a plain haze made for the app: in visible light that is all there is to see.
+- Moon orbits: JPL Planetary Satellite Mean Elements, fitted to NASA/JPL Horizons. Sizes of
+  small moons: Wikipedia, "List of natural satellites". Moon maps (Phobos, Deimos, Europa,
+  Ganymede, Callisto, Mimas, Tethys, Dione, Rhea, Iapetus, Miranda, Ariel, Umbriel,
+  Titania, Oberon): NASA 3D Resources.
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).
 
