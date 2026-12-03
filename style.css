@@ -172,6 +172,13 @@ html, body {
   pointer-events: none;
 }
 
+/* A small moon named because it is pointed at: the pointer stays on the view
+   under it, so the name does not flicker and a click there flies to the moon. */
+.label.pointed .dot,
+.label.pointed .name {
+  pointer-events: none;
+}
+
 /* ---- Overlay UI ---- */
 #ui {
   position: fixed;

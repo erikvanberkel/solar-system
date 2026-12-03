@@ -19,8 +19,11 @@ const MAX_ELEVATION = 1.55;
  * the floating origin), smooth flights between bodies, overview framing,
  * click-to-focus picking and scale-switch distance handling. It also offers a
  * first-person view: the camera sits at the focus point and looks outward.
+ * `pickExtra(clientX, clientY) → id | null`, if given, is asked what else a
+ * click points at (a small moon's dot): it is taken when the click hits no
+ * body, or when it is in front of the body hit.
  */
-export function createCameraController({ camera, domElement, world, onFocusChange, onArrive }) {
+export function createCameraController({ camera, domElement, world, onFocusChange, onArrive, pickExtra }) {
   const controls = new OrbitControls(camera, domElement);
   controls.enablePan = false;
   controls.enableDamping = true;
@@ -253,14 +256,27 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   // Picking: a press that barely moved is a click; a drag only rotates.
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  function pick(clientX, clientY) {
+  const extraAt = new THREE.Vector3();
+  function bodyHit(clientX, clientY) {
     const rect = domElement.getBoundingClientRect();
     ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     camera.updateMatrixWorld();
     raycaster.setFromCamera(ndc, camera);
     const objects = [...world.views.values()].flatMap((v) => v.pickables);
-    const hit = raycaster.intersectObjects(objects, false)[0];
-    return hit ? hit.object.userData.bodyId : null;
+    return raycaster.intersectObjects(objects, false)[0] ?? null;
+  }
+  function pick(clientX, clientY) {
+    return bodyHit(clientX, clientY)?.object.userData.bodyId ?? null;
+  }
+  /** What a click lands on: the body hit, or what pickExtra offers if that is nearer the eye. */
+  function pickClick(clientX, clientY) {
+    const hit = bodyHit(clientX, clientY);
+    const body = hit ? hit.object.userData.bodyId : null;
+    const extra = pickExtra?.(clientX, clientY) ?? null;
+    if (!hit || !extra) return body ?? extra;
+    const p = sub(world.positionKm(extra), originKm);
+    extraAt.set(p[0], p[1], p[2]).divideScalar(KM_PER_UNIT);
+    return camera.position.distanceTo(extraAt) < hit.distance ? extra : body;
   }
 
   let down = null;
@@ -291,7 +307,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     const click = isClick(down, { x: e.clientX, y: e.clientY });
     down = null;
     if (!click) return;
-    const id = pick(e.clientX, e.clientY);
+    const id = pickClick(e.clientX, e.clientY);
     if (shouldFocusOnClick({ id, focusId, cameraDistanceKm: distanceKm(), frameDistanceKm: id ? world.frameDistanceKm(id) : 0 })) {
       focus(id);
     }

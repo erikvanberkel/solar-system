@@ -36,10 +36,27 @@ export function createOrbits(scene, world) {
   makeLine('moon', MOON_N + 1);
   for (const id of MOON_IDS) makeLine(id, MOON_N + 1);
 
+  // Two spare lines, lent to small moons (the one in focus and the one pointed at) and coloured as the moon.
+  const spares = [0, 1].map(() => {
+    const line = createSmoothLine({ capacity: MOON_N + 1, opacity: OPACITY });
+    group.add(line.mesh);
+    return { line, pos: line.positions, count: MOON_N + 1, id: null };
+  });
+
   function write(entry, k, p, o) {
     entry.pos[3 * k] = (p[0] - o[0]) / KM_PER_UNIT;
     entry.pos[3 * k + 1] = (p[1] - o[1]) / KM_PER_UNIT;
     entry.pos[3 * k + 2] = (p[2] - o[2]) / KM_PER_UNIT;
+  }
+
+  /** A moon's orbit round its shown planet, drawn as the moon itself is (see mapMoon). */
+  function writeMoonOrbit(entry, id, planet, jd, t, o) {
+    const planetKm = world.trueHeliocentricKm(planet);
+    for (let k = 0; k <= MOON_N; k++) {
+      const m = moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N);
+      write(entry, k, eclToScene(mapMoon(planet, planetKm, m, t)), o);
+    }
+    entry.line.commit(entry.count);
   }
 
   return {
@@ -49,7 +66,8 @@ export function createOrbits(scene, world) {
     setVisible(v) {
       group.visible = v;
     },
-    update({ jd, t, originKm, focusId, cameraDistanceKm }) {
+    /** `extra`: up to two small moons whose orbits to draw as well, `[{ id, opacity }]`. */
+    update({ jd, t, originKm, focusId, cameraDistanceKm, extra = [] }) {
       if (!group.visible) return;
       const o = originKm;
       for (const id of AROUND_SUN_IDS) {
@@ -93,17 +111,8 @@ export function createOrbits(scene, world) {
         moon.line.commit(moon.count);
       }
 
-      // Each moon's orbit round its shown planet, drawn as the moon itself is (see mapMoon).
       for (const id of MOON_IDS) {
-        if (!shown(id)) continue;
-        const entry = lines.get(id);
-        const { planet } = MOONS[id];
-        const planetKm = world.trueHeliocentricKm(planet);
-        for (let k = 0; k <= MOON_N; k++) {
-          const m = moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N);
-          write(entry, k, eclToScene(mapMoon(planet, planetKm, m, t)), o);
-        }
-        entry.line.commit(entry.count);
+        if (shown(id)) writeMoonOrbit(lines.get(id), id, MOONS[id].planet, jd, t, o);
       }
 
       for (const [id, entry] of lines) {
@@ -111,6 +120,20 @@ export function createOrbits(scene, world) {
         entry.line.setOpacity(OPACITY * k);
         entry.line.mesh.visible = k > 0.001;
       }
+
+      // The small moons' lines: whoever asked for them decided they show; they fade up close as any moon's own does.
+      spares.forEach((spare, i) => {
+        const id = extra[i]?.id;
+        const k = id ? extra[i].opacity * orbitOpacityFactor({ id, focusInSystem: true, ...fade }) : 0;
+        spare.line.mesh.visible = k > 0.001;
+        if (!spare.line.mesh.visible) return;
+        if (spare.id !== id) {
+          spare.id = id;
+          spare.line.mesh.material.uniforms.color.value.set(BODY_BY_ID[id].color);
+        }
+        writeMoonOrbit(spare, id, BODY_BY_ID[id].parent, jd, t, o);
+        spare.line.setOpacity(OPACITY * k);
+      });
     },
   };
 }

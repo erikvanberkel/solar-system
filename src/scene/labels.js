@@ -5,7 +5,43 @@ import { moonShows } from './inSystem.js';
 import { KM_PER_UNIT } from './units.js';
 
 const HIDE_ABOVE_PX = 40;
-const MOON_MIN_SEPARATION_PX = 28;
+export const MOON_MIN_SEPARATION_PX = 28;
+
+/** A body's name tag: a ring at its place and its name beside it; clicking it calls onPick. */
+export function createTag({ name, color, onPick, canvas }) {
+  const el = document.createElement('div');
+  el.className = 'label';
+  el.style.setProperty('--c', color);
+  el.innerHTML = `<span class="dot"></span><span class="name">${name}</span>`;
+  el.addEventListener('pointerdown', (e) => e.stopPropagation());
+  // Scrolling over a label still zooms the view.
+  el.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      canvas?.dispatchEvent(new WheelEvent('wheel', e));
+    },
+    { passive: false },
+  );
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onPick();
+  });
+  const obj = new CSS2DObject(el);
+  obj.center.set(0, 0.5);
+  return obj;
+}
+
+/**
+ * Fits a tag to its body's radius on screen: a body that shows as a disc gets
+ * its name beside the disc instead of the ring. Returns whether the name should
+ * show at all: not once the body is big enough to be seen for itself.
+ */
+export function fitTag(tag, radiusPx) {
+  tag.element.classList.toggle('disc', radiusPx > 4);
+  tag.element.style.setProperty('--offset', `${Math.max(0, radiusPx - 4).toFixed(1)}px`);
+  return radiusPx <= HIDE_ABOVE_PX;
+}
 
 /** Name tags with a dot at every body; click one to fly there. */
 export function createLabels(container, world, { onPick, canvas }) {
@@ -15,26 +51,7 @@ export function createLabels(container, world, { onPick, canvas }) {
 
   const labels = new Map();
   function add(id, view) {
-    const el = document.createElement('div');
-    el.className = 'label';
-    el.style.setProperty('--c', view.body.color);
-    el.innerHTML = `<span class="dot"></span><span class="name">${view.body.name}</span>`;
-    el.addEventListener('pointerdown', (e) => e.stopPropagation());
-    // Scrolling over a label still zooms the view.
-    el.addEventListener(
-      'wheel',
-      (e) => {
-        e.preventDefault();
-        canvas?.dispatchEvent(new WheelEvent('wheel', e));
-      },
-      { passive: false },
-    );
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      onPick(id);
-    });
-    const obj = new CSS2DObject(el);
-    obj.center.set(0, 0.5);
+    const obj = createTag({ name: view.body.name, color: view.body.color, onPick: () => onPick(id), canvas });
     view.group.add(obj);
     labels.set(id, obj);
   }
@@ -93,10 +110,7 @@ export function createLabels(container, world, { onPick, canvas }) {
         const pos = world.views.get(id).group.position;
         const dist = camera.position.distanceTo(pos);
         const rpx = screenRadiusPx(world.radiusKm(id) / KM_PER_UNIT, dist, camera.fov, h);
-        let show = rpx <= HIDE_ABOVE_PX;
-        // Bodies that show as a disc get the name beside the disc instead of a dot.
-        obj.element.classList.toggle('disc', rpx > 4);
-        obj.element.style.setProperty('--offset', `${Math.max(0, rpx - 4).toFixed(1)}px`);
+        let show = fitTag(obj, rpx);
         if (show && id !== focusId) show = !behindFocus(pos, camera, focusRadius);
         // A moon's name gives way to its planet's when the two sit on top of each other.
         const parent = world.views.get(id).body.parent;

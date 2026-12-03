@@ -48,8 +48,20 @@ export function createWorld(scene, store, { makeView } = {}) {
   const posKm = new Map();
   const bases = new Map();
   const objects = new Map(); // things that are not bodies: spacecraft
+  const smallPlaces = new Map(); // small moons asked about since the last compute: { offsetKm, shownKm, trueKm }
   let helio = null;
   let jdNow = 0;
+
+  /** A small moon's place, worked out when first asked for and kept until the next compute. */
+  function smallPlace(id) {
+    let place = smallPlaces.get(id);
+    if (!place) {
+      place = { offsetKm: moonOffsetKm(id, jdNow), shownKm: null, trueKm: null };
+      smallPlaces.set(id, place);
+    }
+    return place;
+  }
+
   const m4 = new THREE.Matrix4();
   const vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3();
   const sunPosUnits = new THREE.Vector3();
@@ -62,6 +74,7 @@ export function createWorld(scene, store, { makeView } = {}) {
       jdNow = jd;
       world.t = t;
       helio = heliocentricPositions(jd);
+      smallPlaces.clear();
       for (const body of BODIES) {
         if (body.id === 'moon') continue;
         bases.set(body.id, sceneBasis(orientation(body.id, jd)));
@@ -94,9 +107,13 @@ export function createWorld(scene, store, { makeView } = {}) {
       posKm.set(object.id, object.compute(jdNow, world.t, helio));
     },
 
-    /** Mapped position in the scene frame, km. */
+    /** Mapped position in the scene frame, km; a small moon's as its planet's other moons are shown (see mapMoon). */
     positionKm(id) {
-      return posKm.get(id);
+      if (!BODY_BY_ID[id]?.small) return posKm.get(id);
+      const place = smallPlace(id);
+      const { parent } = BODY_BY_ID[id];
+      place.shownKm ??= eclToScene(mapMoon(parent, helio[parent], place.offsetKm, world.t));
+      return place.shownKm;
     },
 
     /** Where a flight to a body should view it from, if it has its own preference. */
@@ -114,7 +131,11 @@ export function createWorld(scene, store, { makeView } = {}) {
 
     /** Unmapped heliocentric position, ecliptic J2000 km (for real distances). */
     trueHeliocentricKm(id) {
-      return objects.get(id)?.trueHeliocentricKm() ?? helio[id];
+      if (!BODY_BY_ID[id]?.small) return objects.get(id)?.trueHeliocentricKm() ?? helio[id];
+      const place = smallPlace(id);
+      const planet = helio[BODY_BY_ID[id].parent];
+      place.trueKm ??= [0, 1, 2].map((k) => planet[k] + place.offsetKm[k]);
+      return place.trueKm;
     },
 
     radiusKm(id) {

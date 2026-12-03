@@ -3,11 +3,12 @@ import { createRenderer } from './scene/renderer.js';
 import { createStarfield, setStarfieldTexture } from './scene/starfield.js';
 import { createTextureStore } from './scene/textures.js';
 import { createWorld } from './scene/world.js';
-import { BODIES } from './data/bodies.js';
+import { BODIES, BODY_BY_ID } from './data/bodies.js';
 import { createClock, jdFromDate, MAX_FRAME_DT } from './astro/time.js';
 import { createCameraController } from './camera/controller.js';
 import { createOrbits } from './scene/orbits.js';
 import { createLabels } from './scene/labels.js';
+import { createSmallMoons } from './scene/smallMoons.js';
 import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
 import { createScenarioManager } from './scenarios/manager.js';
@@ -67,7 +68,9 @@ async function main() {
   function switchHiRes(id) {
     if (id === hiResBody) return;
     if (hiResBody) world.views.get(hiResBody).setTextureSet('lo');
-    hiResBody = id;
+    // A small moon has no view, and no maps.
+    hiResBody = world.views.get(id)?.setTextureSet ? id : null;
+    if (!hiResBody) return;
     hiResPending++;
     showHiRes();
     world.views.get(id).setTextureSet('hi')
@@ -81,6 +84,7 @@ async function main() {
     onFocusChange: (id) => ui?.setFocus(id),
     // 8K maps swap in on arrival, not mid-flight, so decoding never stalls a flight.
     onArrive: (id) => switchHiRes(id),
+    pickExtra: (x, y) => smallMoons.pickAt(x, y),
   });
   controller.focus('earth', { instant: true });
   const scale = createScaleAnimator({ duration: 3 });
@@ -90,6 +94,20 @@ async function main() {
     onPick: (id) => controller.focus(id),
     canvas: view.renderer.domElement,
   });
+  const smallMoons = createSmallMoons({
+    scene,
+    world,
+    camera,
+    domElement: view.renderer.domElement,
+    onPick: (id) => controller.focus(id),
+  });
+  /** The small moons whose orbits are drawn: the one in focus, and the one pointed at, fainter. */
+  function smallMoonOrbits() {
+    const lines = [];
+    if (BODY_BY_ID[controller.focusId]?.small) lines.push({ id: controller.focusId, opacity: 1 });
+    if (smallMoons.hoverId && smallMoons.hoverId !== controller.focusId) lines.push({ id: smallMoons.hoverId, opacity: 0.5 });
+    return lines;
+  }
 
   const scenarios = createScenarioManager([
     // In order of launch.
@@ -115,7 +133,7 @@ async function main() {
   if (store.maxSize >= 8192) {
     store.loadOne(MILKY_WAY_HI).then((tex) => setStarfieldTexture(scene, tex)).catch(() => {});
   }
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, scale, toggleScale, ui, scenarios, links };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, smallMoons, scale, toggleScale, ui, scenarios, links };
 
   let last = performance.now();
   const start = last;
@@ -140,6 +158,14 @@ async function main() {
     }
     controller.update(dt);
     world.place(controller.originKm, camera, (now - start) / 1000);
+    smallMoons.update({
+      t,
+      focusId: controller.focusId,
+      cameraDistanceKm: controller.distanceKm(),
+      scenarioRunning: scenarios.active !== null,
+      labelsVisible: labels.visible,
+      originKm: controller.originKm,
+    });
     scenarios.update({
       jd: clock.jd,
       dt: Math.min(dt, MAX_FRAME_DT),
@@ -147,7 +173,14 @@ async function main() {
       viewportHeightPx: view.renderer.domElement.clientHeight,
       pixelRatio: view.renderer.getPixelRatio(),
     });
-    orbits.update({ jd: clock.jd, t, originKm: controller.originKm, focusId: controller.focusId, cameraDistanceKm: controller.distanceKm() });
+    orbits.update({
+      jd: clock.jd,
+      t,
+      originKm: controller.originKm,
+      focusId: controller.focusId,
+      cameraDistanceKm: controller.distanceKm(),
+      extra: smallMoonOrbits(),
+    });
     labels.update(camera, controller.focusId);
     view.render();
     labels.render(scene, camera);
