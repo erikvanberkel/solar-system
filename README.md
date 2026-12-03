@@ -1,7 +1,8 @@
 # Solar System
 
-A photo-real 3D solar system that runs in your browser: the Sun, the eight planets, the
-Moon and the moons Io (Jupiter), Enceladus and Titan (Saturn) and Triton (Neptune), at their real positions for the date shown. Fly to any body, look at it up
+A photo-real 3D solar system that runs in your browser: the Sun, the eight planets and
+the dwarf planet Pluto, the Moon and the moons Io (Jupiter), Enceladus and Titan
+(Saturn), Triton (Neptune) and Charon (Pluto), at their real positions for the date shown. Fly to any body, look at it up
 close, then zoom out to see where it sits among the others. A switch turns the whole
 system smoothly into **true scale**.
 
@@ -31,12 +32,13 @@ to try this on a computer, or `?full` to lift the limit.
 |---|---|
 | Rotate around the focused body | Drag |
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
-| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus, `N` for Titan, `R` for Triton |
+| Fly to a body | Click it, its label, or its name in the list · keys `1`–`9` (`9` for Pluto), `M` for the Moon, `I` for Io, `E` for Enceladus, `N` for Titan, `R` for Triton, `K` for Charon |
 | Whole system | `0` or **Overview** |
 | Start / stop the Voyager 2 scenario | `G` (for its Grand Tour) or **Voyager 2** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
 | Start / stop the Cassini scenario | `C` or **Cassini** in the list |
 | Start / stop the ISS scenario | `X` or **ISS** in the list |
+| Start / stop the New Horizons scenario | `Z` or **New Horizons** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
@@ -75,7 +77,7 @@ The address can open the app straight into a scenario, and at a step of it:
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
 
-`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
+`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `newhorizons`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
 pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
 
@@ -85,6 +87,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 | `voyager1` | `launch`, `jupiter`, `saturn`, `portrait`, `interstellar`, `lightday`, `today` |
 | `cassini` | `launch`, `venus1`, `venus2`, `earth`, `jupiter`, `arrival`, `huygens`, `smile`, `plume`, `finale`, `end` |
 | `iss` | `now`, `sunset`, `sunrise` (the next after the current time) |
+| `newhorizons` | `launch`, `jupiter`, `heart`, `pluto`, `charon`, `behind`, `arrokoth`, `today` |
 | `parker` | `launch`, `venus1`, `firstPass`, `corona`, `venus7`, `closest`, `today` |
 | `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
 | `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
@@ -185,6 +188,27 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     station has been boosted and the position is only indicative. The model is NASA's,
     turned to fly as the station does: modules along the orbit, truss across it.
     `npm run fetch-iss` refreshes the element set.
+
+- **New Horizons:** the first visit to Pluto. The spacecraft's flight from launch on
+  19 January 2006, past Jupiter (2007), through Pluto's system on 14 July 2015 and on
+  past Arrokoth (2019) to where it is today, along the trajectory JPL publishes. It works
+  like Voyager: **Follow** and **On board**, facing the next stop (Jupiter, then Pluto),
+  Charon, Earth or ahead, or **Next stop**; the drawn path; the card counting down.
+  - **Milestones** in the card (launch, Jupiter, the last picture of the whole heart,
+    the closest pass over Pluto, Charon, Pluto in front of the Sun, Arrokoth, today) jump
+    the clock there. The clock waits for the camera to arrive.
+  - **Auto pace** runs at two minutes a second through the flyby (a minute and a half
+    from the picture of the heart to the Sun going behind Pluto) and a month a second
+    through the empty years, and stops on reaching today.
+  - Pluto's system has a scale of its own in the viewable scale: true out to 60,000 km,
+    past Charon's orbit and the whole flyby, then squeezed (`plutoSystemDistanceKm` in
+    `src/scale.js`). So in either scale the spacecraft passes 12,500 km over Pluto at
+    11:48 UTC and 28,800 km above Charon 14 minutes later, and from 12:44 Pluto stands in
+    front of the Sun for 11 minutes. At true scale it hides it; in the viewable scale the
+    shrunk Sun still looks bigger than Pluto from there, so it covers only part of it.
+  - Arrokoth, 36 km long, is not drawn. The model is NASA's, drawn 1,000 times its real
+    size, its dish turned to Earth. `npm run fetch-new-horizons` re-downloads the
+    trajectory.
 
 - **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
   along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
@@ -314,6 +338,13 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   since; the app shows them at every date, at a steady pace. Their exact trail lengths
   and shapes are made up. Flying to Triton arrives over them when the Sun is up there,
   and the card says which are in daylight.
+- Pluto and Charon, from New Horizons' maps, each turning one face to the other every
+  6.4 days. Pluto is placed like the planets (within 0.2° of JPL's position in 2026), and
+  2,130 km from the point the pair circle, opposite Charon; Charon is within 50 km of
+  JPL's positions on the dates tested (2006–2026). Pluto's map is in enhanced colour, as
+  published, under a thin blue haze. The south of both lay in winter darkness during the
+  flyby and was never imaged: it is filled with an even tone carried on from the edge
+  of the map.
 - Enceladus, from NASA's Cassini map, on its 33-hour orbit (within 0.3° of JPL's
   positions on the dates tested, 2014–2027), at its true distance from Saturn in both
   scales. It goes dark in Saturn's shadow, and Saturn lights its night side faintly
@@ -341,6 +372,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - `node scripts/fetch-io-map.mjs` rebuilds Io's map from NASA's original (Windows only).
 - `node scripts/fetch-triton-map.mjs` rebuilds Triton's map from NASA's original
   (Windows only).
+- `node scripts/fetch-pluto-maps.mjs` rebuilds Pluto's and Charon's maps from NASA's
+  originals (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons;
@@ -348,6 +381,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - `node scripts/fetch-cassini.mjs` re-downloads Cassini's trajectory from JPL Horizons,
   with every orbit of Saturn and every close flyby of Titan and Enceladus.
 - `node scripts/fetch-iss.mjs` refreshes the ISS element set from CelesTrak.
+- `node scripts/fetch-new-horizons.mjs` re-downloads New Horizons' trajectory from JPL
+  Horizons, and works out the flyby events from finer tracks.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-artemis.mjs` re-downloads Orion's Artemis I trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
@@ -359,6 +394,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   with its two textures (a one-off, like the Voyager converter).
 - `scripts/convert-cassini-model.mjs` turned NASA's Cassini-Huygens model into
   `models/cassini.*`, with the Huygens probe as a part that can be hidden.
+- `scripts/convert-new-horizons-model.mjs` turned NASA's New Horizons model into
+  `models/new-horizons.*`, its textures as WebP.
 - `scripts/convert-iss-model.mjs` turned NASA's ISS model into `models/iss.*`, scaled to
   metres and coloured (the source has no textures).
 - `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
@@ -375,7 +412,7 @@ with a `cardKey` that changes when its card does; a step of its card with an `id
 linked to).
 A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
 the camera can focus it like a body. The two Voyagers are one scenario given two missions
-(`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers and Parker share `src/astro/flight.js` (a
+(`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers, Cassini, Parker and New Horizons share `src/astro/flight.js` (a
 flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
 
@@ -392,6 +429,9 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
   NASA/JPL-Caltech/Lunar & Planetary Institute. Geysers: Soderblom et al.,
   [Science, 1990](https://pubs.usgs.gov/publication/70015940); their positions from the
   USGS Gazetteer of Planetary Nomenclature.
+- Pluto map: [PIA11707](https://science.nasa.gov/photojournal/pluto-color-map/); Charon map:
+  [PIA19866](https://science.nasa.gov/photojournal/global-map-of-plutos-moon-charon/); both
+  NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute.
 - Enceladus map: [PIA18435](https://science.nasa.gov/photojournal/color-maps-of-enceladus-2014/),
   NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. Reference
   positions for these moons' orbits: NASA/JPL Horizons.
@@ -413,6 +453,8 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
   NASA 3D Resources.
 - Cassini trajectory, and Titan's orbit (fitted to SAT441): NASA/JPL
   Horizons. Milestones: NASA/JPL and ESA. Model: "Cassini-Huygens (A)" from NASA 3D Resources.
+- New Horizons trajectory: NASA/JPL Horizons. Milestones: NASA/JHUAPL/SwRI. Model: "New
+  Horizons" from [NASA](https://science.nasa.gov/resource/new-horizons-3d-model/).
 - Artemis I trajectory: NASA/JSC as-flown navigation data via NASA/JPL Horizons. Milestones:
   NASA. The Orion model is made for the app.
 - Titan's map is a plain haze made for the app: in visible light that is all there is to see.

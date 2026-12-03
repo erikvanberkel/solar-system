@@ -19,6 +19,7 @@ import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
 import { createCassiniScenario } from './scenarios/cassini.js';
 import { createIssScenario } from './scenarios/iss.js';
+import { createNewHorizonsScenario } from './scenarios/newHorizons.js';
 import { createArtemisScenario } from './scenarios/artemis.js';
 import { deviceLimits } from './device.js';
 import { showFailure } from './ui/failure.js';
@@ -96,6 +97,7 @@ async function main() {
     createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // September 1977
     createCassiniScenario({ scene, camera, world, clock, controller, labels }), // 1997
     createIssScenario({ scene, camera, world, clock, controller, labels }), // 1998
+    createNewHorizonsScenario({ scene, camera, world, clock, controller, labels }), // 2006
     createParkerScenario({ scene, camera, world, clock, controller, labels }), // 2018
     createStarlinkScenario({ scene, camera, world, clock, controller }), // 2019
     createJwstScenario({ scene, camera, world, clock, controller, labels }), // December 2021

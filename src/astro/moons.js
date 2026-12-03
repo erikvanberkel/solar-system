@@ -10,7 +10,7 @@ const DEG = Math.PI / 180;
  * Io and Enceladus each circle twice for every orbit of a partner moon, and that
  * resonance holds the closest point to the planet at twice the partner's
  * longitude less its own. `partnerW` is the partner's prime meridian (IAU:
- * degrees at J2000, degrees per day). Triton's orbit is a circle.
+ * degrees at J2000, degrees per day). Triton's and Charon's orbits are circles.
  *
  * Titan's orbit (`fit`) is instead fitted to JPL Horizons (SAT441) over
  * 2004–2017, the Cassini years, to within 1,000 km: a precessing ellipse in a
@@ -29,6 +29,7 @@ export const MOONS = {
     },
   },
   triton: { planet: 'neptune', semiMajorKm: 354_759, eccentricity: 0 },
+  charon: { planet: 'pluto', semiMajorKm: 19_596, eccentricity: 0 },
 };
 export const MOON_IDS = Object.keys(MOONS);
 
@@ -37,6 +38,7 @@ export const PLANET_GLOBES = {
   jupiter: { equatorKm: 71492, poleKm: 66854 },
   saturn: { equatorKm: 60268, poleKm: 54364 },
   neptune: { equatorKm: 24764, poleKm: 24341 },
+  pluto: { equatorKm: 1188.3, poleKm: 1188.3 },
 };
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];

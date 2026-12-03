@@ -26,6 +26,10 @@ export const IAU = {
   // here: the prime meridian then faces Saturn and the orbit built on it fits.
   enceladus: { ra: [40.66, -0.036], dec: [83.52, -0.004], W: [1.97, 262.7318996] },
   titan: { ra: [39.4827, 0], dec: [83.4279, 0], W: [186.5855, 22.5769768] },
+  // Pluto and Charon turn their prime meridians to each other. IAU's W0 (302.695,
+  // 122.695) trails JPL Horizons by 1.47° (2006–2026); added here, as for Io.
+  pluto: { ra: [132.993, 0], dec: [-6.163, 0], W: [304.165, 56.3625225] },
+  charon: { ra: [132.993, 0], dec: [-6.163, 0], W: [124.165, 56.3625225] },
 };
 
 /** Pole and prime-meridian unit vectors (ecliptic J2000) of a body at jd. */

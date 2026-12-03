@@ -1,0 +1,93 @@
+{
+ "source": "NASA 3D Resources, \"New Horizons 3D Model\"",
+ "units": "metres; the dish opens toward +Y",
+ "radiusM": 1.92,
+ "vertexCount": 7148,
+ "indexCount": 24804,
+ "normalsOffset": 85776,
+ "uvsOffset": 107220,
+ "indicesOffset": 164404,
+ "materials": [
+  {
+   "name": "AO_1",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "new-horizons-ao_1.webp"
+  },
+  {
+   "name": "AO_dish",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "new-horizons-ao_dish.webp"
+  },
+  {
+   "name": "foil_gold",
+   "color": [
+    1,
+    0.6584,
+    0.0823
+   ],
+   "metalness": 1,
+   "roughness": 0.3
+  },
+  {
+   "name": "tex_01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "new-horizons-tex_01.webp"
+  },
+  {
+   "name": "tex_02",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "new-horizons-tex_02.webp"
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 384,
+   "material": 0
+  },
+  {
+   "start": 384,
+   "count": 5574,
+   "material": 1
+  },
+  {
+   "start": 5958,
+   "count": 9249,
+   "material": 2
+  },
+  {
+   "start": 15207,
+   "count": 7779,
+   "material": 3
+  },
+  {
+   "start": 22986,
+   "count": 1818,
+   "material": 4
+  }
+ ]
+}

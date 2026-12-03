@@ -4,10 +4,12 @@ import { existsSync } from 'node:fs';
 import { BODIES, BODY_BY_ID } from '../src/data/bodies.js';
 import { PLANET_IDS } from '../src/astro/ephemeris.js';
 
-test('bodies are the Sun, the planets and their moons in UI order', () => {
-  assert.deepEqual(BODIES.map((b) => b.id), ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'enceladus', 'titan', 'uranus', 'neptune', 'triton']);
-  for (const id of ['sun', 'moon', 'io', 'enceladus', 'titan', 'triton', ...PLANET_IDS]) assert.equal(BODY_BY_ID[id].id, id);
+test('bodies are the Sun, the planets, Pluto and their moons in UI order', () => {
+  assert.deepEqual(BODIES.map((b) => b.id), ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'enceladus', 'titan', 'uranus', 'neptune', 'triton', 'pluto', 'charon']);
+  for (const id of ['sun', 'moon', 'io', 'enceladus', 'titan', 'triton', 'pluto', 'charon', ...PLANET_IDS]) assert.equal(BODY_BY_ID[id].id, id);
   for (const id of ['enceladus', 'titan']) assert.equal(BODY_BY_ID[id].parent, 'saturn');
+  assert.equal(BODY_BY_ID.pluto.parent, 'sun');
+  assert.equal(BODY_BY_ID.charon.parent, 'pluto');
 });
 
 test('every texture file exists', () => {
@@ -29,6 +31,8 @@ test('hotkeys are unique', () => {
   assert.equal(BODY_BY_ID.enceladus.hotkey, 'e');
   assert.equal(BODY_BY_ID.io.hotkey, 'i');
   assert.equal(BODY_BY_ID.triton.hotkey, 'r');
+  assert.equal(BODY_BY_ID.pluto.hotkey, '9');
+  assert.equal(BODY_BY_ID.charon.hotkey, 'k');
 });
 
 test('facts are complete numbers', () => {

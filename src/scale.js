@@ -63,11 +63,30 @@ const SATURN_SYSTEM = {
 export function saturnSystemDistanceKm(r) {
   const { trueWithinKm, squeezedFromKm, factor, slowFromKm, slowKm } = SATURN_SYSTEM;
   const squeezed = r * Math.pow(factor, smoothstep(Math.log(trueWithinKm), Math.log(squeezedFromKm), Math.log(r)));
-  return squeezed <= slowFromKm ? squeezed : slowFromKm + slowKm * Math.log1p((squeezed - slowFromKm) / slowKm);
+  return slowBeyond(squeezed, slowFromKm, slowKm);
 }
+
+/** A distance d (km) as is up to fromKm, and beyond it growing ever more slowly: by perEfoldKm for every e-fold. */
+const slowBeyond = (d, fromKm, perEfoldKm) => (d <= fromKm ? d : fromKm + perEfoldKm * Math.log1p((d - fromKm) / perEfoldKm));
 
 /** Saturn as an anchor for mapNearPlanets, given where it is (heliocentric km): its system's own scale. */
 export const saturnSystemAnchor = (posKm) => ({ posKm, radiusKm: SATURN_RADIUS_KM, shownKm: saturnSystemDistanceKm });
+
+export const PLUTO_RADIUS_KM = 1188.3;
+const PLUTO_SYSTEM = {
+  trueWithinKm: 60000, // out past Charon's orbit and New Horizons' pass behind Pluto, ...
+  slowKm: 20000, // ... then growing by this much for every e-fold
+};
+
+/**
+ * Pluto's system in the viewable scale: how far from Pluto's centre a point at
+ * true distance r (km) is shown. True out past Charon and the minutes Pluto hid
+ * the Sun from New Horizons, so the flyby is shown as it was; farther out the
+ * distance grows ever more slowly (with the
+ * logarithm), so even a point an AU away is shown near Pluto. A planet anchor's
+ * `shownKm` (see mapNearPlanets).
+ */
+export const plutoSystemDistanceKm = (r) => slowBeyond(r, PLUTO_SYSTEM.trueWithinKm, PLUTO_SYSTEM.slowKm);
 
 /**
  * Where a moon is shown at scale t, heliocentric ecliptic km, from where its

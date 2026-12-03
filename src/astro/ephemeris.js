@@ -1,17 +1,22 @@
 // Planet positions from JPL's "Approximate Positions of the Planets" (E. M. Standish),
-// Table 1 (valid 1800–2050), the Moon from the Astronomical Almanac's
-// low-precision lunar formula, and other planets' moons from ./moons.js. All results:
-// heliocentric ecliptic J2000, km.
+// Table 1 (valid 1800–2050), which also gives the dwarf planet Pluto; the Moon
+// from the Astronomical Almanac's low-precision lunar formula, and other
+// planets' moons from ./moons.js. All results: heliocentric ecliptic J2000, km.
 import { centuriesSinceJ2000 } from './time.js';
 import { MOONS, MOON_IDS, moonOffsetKm } from './moons.js';
 
 export const AU_KM = 149597870.7;
 export const PLANET_IDS = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+// Pluto's orbit crosses Neptune's, so it is kept apart from the planets.
+export const DWARF_PLANET_IDS = ['pluto'];
+/** Every body that circles the Sun itself. */
+export const AROUND_SUN_IDS = [...PLANET_IDS, ...DWARF_PLANET_IDS];
 const EARTH_MOON_MASS_RATIO = 81.30056;
+const PLUTO_CHARON_MASS_RATIO = 8.196; // from their GM, 869.6 and 106.1 km³/s²
 const DEG = Math.PI / 180;
 
 // [J2000 value, rate per Julian century] for a (AU), e, I, L, long. perihelion, long. node (degrees).
-// 'earth' holds the Earth–Moon barycenter elements.
+// 'earth' holds the Earth–Moon barycenter elements, 'pluto' the Pluto–Charon one's.
 export const ELEMENTS = {
   mercury: { a: [0.38709927, 0.00000037], e: [0.20563593, 0.00001906], i: [7.00497902, -0.00594749], L: [252.2503235, 149472.67411175], peri: [77.45779628, 0.16047689], node: [48.33076593, -0.12534081] },
   venus: { a: [0.72333566, 0.0000039], e: [0.00677672, -0.00004107], i: [3.39467605, -0.0007889], L: [181.9790995, 58517.81538729], peri: [131.60246718, 0.00268329], node: [76.67984255, -0.27769418] },
@@ -21,6 +26,7 @@ export const ELEMENTS = {
   saturn: { a: [9.53667594, -0.0012506], e: [0.05386179, -0.00050991], i: [2.48599187, 0.00193609], L: [49.95424423, 1222.49362201], peri: [92.59887831, -0.41897216], node: [113.66242448, -0.28867794] },
   uranus: { a: [19.18916464, -0.00196176], e: [0.04725744, -0.00004397], i: [0.77263783, -0.00242939], L: [313.23810451, 428.48202785], peri: [170.9542763, 0.40805281], node: [74.01692503, 0.04240589] },
   neptune: { a: [30.06992276, 0.00026291], e: [0.00859048, 0.00005105], i: [1.77004347, 0.00035372], L: [-55.12002969, 218.45945325], peri: [44.96476227, -0.32241464], node: [131.78422574, -0.00508664] },
+  pluto: { a: [39.48211675, -0.00031596], e: [0.2488273, 0.0000517], i: [17.14001206, 0.00004818], L: [238.92903833, 145.20780515], peri: [224.06891629, -0.04062942], node: [110.30393684, -0.01183482] },
 };
 
 const wrapPi = (x) => {
@@ -93,15 +99,19 @@ export function moonGeocentric(jd) {
   return [r * cl * Math.cos(lon * DEG), r * cl * Math.sin(lon * DEG), r * Math.sin(lat * DEG)];
 }
 
-/** Heliocentric ecliptic J2000 positions (km) of every body at jd, Saturn's moons included. */
+/** Heliocentric ecliptic J2000 positions (km) of every body at jd, other planets' moons included. */
 export function heliocentricPositions(jd) {
   const out = { sun: [0, 0, 0] };
-  for (const id of PLANET_IDS) out[id] = planetHeliocentric(id, jd);
+  for (const id of AROUND_SUN_IDS) out[id] = planetHeliocentric(id, jd);
+  // Earth and Pluto each swing round the point they and their big moon circle.
+  const offBarycentre = (id, moonKm, massRatio) => {
+    const k = 1 / (1 + massRatio);
+    out[id] = out[id].map((x, i) => x - moonKm[i] * k);
+  };
   const geo = moonGeocentric(jd);
-  const k = 1 / (1 + EARTH_MOON_MASS_RATIO);
-  const emb = out.earth;
-  out.earth = [emb[0] - geo[0] * k, emb[1] - geo[1] * k, emb[2] - geo[2] * k];
+  offBarycentre('earth', geo, EARTH_MOON_MASS_RATIO);
   out.moon = [out.earth[0] + geo[0], out.earth[1] + geo[1], out.earth[2] + geo[2]];
+  offBarycentre('pluto', moonOffsetKm('charon', jd), PLUTO_CHARON_MASS_RATIO);
   for (const id of MOON_IDS) {
     const offset = moonOffsetKm(id, jd);
     out[id] = out[MOONS[id].planet].map((x, k) => x + offset[k]);

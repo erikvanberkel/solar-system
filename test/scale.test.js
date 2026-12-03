@@ -4,6 +4,7 @@ import {
   RE_KM, SUN_RADIUS_KM, MOON_MEAN_DISTANCE_KM, VIEWABLE, lerpLog, smoothstep,
   mapHeliocentricDistance, mapHeliocentric, sunRadiusKm, moonOffsetFactor, systemExtentKm,
   cameraDistanceAfterScaleStep, createScaleAnimator, mapNearEarth, mapNearPlanets, saturnSystemDistanceKm,
+  plutoSystemDistanceKm,
 } from '../src/scale.js';
 import { AU_KM, ELEMENTS, PLANET_IDS } from '../src/astro/ephemeris.js';
 
@@ -187,6 +188,21 @@ test('Saturn\'s system: the shown distance grows steadily with the true one', ()
     assert.ok(shown > prev, `at ${r} km`);
     // Never flattened out so much that orbits pile up on one another.
     if (prev > 0) assert.ok((shown - prev) / prev > 0.0003, `nearly flat at ${(r / RS).toFixed(1)} radii`);
+    prev = shown;
+  }
+});
+
+test('Pluto\'s system: true out past Charon and New Horizons\' flyby, held near Pluto farther out', () => {
+  // Charon circles 19,600 km from Pluto's centre. New Horizons passed 13,700 km from
+  // Pluto's centre and 29,400 km from Charon's; Pluto hid the Sun from it 48,000 to 57,000 km out.
+  for (const km of [1200, 13676, 19596, 29432, 48150, 57000]) assert.equal(plutoSystemDistanceKm(km), km);
+  const dayOut = plutoSystemDistanceKm(1.19e6); // a day before the flyby
+  assert.ok(dayOut > 60000 && dayOut < 150000, `a day out: shown ${dayOut} km out`);
+  assert.ok(plutoSystemDistanceKm(AU_KM) < 300000, 'still near Pluto 1 AU out');
+  let prev = 0;
+  for (let r = 1000; r < 6 * AU_KM; r *= 1.01) {
+    const shown = plutoSystemDistanceKm(r);
+    assert.ok(shown > prev, `at ${r} km`);
     prev = shown;
   }
 });

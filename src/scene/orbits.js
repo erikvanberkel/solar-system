@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BODY_BY_ID } from '../data/bodies.js';
 import {
-  PLANET_IDS, orbitalElements, positionOnOrbit, solveKepler, orbitAnomalies, moonGeocentric,
+  AROUND_SUN_IDS, orbitalElements, positionOnOrbit, solveKepler, orbitAnomalies, moonGeocentric,
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
@@ -38,7 +38,7 @@ export function createOrbits(scene, world) {
     group.add(line);
     lines.set(id, { line, pos, material, geometry });
   }
-  for (const id of PLANET_IDS) makeLine(id, N + 1);
+  for (const id of AROUND_SUN_IDS) makeLine(id, N + 1);
   makeLine('moon', MOON_N + 1);
   for (const id of MOON_IDS) makeLine(id, MOON_N + 1);
 
@@ -58,7 +58,7 @@ export function createOrbits(scene, world) {
     update({ jd, t, originKm, focusId, cameraDistanceKm }) {
       if (!group.visible) return;
       const o = originKm;
-      for (const id of PLANET_IDS) {
+      for (const id of AROUND_SUN_IDS) {
         const entry = lines.get(id);
         const el = orbitalElements(id, jd);
         const Es = orbitAnomalies(solveKepler(el.M, el.e), N);

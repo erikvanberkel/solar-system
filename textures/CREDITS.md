@@ -41,6 +41,23 @@ Scaled down, the grid lines drawn on it painted over, and the area never imaged
 filled with flat grey. Colours are as published (enhanced, close to natural).
 Rebuild with `node scripts/fetch-triton-map.mjs`.
 
+## NASA New Horizons maps of Pluto and Charon
+
+`2k_pluto.jpg` and `4k_pluto.jpg` are converted from PIA11707, "Pluto Color Map":
+https://science.nasa.gov/photojournal/pluto-color-map/
+
+`2k_charon.jpg` and `4k_charon.jpg` are converted from PIA19866, "Global Map of
+Pluto's Moon Charon":
+https://science.nasa.gov/photojournal/global-map-of-plutos-moon-charon/
+
+Credit: NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research
+Institute.
+
+Scaled to 4096 × 2048 and 2048 × 1024. Pluto's map is turned so longitude 0 is in the
+middle, in enhanced colour as published; Charon's is tinted to its grey. The south of
+both, never imaged, is filled with the colour at the edge of the imaged part, blending
+into one even tone. Rebuild with `node scripts/fetch-pluto-maps.mjs`.
+
 ## NASA Cassini map of Enceladus
 
 `2k_enceladus.jpg` and `4k_enceladus.jpg` are converted from PIA18435, "Color Maps of

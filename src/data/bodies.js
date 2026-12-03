@@ -133,6 +133,26 @@ export const BODIES = [
     facts: { massEarths: 0.00358, gravity: 0.78, rotationHours: -141.04, orbitDays: 5.876854, tiltDeg: 0, moons: 0, meanTempC: -235 },
     description: 'It circles Neptune backwards, probably a captured world from the outer solar system. In 1989 Voyager 2 saw dark geysers rise 8 km from its southern ice and trail away on the thin wind. Zoom in to see them.',
   },
+  {
+    id: 'pluto', name: 'Pluto', type: 'Dwarf planet', parent: 'sun', hotkey: '9', color: '#d8b48f',
+    radiusKm: 1188.3, equatorialRadiusKm: 1188.3, polarRadiusKm: 1188.3, frameRadiusKm: 1188.3, frameFactor: 2.7,
+    // New Horizons' map: the south was in its long winter night and never seen.
+    textures: { map: tex('2k/2k_pluto.jpg', '8k/4k_pluto.jpg') },
+    // A thin nitrogen air with layers of blue haze up to 200 km high.
+    atmosphere: { color: '#8fb0f0', intensity: 0.3, thickness: 0.05 }, rings: null,
+    // Looking down on the heart.
+    arrival: { over: { lat: 25, lonE: 175 } },
+    facts: { massEarths: 0.00218, gravity: 0.62, rotationHours: -153.29, orbitDays: 90560, tiltDeg: 122.53, moons: 5, meanTempC: -229 },
+    description: 'A world of ice beyond Neptune, called a planet from its discovery in 1930 until 2006. In 2015 New Horizons found a heart-shaped glacier of frozen nitrogen, mountains of water ice and blue haze in its thin air.',
+  },
+  {
+    id: 'charon', name: 'Charon', type: 'Moon of Pluto', parent: 'pluto', hotkey: 'k', color: '#b9b3ab',
+    radiusKm: 606, equatorialRadiusKm: 606, polarRadiusKm: 606, frameRadiusKm: 606, frameFactor: 2.7,
+    textures: { map: tex('2k/2k_charon.jpg', '8k/4k_charon.jpg') },
+    atmosphere: null, rings: null,
+    facts: { massEarths: 0.000266, gravity: 0.288, rotationHours: -153.29, orbitDays: 6.387221, tiltDeg: 0, moons: 0, meanTempC: -220 },
+    description: 'Half as wide as Pluto, so big that the two circle a point in the space between them, each keeping one face to the other. Its reddish north pole is stained by gas that escapes Pluto and freezes there in the long polar night.',
+  },
 ];
 
 export const BODY_BY_ID = Object.fromEntries(BODIES.map((b) => [b.id, b]));

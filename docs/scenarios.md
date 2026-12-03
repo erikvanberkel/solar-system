@@ -13,6 +13,9 @@ it ships and move it to **Built**.
   planet. Added Titan, and a scale of its own for Saturn's system.
 - [x] **International Space Station** — where it is now, at its real size above Earth;
   orbital sunsets and sunrises, the view down from on board.
+- [x] **New Horizons** — launch to today: Jupiter, the Pluto flyby of July 2015 (its closest
+  pass, Charon, Pluto in front of the Sun) and Arrokoth. Added Pluto and Charon, and a
+  scale of their own for Pluto's system.
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
   down to 6.2 million km above its surface at 191 km/s.
 - [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off;
@@ -34,7 +37,6 @@ Nothing below has been checked for data, models or fit.
 - [ ] **Apollo 11** (July 1969) — to the Moon and back. Checked December 2026: JPL
   Horizons has only the spent S-IVB stage, not the command module, so the crew's own
   path is not available there. Skipped until a usable trajectory turns up.
-- [ ] **New Horizons at Pluto** (flyby July 2015) — needs Pluto and Charon in the app.
 
 ## Would unlock more
 
@@ -43,5 +45,5 @@ Things the app lacks that several scenarios above run into.
 - More moons (Miranda): Voyager 2. Io, Enceladus, Titan and Triton are in, but Voyager
   1's Titan pass (1980) is not hung on the app's Titan yet.
 - Uranus's rings: Voyager 2.
-- Dwarf planets: New Horizons.
+- Small bodies: Arrokoth, which New Horizons passed in 2019 and the app does not draw.
 - A rocket ascent from the ground: Webb, Artemis I and Apollo start past it.

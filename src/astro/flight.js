@@ -1,6 +1,6 @@
 // A spacecraft's flight through the app's solar system, from tracks published
 // by JPL: one around the Sun for the whole flight and one around a planet for
-// each close pass. Pure logic, shared by the Voyager, Parker and Cassini scenarios.
+// each close pass. Pure logic, shared by the Voyager, Parker, Cassini and New Horizons scenarios.
 import { createTrack } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { mapNearPlanets, smoothstep } from '../scale.js';
