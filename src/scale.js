@@ -88,15 +88,43 @@ const PLUTO_SYSTEM = {
  */
 export const plutoSystemDistanceKm = (r) => slowBeyond(r, PLUTO_SYSTEM.trueWithinKm, PLUTO_SYSTEM.slowKm);
 
+// Jupiter's, Uranus's and Neptune's moons reach millions of km out, so each of
+// these systems is true out past the moons that matter, then grows ever more slowly.
+const SQUEEZED_SYSTEMS = {
+  jupiter: { radiusKm: 71492, trueWithinKm: 440000, slowKm: 60000 }, // Io stays true
+  uranus: { radiusKm: 25559, trueWithinKm: 150000, slowKm: 80000 }, // past Miranda
+  neptune: { radiusKm: 24764, trueWithinKm: 370000, slowKm: 50000 }, // Triton stays true
+};
+
+/**
+ * How far from a planet's centre a point at true distance r (km) is shown in
+ * the viewable scale, in that planet's own system scale; null for a planet with
+ * none (its moons are shown at their true distance). It always grows with r.
+ */
+export function systemDistanceKm(planetId, r) {
+  if (planetId === 'saturn') return saturnSystemDistanceKm(r);
+  if (planetId === 'pluto') return plutoSystemDistanceKm(r);
+  const system = SQUEEZED_SYSTEMS[planetId];
+  return system ? slowBeyond(r, system.trueWithinKm, system.slowKm) : null;
+}
+
+/** A planet as an anchor for mapNearPlanets, given where it is (heliocentric km): its system's own scale; null if it has none. */
+export function systemAnchor(planetId, posKm) {
+  if (planetId === 'saturn') return saturnSystemAnchor(posKm);
+  const radiusKm = planetId === 'pluto' ? PLUTO_RADIUS_KM : SQUEEZED_SYSTEMS[planetId]?.radiusKm;
+  if (!radiusKm) return null;
+  return { posKm, radiusKm, shownKm: (r) => systemDistanceKm(planetId, r) };
+}
+
 /**
  * Where a moon is shown at scale t, heliocentric ecliptic km, from where its
- * planet (`planetId`) truly is and the moon's offset from it: at its true
- * distance from the shown planet (planets keep their true size in both scales),
- * except in Saturn's system, which has a scale of its own.
+ * planet (`planetId`) truly is and the moon's offset from it: in the planet's
+ * system scale if it has one (see systemDistanceKm), otherwise at its true
+ * distance from the shown planet (planets keep their true size in both scales).
  */
 export function mapMoon(planetId, planetKm, offsetKm, t) {
-  const p = [0, 1, 2].map((k) => planetKm[k] + offsetKm[k]);
-  if (planetId === 'saturn') return mapInSaturnSystem(p, t, planetKm);
+  const anchor = systemAnchor(planetId, planetKm);
+  if (anchor) return mapNearPlanets([0, 1, 2].map((k) => planetKm[k] + offsetKm[k]), t, [anchor]);
   const shown = mapHeliocentric(planetKm, t);
   return [0, 1, 2].map((k) => shown[k] + offsetKm[k]);
 }

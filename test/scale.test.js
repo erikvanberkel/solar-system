@@ -4,7 +4,7 @@ import {
   RE_KM, SUN_RADIUS_KM, MOON_MEAN_DISTANCE_KM, VIEWABLE, lerpLog, smoothstep,
   mapHeliocentricDistance, mapHeliocentric, sunRadiusKm, moonOffsetFactor, systemExtentKm,
   cameraDistanceAfterScaleStep, createScaleAnimator, mapNearEarth, mapNearPlanets, saturnSystemDistanceKm,
-  plutoSystemDistanceKm,
+  plutoSystemDistanceKm, systemDistanceKm, mapMoon,
 } from '../src/scale.js';
 import { AU_KM, ELEMENTS, PLANET_IDS } from '../src/astro/ephemeris.js';
 
@@ -219,5 +219,57 @@ test('mapNearPlanets: an anchor can give its own shown distance, as Saturn\'s sy
     const cos = rel.reduce((s, x, k) => s + x * offset[k], 0) / (Math.hypot(...rel) * r);
     assert.ok(cos > 0.99999, 'in its true direction');
     assert.deepEqual(mapNearPlanets(p, 1, [anchor]), mapHeliocentric(p, 1));
+  }
+});
+
+test('each system is true close in and never shrinks farther out', () => {
+  for (const [id, trueTo, far] of [['jupiter', 425000, 2.5e7], ['uranus', 130000, 2.1e7], ['neptune', 356000, 5.1e7], ['pluto', 20000, 70000], ['saturn', 200000, 2.8e7]]) {
+    assert.equal(systemDistanceKm(id, trueTo), trueTo);
+    let last = 0;
+    for (let r = 1e4; r <= far; r *= 1.07) { const s = systemDistanceKm(id, r); assert.ok(s > last); last = s; }
+  }
+  assert.equal(systemDistanceKm('mars', 23457), null);
+  assert.equal(systemDistanceKm('earth', 384400), null);
+});
+
+test("Jupiter's big moons stay clearly apart, and its farthest moon near the planet", () => {
+  const [io, europa, ganymede, callisto] = [421800, 671100, 1070400, 1882700].map((r) => systemDistanceKm('jupiter', r));
+  assert.ok(europa - io > 40000 && ganymede - europa > 40000 && callisto - ganymede > 40000);
+  assert.ok(callisto < 650000 && systemDistanceKm('jupiter', 2.42e7) < 800000);
+});
+
+test("Uranus's and Neptune's systems stay near their planets", () => {
+  const [miranda, ariel, umbriel, titania, oberon] = [129900, 190900, 266000, 436300, 583500].map((r) => systemDistanceKm('uranus', r));
+  assert.ok(oberon < 320000);
+  assert.ok(ariel - miranda > 20000 && umbriel - ariel > 20000 && titania - umbriel > 20000 && oberon - titania > 20000);
+  assert.ok(systemDistanceKm('uranus', 2.04e7) < 620000);
+  assert.ok(systemDistanceKm('neptune', 5.07e7) < 750000);
+});
+
+test('Io, Triton and Charon are shown where they were', () => {
+  const planetKm = { jupiter: [4.1e8, 3.2e8, -1e7], neptune: [-2.5e9, -3.5e9, 8e7], pluto: [2.0e9, -4.6e9, -5e8] };
+  for (const [id, r] of [['jupiter', 421800], ['neptune', 354800], ['pluto', 19600]]) {
+    const pk = planetKm[id];
+    for (const dir of [[1, 0, 0], [0, 1, 0], [0.6, -0.48, 0.64]]) {
+      const offset = dir.map((x) => x * r);
+      const shown = mapMoon(id, pk, offset, 0);
+      const plain = mapHeliocentric(pk, 0).map((x, k) => x + offset[k]);
+      assert.ok(Math.hypot(...shown.map((x, k) => x - plain[k])) < 1, `${id} at t = 0`);
+      const trueAt = mapMoon(id, pk, offset, 1);
+      assert.ok(Math.hypot(...trueAt.map((x, k) => x - pk[k] - offset[k])) < 1e-3, `${id} at t = 1`);
+    }
+  }
+});
+
+test('a far moon moves smoothly between the scales', () => {
+  const pk = [4.1e8, 3.2e8, -1e7];
+  const offset = [2e7, 0, 0];
+  let last = 0;
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const m = mapMoon('jupiter', pk, offset, t);
+    assert.ok(m.every(Number.isFinite));
+    const d = Math.hypot(...m.map((x, k) => x - mapHeliocentric(pk, t)[k]));
+    assert.ok(d > last, `distance grows at t = ${t}`);
+    last = d;
   }
 });
