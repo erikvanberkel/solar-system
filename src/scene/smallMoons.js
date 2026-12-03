@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BODY_BY_ID, SMALL_MOONS } from '../data/bodies.js';
 import { lerpLog, systemDistanceKm } from '../scale.js';
-import { dotsPlanet, dotsOpacity, drawnMoons, nearestDot } from './smallMoonRules.js';
+import { drawnMoons, ringsOn, ringsShow, dotsOpacity, pickableCount, nearestDot } from './smallMoonRules.js';
 import { createTag, fitTag, MOON_MIN_SEPARATION_PX } from './labels.js';
 import { screenRadiusPx } from './screen.js';
 import { KM_PER_UNIT } from './units.js';
@@ -267,17 +267,19 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
     /**
      * Draws this frame's small moons, where the world has them (world.positionKm);
      * call after world.place, so the camera and the planets are where they are drawn.
-     * `frame`: { t, focusId, cameraDistanceKm, scenarioRunning, labelsVisible, originKm, pixelRatio }.
+     * `frame`: { t, focusId, cameraDistanceKm, scenarioRunning, labelsVisible, uiHidden, originKm, pixelRatio }.
      */
     update(frame) {
-      const { t, cameraDistanceKm, scenarioRunning, labelsVisible, originKm, pixelRatio } = frame;
+      const { t, cameraDistanceKm, scenarioRunning, labelsVisible, uiHidden, originKm, pixelRatio } = frame;
       if (pixelRatio !== ringPixelRatio) fitRing(pixelRatio);
       focusId = frame.focusId;
       focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
-      const { rocks: rocksOf, always } = drawnMoons({ focusId, dotsPlanetId: dotsPlanet({ focusId, scenarioRunning, labelsVisible }) });
+      const { rocks: rocksOf, always } = drawnMoons({ focusId, scenarioRunning });
       const system = SYSTEMS.get(rocksOf);
-      const strength = system ? dotsOpacity({ cameraDistanceKm, systemShownKm: systemShownKm(rocksOf, t) }) : 0;
-      const showRings = strength > 0.001;
+      const strength = system && ringsOn({ scenarioRunning, labelsVisible, uiHidden })
+        ? dotsOpacity({ cameraDistanceKm, systemShownKm: systemShownKm(rocksOf, t) })
+        : 0;
+      const showRings = ringsShow(strength);
       const h = domElement.clientHeight;
       planetId = rocksOf ?? (always && BODY_BY_ID[always].parent);
 
@@ -298,8 +300,7 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
       };
       if (always) draw(always);
       for (const m of system?.moons ?? []) if (m.id !== always) draw(m.id);
-      // With no rings showing, only the moon in focus is there to point at.
-      pickable = showRings ? drawn : always ? 1 : 0;
+      pickable = pickableCount({ drawn, ringStrength: strength, always });
 
       rocks.count = drawn;
       rocks.visible = drawn > 0;

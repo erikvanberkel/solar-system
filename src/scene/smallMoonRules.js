@@ -8,15 +8,27 @@ import { systemOf } from './inSystem.js';
 // The dots are at full strength out to this many times the system's shown size, and gone from this many.
 const FADE_FROM = 4;
 const FADE_TO = 10;
+// Rings fainter than this are not drawn.
+const GONE = 0.001;
 
 /**
- * The planet whose small moons show as dots: the focus's system, while the
- * focus is a planet or one of its moons. None while a scenario is running (the
- * story stays about the spacecraft) or while the Labels switch is off.
+ * Which small moons are drawn: `rocks`, the planet whose moons all are (as
+ * rocks, and as rings while small on screen, if ringsOn), and `always`, the small
+ * moon in focus, which stays drawn whatever hides the others. The planet is the
+ * focus's system, while the focus is a planet or one of its moons; none while a
+ * scenario is running (the story stays about the spacecraft).
  */
-export function dotsPlanet({ focusId, scenarioRunning, labelsVisible }) {
-  if (scenarioRunning || !labelsVisible) return null;
-  return systemOf(focusId);
+export function drawnMoons({ focusId, scenarioRunning }) {
+  return { rocks: scenarioRunning ? null : systemOf(focusId), always: BODY_BY_ID[focusId]?.small ? focusId : null };
+}
+
+/**
+ * Are the drawn moons marked with rings, which name a moon pointed at? Not while
+ * a scenario is running, and not while the names are off: the Labels switch, or
+ * the whole interface hidden (H). The rocks stay.
+ */
+export function ringsOn({ scenarioRunning, labelsVisible, uiHidden }) {
+  return !scenarioRunning && labelsVisible && !uiHidden;
 }
 
 /** How strongly the dots show (0…1): they fade out, in log distance, as the view pulls far back from the system. */
@@ -26,13 +38,17 @@ export function dotsOpacity({ cameraDistanceKm, systemShownKm }) {
   return 1 - smoothstep(near, far, Math.log(cameraDistanceKm));
 }
 
+/** Are rings of this strength (see dotsOpacity; 0 while they are off) drawn at all? */
+export const ringsShow = (ringStrength) => ringStrength > GONE;
+
 /**
- * Which small moons are drawn: `rocks`, the planet whose moons all are (as
- * rocks, and as dots while small on screen), and `always`, the small moon in
- * focus, which stays drawn whatever hides the dots.
+ * How many of the `drawn` moons can be pointed at, the one in focus (`always`)
+ * being drawn first: all of them while their rings show, otherwise only the one
+ * in focus, which stays drawn and can be pointed at however far back the view is.
  */
-export function drawnMoons({ focusId, dotsPlanetId }) {
-  return { rocks: dotsPlanetId, always: BODY_BY_ID[focusId]?.small ? focusId : null };
+export function pickableCount({ drawn, ringStrength, always }) {
+  if (ringsShow(ringStrength)) return drawn;
+  return always ? 1 : 0;
 }
 
 /**

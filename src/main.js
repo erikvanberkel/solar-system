@@ -164,6 +164,7 @@ async function main() {
       cameraDistanceKm: controller.distanceKm(),
       scenarioRunning: scenarios.active !== null,
       labelsVisible: labels.visible,
+      uiHidden: document.body.classList.contains('ui-hidden'),
       originKm: controller.originKm,
       pixelRatio: view.renderer.getPixelRatio(),
     });

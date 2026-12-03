@@ -79,8 +79,9 @@ flown to, and has a card. They come in two kinds:
   marked by a small open ring, shown only round the planet in focus (or the planet of
   the moon in focus) and fading away as the view pulls far back. Point at a ring to see
   the moon's name and its orbit; click it to fly there. The **Labels** switch hides the
-  rings with the names, and a running scenario hides them too. Close up, a small moon
-  is a grey rock at its size. The rock's shape is made up, and the card says so. The
+  rings with the names, and so does hiding the interface with `H`; the moons themselves
+  stay. A running scenario hides the small moons altogether, except one in focus.
+  Close up, a small moon is a grey rock at its size. The rock's shape is made up, and the card says so. The
   card also says what is known of the size: measured; "about" so much, from a table of
   sizes (for an outer moon, estimated from its brightness); or not measured, and then
   the size shown is made up as well. A moon whose place along its orbit cannot be
