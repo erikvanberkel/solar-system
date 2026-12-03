@@ -227,8 +227,10 @@ The planets' "Moons" row is counted from the data.
   app and the tests read it without a loading step. Like the other data files it
   is committed; the app never touches the network.
 - Each moon follows a mean orbit: an ellipse in the table's reference plane, whose
-  closest point and tilt direction turn steadily. The shape, size and plane come
-  from JPL's table.
+  closest point and tilt direction turn steadily. The size and plane come from
+  JPL's table. So does the shape (how oval, how tilted), except where the average
+  shape over the fitted years follows the moon's positions better: the Sun pulls
+  some outer moons' orbits far from the table's values (decided during the build).
 - The table's lap times and turning rates are printed too coarsely to carry a moon
   across decades (Phobos's lap is given as 0.3187 days, which loses its place
   within a year), and JPL says the table is not meant for working out positions.
