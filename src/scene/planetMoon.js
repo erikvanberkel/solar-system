@@ -6,12 +6,13 @@ import { eclToScene } from '../astro/frames.js';
 
 /**
  * A moon of another planet: darkened when it passes through the planet's
- * shadow, its night side lit faintly by the planet, with something rising from
- * it. `shine` is { color, strength }, the planet's light as a share of the albedo
- * under a full planet. `activity` is the plumes or geysers: { mesh, update }, as
- * from createPlumes; `strength(jd)`, if given, says how hard they are blowing.
+ * shadow, its night side lit faintly by the planet, perhaps with something
+ * rising from it. `shine` is { color, strength }, the planet's light as a share
+ * of the albedo under a full planet. `activity`, if given, is the plumes or
+ * geysers: { mesh, update }, as from createPlumes; `strength(jd)`, if given,
+ * says how hard they are blowing.
  */
-export function createPlanetMoonView(body, store, { shine, activity, strength = () => 1 }) {
+export function createPlanetMoonView(body, store, { shine, activity = null, strength = () => 1 }) {
   const material = new THREE.MeshStandardMaterial({ map: store.get(body.textures.map.lo), roughness: 1, metalness: 0 });
   const uniforms = {
     sunlight: { value: 1 },
@@ -39,7 +40,7 @@ export function createPlanetMoonView(body, store, { shine, activity, strength = 
   });
 
   const view = createPlanetView(body, store, { material });
-  view.spin.add(activity.mesh);
+  if (activity) view.spin.add(activity.mesh);
   view.activity = activity;
   view.uniforms = uniforms;
 
@@ -51,6 +52,7 @@ export function createPlanetMoonView(body, store, { shine, activity, strength = 
     uniforms.sunlight.value = light.sunlight;
     uniforms.planetShine.value.copy(colour).multiplyScalar(shine.strength * light.planetPhase);
     uniforms.planetDirView.value.fromArray(eclToScene(light.toPlanet)).transformDirection(frame.camera.matrixWorldInverse);
+    if (!activity) return;
     view.spin.worldToLocal(sunLocal.copy(sunWorld)).normalize();
     view.spin.worldToLocal(camLocal.copy(frame.camera.position));
     activity.update({ timeS: frame.timeS, sunLocal, camLocal, strength: strength(frame.jd), sunlight: light.sunlight });

@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
-import { bodyOrientation, moonOrientation, sceneBasis } from '../astro/rotation.js';
+import { bodyOrientation, moonOrientation, sceneBasis, IAU } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric, mapMoon, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
-import { MOONS, MOON_IDS, moonOffsetKm } from '../astro/moons.js';
+import { MOONS, MOON_IDS, moonOffsetKm, lockedOrientation } from '../astro/moons.js';
 import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
+import { createPlanetMoonView } from './planetMoon.js';
 import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
 import { createEnceladusView } from './enceladus.js';
@@ -22,6 +23,15 @@ const LOW_SUN = 0.25;
 
 const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, io: createIoView, enceladus: createEnceladusView, triton: createTritonView };
 
+/** Any other moon of a planet: dark in the planet's shadow, faintly lit by it at night. */
+const createMoonView = (body, store) =>
+  createPlanetMoonView(body, store, { shine: { color: BODY_BY_ID[body.parent].color, strength: 0.05 } });
+
+const viewFactory = (id) => VIEW_FACTORIES[id] ?? (MOONS[id] ? createMoonView : createPlanetView);
+
+/** Pole and prime meridian at jd: the IAU's, or for a moon it has none for, facing its planet. */
+const orientation = (id, jd) => (IAU[id] ? bodyOrientation(id, jd) : lockedOrientation(id, jd));
+
 /**
  * All bodies, positioned from the ephemeris through the scale mapping, with a
  * floating origin: the focus point sits at the scene origin every frame.
@@ -29,8 +39,7 @@ const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, io: createI
 export function createWorld(scene, store, { makeView } = {}) {
   const views = new Map();
   for (const body of BODIES) {
-    const view =
-      makeView?.(body, store) ?? (VIEW_FACTORIES[body.id] ?? createPlanetView)(body, store);
+    const view = makeView?.(body, store) ?? viewFactory(body.id)(body, store);
     views.set(body.id, view);
     scene.add(view.group);
   }
@@ -55,7 +64,7 @@ export function createWorld(scene, store, { makeView } = {}) {
       helio = heliocentricPositions(jd);
       for (const body of BODIES) {
         if (body.id === 'moon') continue;
-        bases.set(body.id, sceneBasis(bodyOrientation(body.id, jd)));
+        bases.set(body.id, sceneBasis(orientation(body.id, jd)));
         if (!MOONS[body.id]) posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
       }
       // Their planets keep their true size in both scales, and so do these orbits,

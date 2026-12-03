@@ -1,10 +1,16 @@
 // Physical facts, display settings and texture paths (relative to textures/)
-// for every body. Moon counts: Minor Planet Center, March 2026. A moon's
-// rotation is its orbit (they are tidally locked).
+// for every body. The planets' moons are counted from the moon catalogue. A
+// moon's rotation is its orbit (they are tidally locked).
+import { MOON_CATALOG } from './moonCatalog.js';
+import { orbitPeriodDays } from '../astro/moonOrbits.js';
 
 const tex = (lo, hi) => (hi ? { lo, hi } : { lo });
+const moonCount = (planet) => MOON_CATALOG.filter((m) => m.planet === planet).length;
 
-export const BODIES = [
+export const CATALOG_BY_ID = Object.fromEntries(MOON_CATALOG.map((m) => [m.id, m]));
+
+// The Sun, the planets, Pluto and six moons, written out in full.
+const WRITTEN_OUT = [
   {
     id: 'sun', name: 'Sun', type: 'G2V star', parent: null, hotkey: null, color: '#ffcc55',
     radiusKm: 695700, equatorialRadiusKm: 695700, polarRadiusKm: 695700, frameRadiusKm: 695700, frameFactor: 3.5,
@@ -18,7 +24,7 @@ export const BODIES = [
     radiusKm: 2439.7, equatorialRadiusKm: 2440.5, polarRadiusKm: 2438.3, frameRadiusKm: 2440.5, frameFactor: 3.5,
     textures: { map: tex('2k/2k_mercury.jpg', '8k/8k_mercury.jpg') },
     atmosphere: null, rings: null,
-    facts: { massEarths: 0.0553, gravity: 3.7, rotationHours: 1407.6, orbitDays: 87.969, tiltDeg: 0.034, moons: 0, meanTempC: 167 },
+    facts: { massEarths: 0.0553, gravity: 3.7, rotationHours: 1407.6, orbitDays: 87.969, tiltDeg: 0.034, moons: moonCount('mercury'), meanTempC: 167 },
     description: 'The smallest planet and the closest to the Sun, scarred by ancient impacts. Its days swing from 430 °C to −180 °C at night.',
   },
   {
@@ -26,7 +32,7 @@ export const BODIES = [
     radiusKm: 6051.8, equatorialRadiusKm: 6051.8, polarRadiusKm: 6051.8, frameRadiusKm: 6051.8, frameFactor: 3.5,
     textures: { map: tex('2k/2k_venus_atmosphere.jpg', '8k/4k_venus_atmosphere.jpg') },
     atmosphere: { color: '#f5deb0', intensity: 1.1, thickness: 0.03 }, rings: null,
-    facts: { massEarths: 0.815, gravity: 8.87, rotationHours: -5832.5, orbitDays: 224.701, tiltDeg: 177.4, moons: 0, meanTempC: 464 },
+    facts: { massEarths: 0.815, gravity: 8.87, rotationHours: -5832.5, orbitDays: 224.701, tiltDeg: 177.4, moons: moonCount('venus'), meanTempC: 464 },
     description: 'Wrapped in thick sulphuric-acid clouds over a crushing CO₂ atmosphere, it is the hottest planet. It spins backwards, so slowly that its day is longer than its year.',
   },
   {
@@ -40,7 +46,7 @@ export const BODIES = [
       specular: tex('2k/earth_specular_2048.jpg'),
     },
     atmosphere: { color: '#5fa8ff', intensity: 1.2, thickness: 0.025 }, rings: null,
-    facts: { massEarths: 1, gravity: 9.81, rotationHours: 23.9345, orbitDays: 365.256, tiltDeg: 23.44, moons: 1, meanTempC: 15 },
+    facts: { massEarths: 1, gravity: 9.81, rotationHours: 23.9345, orbitDays: 365.256, tiltDeg: 23.44, moons: moonCount('earth'), meanTempC: 15 },
     description: 'The only known world with liquid surface oceans and life. The lit side you see matches the real time of day.',
   },
   {
@@ -56,7 +62,7 @@ export const BODIES = [
     radiusKm: 3389.5, equatorialRadiusKm: 3396.2, polarRadiusKm: 3376.2, frameRadiusKm: 3396.2, frameFactor: 3.5,
     textures: { map: tex('2k/2k_mars.jpg', '8k/8k_mars.jpg') },
     atmosphere: { color: '#d98c5f', intensity: 0.5, thickness: 0.012 }, rings: null,
-    facts: { massEarths: 0.107, gravity: 3.71, rotationHours: 24.6229, orbitDays: 686.98, tiltDeg: 25.19, moons: 2, meanTempC: -65 },
+    facts: { massEarths: 0.107, gravity: 3.71, rotationHours: 24.6229, orbitDays: 686.98, tiltDeg: 25.19, moons: moonCount('mars'), meanTempC: -65 },
     description: 'A cold desert world coloured by iron oxide dust, home to Olympus Mons and the Valles Marineris canyon. Its day is just 40 minutes longer than Earth\'s.',
   },
   {
@@ -64,7 +70,7 @@ export const BODIES = [
     radiusKm: 69911, equatorialRadiusKm: 71492, polarRadiusKm: 66854, frameRadiusKm: 71492, frameFactor: 3.5,
     textures: { map: tex('2k/2k_jupiter.jpg', '8k/8k_jupiter.jpg') },
     atmosphere: { color: '#d8c7a8', intensity: 0.5, thickness: 0.012 }, rings: null,
-    facts: { massEarths: 317.8, gravity: 24.79, rotationHours: 9.925, orbitDays: 4332.589, tiltDeg: 3.13, moons: 101, meanTempC: -110 },
+    facts: { massEarths: 317.8, gravity: 24.79, rotationHours: 9.925, orbitDays: 4332.589, tiltDeg: 3.13, moons: moonCount('jupiter'), meanTempC: -110 },
     description: 'The largest planet, more than twice as massive as all the others combined. Its fast spin flattens it visibly and stretches its clouds into bands.',
   },
   {
@@ -84,7 +90,7 @@ export const BODIES = [
     textures: { map: tex('2k/2k_saturn.jpg', '8k/8k_saturn.jpg') },
     atmosphere: { color: '#e8d8a8', intensity: 0.45, thickness: 0.012 },
     rings: { innerKm: 74500, outerKm: 140220, texture: tex('2k/2k_saturn_ring_alpha.png', '8k/8k_saturn_ring_alpha.png') },
-    facts: { massEarths: 95.2, gravity: 10.44, rotationHours: 10.656, orbitDays: 10759.22, tiltDeg: 26.73, moons: 285, meanTempC: -140 },
+    facts: { massEarths: 95.2, gravity: 10.44, rotationHours: 10.656, orbitDays: 10759.22, tiltDeg: 26.73, moons: moonCount('saturn'), meanTempC: -140 },
     description: 'Its rings span 280,000 km yet are mostly only tens of metres thick. It is the least dense planet, and the most flattened.',
   },
   {
@@ -111,7 +117,7 @@ export const BODIES = [
     radiusKm: 25362, equatorialRadiusKm: 25559, polarRadiusKm: 24973, frameRadiusKm: 25559, frameFactor: 3.5,
     textures: { map: tex('2k/2k_uranus.jpg') },
     atmosphere: { color: '#9fe3ee', intensity: 0.6, thickness: 0.02 }, rings: null,
-    facts: { massEarths: 14.5, gravity: 8.87, rotationHours: -17.24, orbitDays: 30688.5, tiltDeg: 97.77, moons: 28, meanTempC: -195 },
+    facts: { massEarths: 14.5, gravity: 8.87, rotationHours: -17.24, orbitDays: 30688.5, tiltDeg: 97.77, moons: moonCount('uranus'), meanTempC: -195 },
     description: 'Knocked onto its side long ago, it rolls around the Sun with each pole getting 42 years of daylight. Methane gives it its pale cyan colour.',
   },
   {
@@ -119,7 +125,7 @@ export const BODIES = [
     radiusKm: 24622, equatorialRadiusKm: 24764, polarRadiusKm: 24341, frameRadiusKm: 24764, frameFactor: 3.5,
     textures: { map: tex('2k/2k_neptune.jpg') },
     atmosphere: { color: '#5f86ff', intensity: 0.6, thickness: 0.02 }, rings: null,
-    facts: { massEarths: 17.1, gravity: 11.15, rotationHours: 16.11, orbitDays: 60195, tiltDeg: 28.32, moons: 16, meanTempC: -200 },
+    facts: { massEarths: 17.1, gravity: 11.15, rotationHours: 16.11, orbitDays: 60195, tiltDeg: 28.32, moons: moonCount('neptune'), meanTempC: -200 },
     description: 'The windiest planet, with gusts over 2,000 km/h. Sunlight there is 900 times dimmer than on Earth.',
   },
   {
@@ -142,7 +148,7 @@ export const BODIES = [
     atmosphere: { color: '#8fb0f0', intensity: 0.3, thickness: 0.05 }, rings: null,
     // Looking down on the heart.
     arrival: { over: { lat: 25, lonE: 175 } },
-    facts: { massEarths: 0.00218, gravity: 0.62, rotationHours: -153.29, orbitDays: 90560, tiltDeg: 122.53, moons: 5, meanTempC: -229 },
+    facts: { massEarths: 0.00218, gravity: 0.62, rotationHours: -153.29, orbitDays: 90560, tiltDeg: 122.53, moons: moonCount('pluto'), meanTempC: -229 },
     description: 'A world of ice beyond Neptune, called a planet from its discovery in 1930 until 2006. In 2015 New Horizons found a heart-shaped glacier of frozen nitrogen, mountains of water ice and blue haze in its thin air.',
   },
   {
@@ -155,4 +161,105 @@ export const BODIES = [
   },
 ];
 
+// Fifteen more major moons: what the catalogue does not hold (see majorMoon).
+// Mars's two are lumps, given as radii toward Mars, along the orbit and pole to pole.
+const MORE_MOONS = {
+  phobos: {
+    color: '#ab9c8c', frameFactor: 4, radiiKm: [13.0, 11.4, 9.1], meanTempC: -40,
+    description: 'The larger of Mars\'s two moons, a lump of dark rock 26 km long scarred by the 9 km crater Stickney. It circles only 6,000 km above the ground, three times a day, and is slowly spiralling inward.',
+  },
+  deimos: {
+    color: '#c7b8a3', frameFactor: 4, radiiKm: [7.8, 6.0, 5.1], meanTempC: -40,
+    description: 'The smaller and farther of Mars\'s moons, 16 km long, its craters softened under a thick blanket of dust. It takes 30 hours to go round Mars, so seen from the ground it drifts across the sky for more than two days before it sets.',
+  },
+  europa: {
+    color: '#eee2c6', meanTempC: -160,
+    description: 'An icy moon a little smaller than our Moon, its bright shell criss-crossed by long brown cracks. Beneath the ice lies a salt-water ocean that may hold twice as much water as all of Earth\'s seas.',
+  },
+  ganymede: {
+    color: '#b8a891', meanTempC: -163,
+    description: 'The largest moon in the solar system, wider than Mercury, and the only moon known to make its own magnetic field. Dark, ancient, cratered regions alternate across its ice with younger bright bands of grooves.',
+  },
+  callisto: {
+    color: '#94877a', meanTempC: -139,
+    description: 'The most heavily cratered world known, nearly as wide as Mercury, its dark surface little changed for four billion years. Its largest scar, the Valhalla basin, is a bright centre circled by rings of ridges 3,800 km across.',
+  },
+  mimas: {
+    color: '#c6c3be', meanTempC: -209,
+    description: 'Saturn\'s smallest round moon, 396 km across, with one giant crater, Herschel, a third as wide as the moon itself. The blow that made it nearly broke Mimas apart.',
+  },
+  tethys: {
+    color: '#e9e5dc', meanTempC: -187,
+    description: 'A moon made almost entirely of water ice, crossed by Ithaca Chasma, a canyon 2,000 km long. Its largest crater, Odysseus, is 450 km wide, two fifths of the moon\'s own width.',
+  },
+  dione: {
+    color: '#c8d2da', meanTempC: -186,
+    description: 'An icy moon whose trailing side is laced with bright wisps, which Cassini showed to be cliffs of ice hundreds of metres high. An ocean may lie about 100 km below its crust.',
+  },
+  rhea: {
+    color: '#bbb3a8', meanTempC: -197,
+    description: 'Saturn\'s second-largest moon, an old ball of ice and rock covered in craters. As on Dione, bright cliffs of ice streak its trailing side.',
+  },
+  iapetus: {
+    color: '#ac9473', meanTempC: -163,
+    description: 'Its leading half is as dark as coal and its trailing half as bright as snow. A ridge up to 20 km high runs along much of its equator, giving it the look of a walnut.',
+  },
+  // Voyager 2 passed in 1986, when the northern halves of Uranus's moons lay in darkness.
+  miranda: {
+    color: '#c4c4c4', meanTempC: -213,
+    description: 'The smallest of Uranus\'s round moons, a patchwork of grooved regions and huge cliffs, among them Verona Rupes, perhaps the tallest in the solar system. Voyager 2 saw only its sunlit southern half in 1986; the north is shown in an even grey.',
+  },
+  ariel: {
+    color: '#dadada', meanTempC: -213,
+    description: 'The brightest of Uranus\'s large moons, its young surface cut by long canyons whose floors were later smoothed over by icy flows. Voyager 2 saw only its sunlit southern half in 1986; the north is shown in an even grey.',
+  },
+  umbriel: {
+    color: '#8e8e8e', meanTempC: -198,
+    description: 'The darkest of Uranus\'s large moons, old and heavily cratered, with a bright ring 130 km across, Wunda, near its equator. Voyager 2 saw only its sunlit southern half in 1986; the north is shown in an even grey.',
+  },
+  titania: {
+    color: '#c9bdaf', meanTempC: -203,
+    description: 'Uranus\'s largest moon, cut by canyons and faults up to 1,500 km long that probably opened as its interior froze and swelled. Voyager 2 saw only its sunlit southern half in 1986; the north is shown in an even grey.',
+  },
+  oberon: {
+    color: '#a7988b', meanTempC: -198,
+    description: 'The outermost of Uranus\'s large moons, an old icy world covered in craters, several of them with dark floors. Voyager 2 saw only its sunlit southern half in 1986; the north is shown in an even grey.',
+  },
+};
+
+const GM_EARTH_KM3_S2 = 398600.4418;
+const round3 = (x) => Math.round(x * 1000) / 1000;
+const nameOf = (id) => WRITTEN_OUT.find((b) => b.id === id).name;
+
+/** A major moon from its catalogue entry (JPL's size, mass and orbit) and its hand-written extras. */
+function majorMoon(id, { color, frameFactor = 3.5, radiiKm, meanTempC, description }) {
+  const { name, planet, radiusKm, gmKm3S2, orbit } = CATALOG_BY_ID[id];
+  const [equatorialRadiusKm, sideRadiusKm, polarRadiusKm] = radiiKm ?? [radiusKm, radiusKm, radiusKm];
+  const orbitDays = orbitPeriodDays(orbit);
+  return {
+    id, name, type: `Moon of ${nameOf(planet)}`, parent: planet, hotkey: null, color,
+    radiusKm, equatorialRadiusKm, sideRadiusKm, polarRadiusKm, frameRadiusKm: equatorialRadiusKm, frameFactor,
+    textures: { map: tex(`2k/1k_${id}.jpg`) },
+    atmosphere: null, rings: null,
+    facts: {
+      massEarths: gmKm3S2 / GM_EARTH_KM3_S2, gravity: round3((1000 * gmKm3S2) / radiusKm ** 2),
+      rotationHours: 24 * orbitDays, orbitDays, tiltDeg: 0, moons: 0, meanTempC,
+    },
+    description,
+  };
+}
+
+const isMoon = (b) => b.parent && b.parent !== 'sun';
+const MAJOR_MOONS = [...WRITTEN_OUT.filter(isMoon), ...Object.entries(MORE_MOONS).map(([id, extras]) => majorMoon(id, extras))];
+const fromPlanetKm = (moon) => CATALOG_BY_ID[moon.id].orbit.aKm;
+
+/** In the list's order: the Sun, then each planet followed by its major moons, nearest first. */
+export const BODIES = WRITTEN_OUT.filter((b) => !isMoon(b)).flatMap((b) => [
+  b,
+  ...MAJOR_MOONS.filter((m) => m.parent === b.id).sort((m, n) => fromPlanetKm(m) - fromPlanetKm(n)),
+]);
+
 export const BODY_BY_ID = Object.fromEntries(BODIES.map((b) => [b.id, b]));
+
+/** The 21 major moons, in the list's order. */
+export const MAJOR_MOON_IDS = BODIES.filter(isMoon).map((b) => b.id);

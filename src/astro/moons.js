@@ -2,9 +2,18 @@
 // Pure logic. (Earth's Moon has its own formula in ephemeris.js.)
 import { bodyOrientation, IAU } from './rotation.js';
 import { planetHeliocentric } from './ephemeris.js';
+import { orbitOffsetKm, orbitNormal, orbitPeriodDays } from './moonOrbits.js';
 import { J2000_JD } from './time.js';
+import { MOON_CATALOG } from '../data/moonCatalog.js';
 
 const DEG = Math.PI / 180;
+const CATALOG = Object.fromEntries(MOON_CATALOG.map((m) => [m.id, m]));
+
+// Major moons that follow their mean orbit from the catalogue (see moonOrbits.js).
+const FROM_CATALOG = [
+  'phobos', 'deimos', 'europa', 'ganymede', 'callisto', 'mimas', 'tethys', 'dione',
+  'rhea', 'iapetus', 'miranda', 'ariel', 'umbriel', 'titania', 'oberon',
+];
 
 /**
  * Io and Enceladus each circle twice for every orbit of a partner moon, and that
@@ -16,6 +25,8 @@ const DEG = Math.PI / 180;
  * 2004–2017, the Cassini years, to within 1,000 km: a precessing ellipse in a
  * fixed plane, its pole an ecliptic J2000 unit vector, longitudes measured in
  * that plane from its ascending node on the ecliptic, at J2000.
+ *
+ * The other major moons follow their `orbit` from the catalogue.
  */
 export const MOONS = {
   io: { planet: 'jupiter', semiMajorKm: 421_800, eccentricity: 0.0041, partnerW: [36.022, 101.3747235] /* Europa */ },
@@ -30,13 +41,21 @@ export const MOONS = {
   },
   triton: { planet: 'neptune', semiMajorKm: 354_759, eccentricity: 0 },
   charon: { planet: 'pluto', semiMajorKm: 19_596, eccentricity: 0 },
+  ...Object.fromEntries(
+    FROM_CATALOG.map((id) => {
+      const { planet, orbit } = CATALOG[id];
+      return [id, { planet, semiMajorKm: orbit.aKm, eccentricity: orbit.e, orbit }];
+    }),
+  ),
 };
 export const MOON_IDS = Object.keys(MOONS);
 
 // Globes, for the shadows they cast: equatorial and polar radius, km.
 export const PLANET_GLOBES = {
+  mars: { equatorKm: 3396.2, poleKm: 3376.2 },
   jupiter: { equatorKm: 71492, poleKm: 66854 },
   saturn: { equatorKm: 60268, poleKm: 54364 },
+  uranus: { equatorKm: 25559, poleKm: 24973 },
   neptune: { equatorKm: 24764, poleKm: 24341 },
   pluto: { equatorKm: 1188.3, poleKm: 1188.3 },
 };
@@ -44,8 +63,28 @@ export const PLANET_GLOBES = {
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
-/** Days for one turn, which for these locked moons is one orbit. */
-export const periodDays = (id) => 360 / Math.abs(IAU[id].W[1]);
+/** The catalogue orbit a moon follows: a major moon's from MOONS, a small moon's own; none for Io, Enceladus, Titan, Triton and Charon, which move as above. */
+const orbitOf = (id) => (MOONS[id] ? MOONS[id].orbit : CATALOG[id]?.orbit);
+
+/** Days for one lap, which for the locked moons is also one turn. */
+export function periodDays(id) {
+  const orbit = orbitOf(id);
+  return orbit ? orbitPeriodDays(orbit) : 360 / Math.abs(IAU[id].W[1]);
+}
+
+/**
+ * Pole and prime meridian (unit vectors, ecliptic J2000) of a moon that keeps
+ * one face to its planet: the pole along its orbit's normal, the prime meridian
+ * toward the planet.
+ */
+export function lockedOrientation(id, jd) {
+  const pole = orbitNormal(orbitOf(id), jd);
+  const toPlanet = moonOffsetKm(id, jd).map((x) => -x);
+  const along = dot(toPlanet, pole);
+  const square = toPlanet.map((x, k) => x - along * pole[k]);
+  const l = Math.hypot(...square);
+  return { pole, meridian: square.map((x) => x / l) };
+}
 
 /**
  * Mean anomaly (radians): 0 at the closest point to the planet. Twice the
@@ -83,9 +122,12 @@ function fittedOffsetKm({ semiMajorKm: a, eccentricity: e, fit }, jd) {
  * Position relative to the planet's centre, km, ecliptic J2000 (within about 1°).
  * The moon keeps one face to its planet, so on average the planet lies along its
  * prime meridian; the oval orbit swings it a little ahead and behind. A fitted
- * orbit (Titan's) is followed instead.
+ * orbit (Titan's) is followed instead, and so is a catalogue orbit (the other
+ * major moons, and any small moon by its catalogue id).
  */
 export function moonOffsetKm(id, jd) {
+  const orbit = orbitOf(id);
+  if (orbit) return orbitOffsetKm(orbit, jd);
   if (MOONS[id].fit) return fittedOffsetKm(MOONS[id], jd);
   const { semiMajorKm, eccentricity } = MOONS[id];
   const { pole, meridian } = bodyOrientation(id, jd);
