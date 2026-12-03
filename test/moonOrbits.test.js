@@ -77,6 +77,16 @@ test('the fit recovers an orbit from its own positions and speeds', () => {
   assert.ok(Math.abs(orbit.wobble[0] - 12) < 0.5, `wobble ${orbit.wobble}`);
 });
 
+test('a swing that only looks slow in the fitted samples is not taken for a wobble', () => {
+  // 59.39 days: seen every 60 days (the fitted samples) it looks like a slow
+  // 5800-day wave, but at the held-back dates between it runs the other way.
+  // As a wobble it would double the error; left out, the line is off by about its 3°.
+  const swinging = { ...ORBIT, wobble: [3, 1 / (1 / 60 + 1 / 5800), 40] };
+  const { orbit, maxErrDeg } = fitTo(swinging, SATURN_GM, { lon: 22.5, node: 0.0014, peri: 0.0015 });
+  assert.equal(orbit.wobble, null);
+  assert.ok(maxErrDeg < 3.5, `${maxErrDeg}° off`);
+});
+
 test('a fast inner moon whose lap time is known to four digits is still unwrapped', () => {
   // Off by 0.74°/day, the seed lap drifts 22° between samples 30 days apart.
   const seed = { lon: 360 / 0.3187, node: 0.43573, peri: 0.87146 };

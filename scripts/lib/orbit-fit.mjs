@@ -128,15 +128,16 @@ function lowestBetween(f, lo, hi) {
 }
 
 /**
- * The mean longitude's line and, if a straight line leaves over 0.5° and a
- * sine wave of 2 to 150 years takes away at least half of that, the wave.
- * Its period is found among 200 spaced evenly in log, 2% apart, then pinned
- * down between the neighbours of the best: a wave even 1% off its period
- * drifts out of step over the years fitted.
+ * The mean longitude's line, as [{ lon, wobble: null }], and, if a straight
+ * line leaves over 0.5° and a sine wave of 2 to 150 years takes away at least
+ * half of that, also the line with the wave. Its period is found among 200
+ * spaced evenly in log, 2% apart, then pinned down between the neighbours of
+ * the best: a wave even 1% off its period drifts out of step over the years fitted.
  */
 function fitLongitude(ds, lons) {
   const line = fitLine(ds, lons);
-  if (line.rms <= 0.5) return { lon: [wrap360(line.at0), line.rate], wobble: null };
+  const plain = { lon: [wrap360(line.at0), line.rate], wobble: null };
+  if (line.rms <= 0.5) return [plain];
   const [shortest, longest] = [Math.log(2 * YEAR_DAYS), Math.log(150 * YEAR_DAYS)];
   const logPeriods = Array.from({ length: 200 }, (_, k) => shortest + ((longest - shortest) * k) / 199);
   const rmsAt = (logPeriod) => fitLine(ds, lons, Math.exp(logPeriod)).rms;
@@ -144,8 +145,7 @@ function fitLongitude(ds, lons) {
   const k = tried.indexOf(Math.min(...tried));
   const pinned = lowestBetween(rmsAt, logPeriods[Math.max(0, k - 1)], logPeriods[Math.min(199, k + 1)]);
   const wave = fitLine(ds, lons, Math.exp(rmsAt(pinned) < tried[k] ? pinned : logPeriods[k]));
-  const best = wave.rms <= line.rms / 2 ? wave : line;
-  return { lon: [wrap360(best.at0), best.rate], wobble: best.wave };
+  return wave.rms <= line.rms / 2 ? [plain, { lon: [wrap360(wave.at0), wave.rate], wobble: wave.wave }] : [plain];
 }
 
 /**
@@ -168,23 +168,32 @@ function fitTurning(ds, valuesDeg, seedRate) {
  * degrees per day without sign (0 when unknown). The even-numbered samples are
  * fitted; the odd-numbered ones are held back to measure the result: the
  * largest and the rms angle between orbit and sample, seen from the planet.
+ *
+ * The held-back samples also decide whether a wobble found in the fitted ones
+ * is real. A swing faster than the samples, seen every 60 days, can pass for a
+ * slow wave (the Sun's pull on an outer moon, Charon's on Pluto's small moons);
+ * a real wave also holds at the dates in between. So the wave is kept only
+ * where its rms error there is the smaller.
  */
 export function fitOrbit({ samples, pole, aKm, e, iDeg, gm, seed }) {
   const frame = orbitFrame(pole);
   const angles = samples.map((s) => anglesFromState(s, frame, gm));
   const ds = samples.map((s) => s.jd - J2000_JD);
   const lons = unwrap(angles.map((a) => a.lonDeg), ds, seed.lon);
-  const { lon, wobble } = fitLongitude(even(ds), even(lons));
   const node = iDeg > 0.1 && iDeg < 179.9 ? fitTurning(ds, angles.map((a) => a.nodeDeg), seed.node) : [0, 0];
   const peri = e > 0.002 ? fitTurning(ds, angles.map((a) => a.periDeg), seed.peri) : [0, 0];
-  const orbit = { pole, aKm, e, iDeg, node, peri, lon, wobble };
-  const errs = samples.filter((_, k) => k % 2 === 1).map(({ jd, r }) => {
-    const p = orbitOffsetKm(orbit, jd);
-    return Math.acos(Math.min(1, Math.max(-1, dot(p, r) / (len(p) * len(r))))) * RAD;
+  const heldBack = samples.filter((_, k) => k % 2 === 1);
+  const fits = fitLongitude(even(ds), even(lons)).map(({ lon, wobble }) => {
+    const orbit = { pole, aKm, e, iDeg, node, peri, lon, wobble };
+    const errs = heldBack.map(({ jd, r }) => {
+      const p = orbitOffsetKm(orbit, jd);
+      return Math.acos(Math.min(1, Math.max(-1, dot(p, r) / (len(p) * len(r))))) * RAD;
+    });
+    return {
+      orbit,
+      maxErrDeg: Math.max(...errs),
+      rmsErrDeg: Math.sqrt(errs.reduce((s, x) => s + x * x, 0) / errs.length),
+    };
   });
-  return {
-    orbit,
-    maxErrDeg: Math.max(...errs),
-    rmsErrDeg: Math.sqrt(errs.reduce((s, x) => s + x * x, 0) / errs.length),
-  };
+  return fits.reduce((best, fit) => (fit.rmsErrDeg < best.rmsErrDeg ? fit : best));
 }
