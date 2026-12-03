@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   RE_KM, SUN_RADIUS_KM, MOON_MEAN_DISTANCE_KM, VIEWABLE, lerpLog, smoothstep,
   mapHeliocentricDistance, mapHeliocentric, sunRadiusKm, moonOffsetFactor, systemExtentKm,
-  cameraDistanceAfterScaleStep, createScaleAnimator, mapNearEarth,
+  cameraDistanceAfterScaleStep, createScaleAnimator, mapNearEarth, mapNearPlanets, saturnSystemDistanceKm,
 } from '../src/scale.js';
 import { AU_KM, ELEMENTS, PLANET_IDS } from '../src/astro/ephemeris.js';
 
@@ -160,4 +160,48 @@ test('mapNearEarth is exact at true scale and in between moves smoothly', () => 
   assert.deepEqual(mapNearEarth(p, 1), p);
   const half = Math.hypot(...mapNearEarth(p, 0.5));
   assert.ok(half > Math.hypot(...mapNearEarth(p, 0)) && half < Math.hypot(...p));
+});
+
+const RS = 60268; // Saturn's equatorial radius, km
+
+test('Saturn\'s system: true distances out past the rings and Enceladus', () => {
+  // Cassini's last orbits dived between the rings and the planet, 1.03 radii out.
+  for (const radii of [1.01, 1.03, 1.5, 2.33, 3, 3.5]) {
+    assert.ok(near(saturnSystemDistanceKm(radii * RS), radii * RS), `${radii} radii`);
+  }
+  assert.ok(Math.abs(saturnSystemDistanceKm(238000) - 238000) < 0.02 * 238000, 'Enceladus within 2% of its distance');
+});
+
+test('Saturn\'s system: squeezed farther out, so Titan and the widest orbits stay near the planet', () => {
+  const titan = saturnSystemDistanceKm(1221865) / RS;
+  assert.ok(titan > 6 && titan < 9, `Titan's orbit shown ${titan} radii out (really 20.3)`);
+  const far = saturnSystemDistanceKm(1.5e7) / RS; // beyond Cassini's farthest orbit
+  assert.ok(far > 10 && far <= 12, `${far} radii`);
+  assert.ok(saturnSystemDistanceKm(AU_KM) <= 14 * RS, 'still near the planet 1 AU out');
+});
+
+test('Saturn\'s system: the shown distance grows steadily with the true one', () => {
+  let prev = 0;
+  for (let r = 1.01 * RS; r < AU_KM; r *= 1.01) {
+    const shown = saturnSystemDistanceKm(r);
+    assert.ok(shown > prev, `at ${r} km`);
+    // Never flattened out so much that orbits pile up on one another.
+    if (prev > 0) assert.ok((shown - prev) / prev > 0.0003, `nearly flat at ${(r / RS).toFixed(1)} radii`);
+    prev = shown;
+  }
+});
+
+test('mapNearPlanets: an anchor can give its own shown distance, as Saturn\'s system does', () => {
+  const saturn = [1.2e9, -4e8, 2e7];
+  const anchor = { posKm: saturn, radiusKm: RS, shownKm: saturnSystemDistanceKm };
+  for (const offset of [[90000, 20000, 5000], [800000, -900000, 300000], [-4e6, 2e6, 1e6]]) {
+    const p = saturn.map((x, k) => x + offset[k]);
+    const r = Math.hypot(...offset);
+    const shown = mapNearPlanets(p, 0, [anchor]);
+    const rel = shown.map((x, k) => x - mapHeliocentric(saturn, 0)[k]);
+    assert.ok(Math.abs(Math.hypot(...rel) - saturnSystemDistanceKm(r)) < 1e-4 * r, `${r} km shown ${Math.hypot(...rel)}`);
+    const cos = rel.reduce((s, x, k) => s + x * offset[k], 0) / (Math.hypot(...rel) * r);
+    assert.ok(cos > 0.99999, 'in its true direction');
+    assert.deepEqual(mapNearPlanets(p, 1, [anchor]), mapHeliocentric(p, 1));
+  }
 });

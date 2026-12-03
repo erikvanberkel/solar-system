@@ -1,5 +1,6 @@
 // Physical facts, display settings and texture paths (relative to textures/)
-// for every body. Moon counts: Minor Planet Center, March 2026.
+// for every body. Moon counts: Minor Planet Center, March 2026. A moon's
+// rotation is its orbit (they are tidally locked).
 
 const tex = (lo, hi) => (hi ? { lo, hi } : { lo });
 
@@ -96,6 +97,14 @@ export const BODIES = [
     arrival: { fromSunDeg: 125, latitudeDeg: -12 },
     facts: { massEarths: 0.0000181, gravity: 0.113, rotationHours: 32.885, orbitDays: 1.370218, tiltDeg: 0, moons: 0, meanTempC: -198 },
     description: 'A salt-water ocean lies under its bright icy crust. Four long cracks at the south pole, the “tiger stripes”, spray it into space as jets of vapour and ice that feed Saturn’s faint E ring.',
+  },
+  {
+    id: 'titan', name: 'Titan', type: 'Moon of Saturn', parent: 'saturn', hotkey: 'n', color: '#e3aa5e',
+    radiusKm: 2574.7, equatorialRadiusKm: 2574.7, polarRadiusKm: 2574.7, frameRadiusKm: 2574.7, frameFactor: 3.5,
+    textures: { map: tex('2k/2k_titan.jpg') },
+    atmosphere: { color: '#e6a860', intensity: 1.0, thickness: 0.15 }, rings: null,
+    facts: { massEarths: 0.0225, gravity: 1.352, rotationHours: 382.69, orbitDays: 15.945, tiltDeg: 0.3, moons: 0, meanTempC: -179 },
+    description: 'Saturn\'s largest moon, bigger than Mercury, and the only moon with a thick atmosphere: nitrogen, denser than Earth\'s, under an orange haze that hides the ground. Below it lie lakes and seas of liquid methane. The Huygens probe landed there in 2005.',
   },
   {
     id: 'uranus', name: 'Uranus', type: 'Ice giant', parent: 'sun', hotkey: '7', color: '#8fdbe6',

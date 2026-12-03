@@ -69,3 +69,11 @@ test('GLSL smoothstep calls have edge0 < edge1 (reversed edges are undefined in 
   }
   assert.deepEqual(bad, []);
 });
+
+test('a moon\'s orbit stays while its planet, or anything in its system, is in focus', () => {
+  const close = { cameraDistanceKm: 3 * 60268, focusRadiusKm: 60268, focusHelioDistanceKm: 226 * RE };
+  assert.equal(orbitOpacityFactor({ id: 'titan', focusId: 'saturn', ...close }), 1);
+  assert.equal(orbitOpacityFactor({ id: 'titan', focusId: 'cassini', focusInSystem: true, ...close, focusRadiusKm: 10 }), 1);
+  assert.equal(orbitOpacityFactor({ id: 'titan', focusId: 'earth', cameraDistanceKm: 3.5 * RE, focusRadiusKm: RE, focusHelioDistanceKm: 77 * RE }), 0);
+  assert.ok(orbitOpacityFactor({ id: 'saturn', focusId: 'saturn', ...close }) < 0.05);
+});

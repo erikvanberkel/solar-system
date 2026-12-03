@@ -58,4 +58,9 @@ Rebuild with `node scripts/fetch-enceladus-map.mjs`.
 repository (https://github.com/mrdoob/three.js, `examples/textures/planets/`),
 MIT licensed, derived from NASA imagery.
 
-Re-download the other maps with `node scripts/fetch-textures.mjs`.
+## Titan
+
+`2k_titan.jpg` is a plain haze made for the app; in visible light Titan's
+surface cannot be seen.
+
+Re-download the other maps, and remake Titan's, with `node scripts/fetch-textures.mjs`.

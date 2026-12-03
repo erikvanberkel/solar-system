@@ -17,6 +17,7 @@ import { createVoyagerScenario } from './scenarios/voyager.js';
 import { createVoyager2Scenario } from './scenarios/voyager2.js';
 import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
+import { createCassiniScenario } from './scenarios/cassini.js';
 import { deviceLimits } from './device.js';
 import { showFailure } from './ui/failure.js';
 
@@ -90,6 +91,7 @@ async function main() {
     // In order of launch.
     createVoyager2Scenario({ scene, camera, world, clock, controller, labels }), // August 1977
     createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // September 1977
+    createCassiniScenario({ scene, camera, world, clock, controller, labels }), // 1997
     createParkerScenario({ scene, camera, world, clock, controller, labels }), // 2018
     createStarlinkScenario({ scene, camera, world, clock, controller }), // 2019
     createJwstScenario({ scene, camera, world, clock, controller, labels }), // 2021

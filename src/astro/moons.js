@@ -11,10 +11,23 @@ const DEG = Math.PI / 180;
  * resonance holds the closest point to the planet at twice the partner's
  * longitude less its own. `partnerW` is the partner's prime meridian (IAU:
  * degrees at J2000, degrees per day). Triton's orbit is a circle.
+ *
+ * Titan's orbit (`fit`) is instead fitted to JPL Horizons (SAT441) over
+ * 2004–2017, the Cassini years, to within 1,000 km: a precessing ellipse in a
+ * fixed plane, its pole an ecliptic J2000 unit vector, longitudes measured in
+ * that plane from its ascending node on the ecliptic, at J2000.
  */
 export const MOONS = {
   io: { planet: 'jupiter', semiMajorKm: 421_800, eccentricity: 0.0041, partnerW: [36.022, 101.3747235] /* Europa */ },
   enceladus: { planet: 'saturn', semiMajorKm: 238_040, eccentricity: 0.0047, partnerW: [357.6, 131.5349316] /* Dione */ },
+  titan: {
+    planet: 'saturn', semiMajorKm: 1_221_865, eccentricity: 0.02871,
+    fit: {
+      pole: [0.087642, 0.456745, 0.88527],
+      meanLongitudeDeg: 327.9521, degPerDay: 22.57697153,
+      periapsisLongitudeDeg: 164.253, periapsisDegPerDay: 0.0014554,
+    },
+  },
   triton: { planet: 'neptune', semiMajorKm: 354_759, eccentricity: 0 },
 };
 export const MOON_IDS = Object.keys(MOONS);
@@ -45,12 +58,33 @@ export function meanAnomaly(id, jd) {
   return (((degrees % 360) + 360) % 360) * DEG;
 }
 
+/** A fitted orbit's position relative to the planet's centre, km, ecliptic J2000. */
+function fittedOffsetKm({ semiMajorKm: a, eccentricity: e, fit }, jd) {
+  const d = jd - J2000_JD;
+  const peri = (fit.periapsisLongitudeDeg + fit.periapsisDegPerDay * d) * DEG;
+  const M = (fit.meanLongitudeDeg + fit.degPerDay * d) * DEG - peri;
+  let E = M;
+  for (let k = 0; k < 4; k++) E = M + e * Math.sin(E); // converges at once for orbits this round
+  const xp = a * (Math.cos(E) - e);
+  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+  const c = Math.cos(peri), s = Math.sin(peri);
+  const u = xp * c - yp * s, v = xp * s + yp * c;
+  // In-plane axes: x at the ascending node on the ecliptic, y a quarter turn on.
+  const z = fit.pole;
+  const l = Math.hypot(z[0], z[1]);
+  const x = [-z[1] / l, z[0] / l, 0];
+  const y = cross(z, x);
+  return [0, 1, 2].map((k) => u * x[k] + v * y[k]);
+}
+
 /**
  * Position relative to the planet's centre, km, ecliptic J2000 (within about 1°).
  * The moon keeps one face to its planet, so on average the planet lies along its
- * prime meridian; the oval orbit swings it a little ahead and behind.
+ * prime meridian; the oval orbit swings it a little ahead and behind. A fitted
+ * orbit (Titan's) is followed instead.
  */
 export function moonOffsetKm(id, jd) {
+  if (MOONS[id].fit) return fittedOffsetKm(MOONS[id], jd);
   const { semiMajorKm, eccentricity } = MOONS[id];
   const { pole, meridian } = bodyOrientation(id, jd);
   const M = meanAnomaly(id, jd);

@@ -42,6 +42,51 @@ export function mapHeliocentric(v, t) {
   return [v[0] * f, v[1] * f, v[2] * f];
 }
 
+export const SATURN_RADIUS_KM = 60268;
+const SATURN_SYSTEM = {
+  trueWithinKm: 3.5 * SATURN_RADIUS_KM, // out past the rings and Enceladus
+  squeezedFromKm: 20 * SATURN_RADIUS_KM, // Titan's orbit and beyond: ...
+  factor: 0.4, // ... at this fraction of the distance, ...
+  slowFromKm: 5 * SATURN_RADIUS_KM, // ... and from here growing ever more slowly,
+  slowKm: 1.2 * SATURN_RADIUS_KM, // by this much for every e-fold
+};
+
+/**
+ * Saturn's system in the viewable scale: how far from Saturn's centre a point
+ * at true distance r (km) is shown. True out past the rings and Enceladus, so
+ * dives between the rings and the planet are shown as they were; then
+ * squeezed, Titan's orbit to under half its size; farther out the distance
+ * grows ever more slowly (with the logarithm), so even a point an AU away is
+ * shown near the planet. It always grows with the true distance, so orbits
+ * keep their order. A planet anchor's `shownKm` (see mapNearPlanets).
+ */
+export function saturnSystemDistanceKm(r) {
+  const { trueWithinKm, squeezedFromKm, factor, slowFromKm, slowKm } = SATURN_SYSTEM;
+  const squeezed = r * Math.pow(factor, smoothstep(Math.log(trueWithinKm), Math.log(squeezedFromKm), Math.log(r)));
+  return squeezed <= slowFromKm ? squeezed : slowFromKm + slowKm * Math.log1p((squeezed - slowFromKm) / slowKm);
+}
+
+/** Saturn as an anchor for mapNearPlanets, given where it is (heliocentric km): its system's own scale. */
+export const saturnSystemAnchor = (posKm) => ({ posKm, radiusKm: SATURN_RADIUS_KM, shownKm: saturnSystemDistanceKm });
+
+/**
+ * Where a moon is shown at scale t, heliocentric ecliptic km, from where its
+ * planet (`planetId`) truly is and the moon's offset from it: at its true
+ * distance from the shown planet (planets keep their true size in both scales),
+ * except in Saturn's system, which has a scale of its own.
+ */
+export function mapMoon(planetId, planetKm, offsetKm, t) {
+  const p = [0, 1, 2].map((k) => planetKm[k] + offsetKm[k]);
+  if (planetId === 'saturn') return mapInSaturnSystem(p, t, planetKm);
+  const shown = mapHeliocentric(planetKm, t);
+  return [0, 1, 2].map((k) => shown[k] + offsetKm[k]);
+}
+
+/** A point in Saturn's system (heliocentric km), as shown at scale t: see saturnSystemDistanceKm. */
+export function mapInSaturnSystem(p, t, saturnKm) {
+  return mapNearPlanets(p, t, [saturnSystemAnchor(saturnKm)]);
+}
+
 const CLEAR_HALF_RADII = 10; // the clearance is halfway between its two limits this many radii out
 const CLEAR_FADE_KM = [1 * AU_KM, 6 * AU_KM]; // true distance over which a planet's influence dies away
 
@@ -56,6 +101,8 @@ const CLEAR_FADE_KM = [1 * AU_KM, 6 * AU_KM]; // true distance over which a plan
  * shown distance still shrinks all the way in and grows all the way out, so a
  * flyby reads as a swing past the planet. A few AU away the plain mapping is
  * back in full. At t = 1 the result is the point itself.
+ * An anchor may instead give `shownKm(r)`, its own distance from the centre
+ * (as Saturn's system does: see saturnSystemDistanceKm).
  */
 export function mapNearPlanets(p, t, anchors) {
   const base = mapHeliocentric(p, t);
@@ -67,9 +114,13 @@ export function mapNearPlanets(p, t, anchors) {
     const rel = [p[0] - a.posKm[0], p[1] - a.posKm[1], p[2] - a.posKm[2]];
     const r = Math.hypot(rel[0], rel[1], rel[2]);
     if (r === 0 || r >= CLEAR_FADE_KM[1]) continue;
-    const [lo, hi] = a.clearRadii;
     const fade = 1 - smoothstep(Math.log(CLEAR_FADE_KM[0]), Math.log(CLEAR_FADE_KM[1]), Math.log(r));
-    const clear = a.radiusKm * (lo + ((hi - lo) * r) / (r + CLEAR_HALF_RADII * a.radiusKm)) * fade;
+    let clear;
+    if (a.shownKm) clear = a.shownKm(r) * fade;
+    else {
+      const [lo, hi] = a.clearRadii;
+      clear = a.radiusKm * (lo + ((hi - lo) * r) / (r + CLEAR_HALF_RADII * a.radiusKm)) * fade;
+    }
 
     // In the viewable scale: where the plain mapping puts the point relative to the planet.
     const planet0 = mapHeliocentric(a.posKm, 0);

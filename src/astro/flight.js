@@ -1,6 +1,6 @@
 // A spacecraft's flight through the app's solar system, from tracks published
 // by JPL: one around the Sun for the whole flight and one around a planet for
-// each close pass. Pure logic, shared by the Voyager and Parker scenarios.
+// each close pass. Pure logic, shared by the Voyager, Parker and Cassini scenarios.
 import { createTrack } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { mapNearPlanets, smoothstep } from '../scale.js';
@@ -12,10 +12,16 @@ const len = (v) => Math.hypot(v[0], v[1], v[2]);
  * encounters: the close passes, each { body, track, radiusKm, blendKm, clearRadii }.
  * Within blendKm[0] of the planet the path is the real path relative to that
  * planet, hung on the app's planet (which sits up to a million km from where
- * the real one was); beyond blendKm[1] it is the real path around the Sun.
- * clearRadii: how far from the planet's centre, in planet radii, the viewable
- * scale shows a pass (see mapNearPlanets). A track that starts at launch also
+ * the real one was); beyond blendKm[1] it is the real path around the Sun, or
+ * around a planet whose encounter comes earlier in the list (a moon's flyby
+ * refines the path around its planet). A track that starts at launch also
  * covers the wait on the ground before it.
+ * How the viewable scale shows a pass: a planet gives clearRadii, how far from
+ * its centre in planet radii (see mapNearPlanets), or shownKm, its own mapping
+ * (Saturn's system). A moon gives instead shownAt(planets, t), where it is
+ * shown, and holdKm: within holdKm[1] of it the shown path leans toward its
+ * true offset from the moon, fully so within holdKm[0], so a close flyby is
+ * shown at its real distance even where the moon's surroundings are squeezed.
  * orbitMu: given, the flight carries on round its last orbit after the data
  * ends instead of coasting in a straight line (see createTrack).
  */
@@ -40,7 +46,24 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
     return p;
   }
 
-  const anchors = (planets) => bodies.map((e) => ({ posKm: planets[e.body], radiusKm: e.radiusKm, clearRadii: e.clearRadii }));
+  const anchors = (planets) => bodies
+    .filter((e) => e.clearRadii || e.shownKm)
+    .map((e) => ({ posKm: planets[e.body], radiusKm: e.radiusKm, clearRadii: e.clearRadii, shownKm: e.shownKm }));
+  const moons = bodies.filter((e) => e.holdKm);
+
+  /** Position p (true, heliocentric km) as shown at scale t. */
+  function display(p, t, planets) {
+    const shown = mapNearPlanets(p, t, anchors(planets));
+    for (const m of moons) {
+      const moon = planets[m.body];
+      const rel = [p[0] - moon[0], p[1] - moon[1], p[2] - moon[2]];
+      const w = 1 - smoothstep(Math.log(m.holdKm[0]), Math.log(m.holdKm[1]), Math.log(len(rel)));
+      if (w <= 0 || t >= 1) continue;
+      const at = m.shownAt(planets, t);
+      for (let k = 0; k < 3; k++) shown[k] += w * (at[k] + rel[k] - shown[k]);
+    }
+    return shown;
+  }
 
   return {
     launchJd,
@@ -51,9 +74,11 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
     positionKm,
     /** The planets to hold clear of when mapping a position for display (see mapNearPlanets). */
     anchors,
+    /** A position (true heliocentric km) as shown at scale t, given where the planets are. */
+    display,
     /** Position as shown at scale t (0 viewable … 1 true), heliocentric ecliptic km. */
     displayKm(jd, t, planets = heliocentricPositions(jd)) {
-      return mapNearPlanets(positionKm(jd, planets), t, anchors(planets));
+      return display(positionKm(jd, planets), t, planets);
     },
     /** Position (km) and velocity (km/s) around the Sun, as JPL has them (not hung on the app's planets). */
     heliocentricState(jd) {

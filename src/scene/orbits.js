@@ -5,13 +5,14 @@ import {
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
-import { mapHeliocentric, moonOffsetFactor } from '../scale.js';
+import { mapHeliocentric, mapMoon, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
 import { KM_PER_UNIT } from './units.js';
 
 const N = 1024;
 const MOON_N = 256;
 const MOON_PERIOD_DAYS = 27.321661;
+const IN_SYSTEM = 2; // the focus is in a moon's system within this many times the moon's distance from its planet
 const OPACITY = 0.45;
 
 /**
@@ -74,12 +75,14 @@ export function createOrbits(scene, world) {
       }
       moon.geometry.attributes.position.needsUpdate = true;
 
+      // Each moon's orbit round its shown planet, drawn as the moon itself is (see mapMoon).
       for (const id of MOON_IDS) {
         const entry = lines.get(id);
-        const planet = world.positionKm(MOONS[id].planet);
+        const { planet } = MOONS[id];
+        const planetKm = world.trueHeliocentricKm(planet);
         for (let k = 0; k <= MOON_N; k++) {
-          const s = eclToScene(moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N));
-          write(entry, k, [planet[0] + s[0], planet[1] + s[1], planet[2] + s[2]], o);
+          const m = moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N);
+          write(entry, k, eclToScene(mapMoon(planet, planetKm, m, t)), o);
         }
         entry.geometry.attributes.position.needsUpdate = true;
       }
@@ -91,8 +94,12 @@ export function createOrbits(scene, world) {
         focusRadiusKm: world.radiusKm(focusId),
         focusHelioDistanceKm: Math.hypot(f0[0], f0[1], f0[2]),
       };
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       for (const [id, entry] of lines) {
-        const k = orbitOpacityFactor({ id, ...fade });
+        const parent = BODY_BY_ID[id].parent;
+        const focusInSystem = parent !== 'sun'
+          && dist(f0, world.positionKm(parent)) < IN_SYSTEM * dist(world.positionKm(id), world.positionKm(parent));
+        const k = orbitOpacityFactor({ id, focusInSystem, ...fade });
         entry.material.opacity = OPACITY * k;
         entry.line.visible = k > 0.001;
       }

@@ -1,7 +1,7 @@
 # Solar System
 
 A photo-real 3D solar system that runs in your browser: the Sun, the eight planets, the
-Moon and the moons Io (Jupiter), Enceladus (Saturn) and Triton (Neptune), at their real positions for the date shown. Fly to any body, look at it up
+Moon and the moons Io (Jupiter), Enceladus and Titan (Saturn) and Triton (Neptune), at their real positions for the date shown. Fly to any body, look at it up
 close, then zoom out to see where it sits among the others. A switch turns the whole
 system smoothly into **true scale**.
 
@@ -31,10 +31,11 @@ to try this on a computer, or `?full` to lift the limit.
 |---|---|
 | Rotate around the focused body | Drag |
 | Zoom (from just above the surface out to the whole system) | Scroll wheel / pinch |
-| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus, `R` for Triton |
+| Fly to a body | Click it, its label, or its name in the list · keys `1`–`8`, `M` for the Moon, `I` for Io, `E` for Enceladus, `N` for Titan, `R` for Triton |
 | Whole system | `0` or **Overview** |
 | Start / stop the Voyager 2 scenario | `G` (for its Grand Tour) or **Voyager 2** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
+| Start / stop the Cassini scenario | `C` or **Cassini** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
@@ -72,7 +73,7 @@ The address can open the app straight into a scenario, and at a step of it:
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
 
-`scenario` is one of `voyager2`, `voyager1`, `parker`, `starlink`, `jwst`; `step` is
+`scenario` is one of `voyager2`, `voyager1`, `cassini`, `parker`, `starlink`, `jwst`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
 pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
 
@@ -80,6 +81,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 |---|---|
 | `voyager2` | `launch`, `jupiter`, `saturn`, `uranus`, `neptune`, `interstellar`, `today` |
 | `voyager1` | `launch`, `jupiter`, `saturn`, `portrait`, `interstellar`, `lightday`, `today` |
+| `cassini` | `launch`, `venus1`, `venus2`, `earth`, `jupiter`, `arrival`, `huygens`, `smile`, `plume`, `finale`, `end` |
 | `parker` | `launch`, `venus1`, `firstPass`, `corona`, `venus7`, `closest`, `today` |
 | `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
 | `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
@@ -129,8 +131,40 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   in than it was, though always clear of the planet and of Saturn's rings. The app's
   planets are only approximately where the real ones were, so near a planet the path
   is the real path relative to that planet. At true scale it passes Io
-  as it really did, about 20,000 km away on 5 March 1979. Titan and the other moons
-  Voyager visited are not in the app. `npm run fetch-voyager` re-downloads the trajectory.
+  as it really did, about 20,000 km away on 5 March 1979. Titan is in the app too, but
+  Voyager 1's pass 6,500 km from it is not drawn to the app's Titan, so in the viewable
+  scale the two are far apart. `npm run fetch-voyager` re-downloads the trajectory.
+
+- **Cassini:** the orbiter's flight from launch on 15 October 1997 to its plunge into
+  Saturn on 15 September 2017, along the trajectory JPL publishes: two Venus flybys,
+  one of Earth and one of Jupiter on the way out, then thirteen years and 294 orbits
+  around Saturn, with 127 close flybys of Titan and the dives past Enceladus, ending in
+  22 dives through the gap between the rings and the planet.
+  - **Milestones** in the card (launch, the four flybys, arrival, Huygens landing on
+    Titan, the Day the Earth Smiled, the deepest dive through Enceladus's plume, the
+    Grand Finale, the end) jump the clock there. The clock waits for the camera.
+  - **Follow** circles the spacecraft and, in orbit, turns with it round Saturn, so the
+    planet stays where it is in the picture. **On board** faces Saturn, Earth, ahead, or
+    the **Next stop**: the next planet on the way out, then the next close flyby of
+    Titan or Enceladus. The card counts down to it and, in orbit, counts the orbits and
+    Titan flybys.
+  - **Auto pace** runs the clock so that a loop round Saturn takes a second or two,
+    however long it really took, and slows down for each close moon flyby and each
+    milestone: about 18 minutes from launch to the end.
+  - Around Saturn only the last two loops and the next are drawn; thirteen years of them
+    would be a ball of wool.
+  - The spacecraft is NASA's model, drawn 1,000 times its real size, its dish turned to
+    Earth. The Huygens probe on its side is gone after its release on 25 December 2004.
+
+  Saturn's system has a scale of its own in the viewable scale: true out past the rings
+  and Enceladus, so the dives between the rings and the planet are where they were,
+  then squeezed, Titan's orbit to a third of its size, and farther out ever more
+  (`saturnSystemDistanceKm` in `src/scale.js`). Close to Titan or Enceladus the path is
+  shown at its real distance from the moon. True scale shows it all as it was. Titan's
+  orbit is fitted to JPL's for 2004–2017, within 1,000 km, and Enceladus follows its
+  resonance with Dione, within 0.3°; near a moon the path is the real path relative to
+  the app's moon, so the dives through Enceladus's jets go through the jets drawn at its
+  south pole. `npm run fetch-cassini` re-downloads the trajectory.
 
 - **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
   along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
@@ -272,6 +306,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - `node scripts/fetch-ground-stations.mjs` refreshes the Starlink ground stations.
 - `node scripts/fetch-voyager.mjs` re-downloads Voyager 1's trajectory from JPL Horizons;
   `node scripts/fetch-voyager.mjs 2` Voyager 2's.
+- `node scripts/fetch-cassini.mjs` re-downloads Cassini's trajectory from JPL Horizons,
+  with every orbit of Saturn and every close flyby of Titan and Enceladus.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
   Horizons, hourly, and keeps only the samples needed to reproduce it.
@@ -279,6 +315,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   into the parts that move (a one-off, like the Voyager converter).
 - `scripts/convert-parker-model.mjs` turned NASA's Parker model into `models/parker.*`,
   with its two textures (a one-off, like the Voyager converter).
+- `scripts/convert-cassini-model.mjs` turned NASA's Cassini-Huygens model into
+  `models/cassini.*`, with the Huygens probe as a part that can be hidden.
 - `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
   (a one-off; see the file for how to run it).
 - `window.sim` in the browser console exposes the running simulation for debugging.
@@ -328,6 +366,11 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Parker Solar Probe trajectory: NASA/JPL Horizons. Milestones: NASA; the corona crossing from
   Kasper et al., Physical Review Letters 127, 255101 (2021). Model: "Parker Solar Probe" from
   NASA 3D Resources.
+- Cassini trajectory, and the orbits of Titan and Enceladus (fitted to SAT441): NASA/JPL
+  Horizons. Milestones: NASA/JPL and ESA. Model: "Cassini-Huygens (A)" from NASA 3D Resources.
+- Enceladus map: Cassini ISS global mosaic, NASA/JPL/Space Science Institute, via the
+  [USGS Astrogeology Science Center](https://astrogeology.usgs.gov) (public domain).
+  Titan's map is a plain haze made for the app: in visible light that is all there is to see.
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).
 

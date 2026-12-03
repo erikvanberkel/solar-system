@@ -1,0 +1,176 @@
+{
+ "source": "NASA 3D Resources, \"Cassini-Huygens (A)\"",
+ "units": "metres; the high-gain antenna opens toward +Y",
+ "radiusM": 11.15,
+ "vertexCount": 22183,
+ "indexCount": 77172,
+ "parts": {
+  "huygens": [
+   5,
+   9
+  ]
+ },
+ "normalsOffset": 266196,
+ "uvsOffset": 332748,
+ "indicesOffset": 510212,
+ "materials": [
+  {
+   "name": "aluminum",
+   "color": [
+    0.4953,
+    0.4953,
+    0.4953
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "black_krinkle",
+   "color": [
+    0.1843,
+    0.1843,
+    0.1843
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "dish_AO",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "cassini-dish_ao.webp"
+  },
+  {
+   "name": "foil_gold",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "cassini-foil_gold.webp"
+  },
+  {
+   "name": "foil_gold_2",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "cassini-foil_gold_2.webp"
+  },
+  {
+   "name": "foil_gold",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "cassini-foil_gold.webp"
+  },
+  {
+   "name": "plastic_dark",
+   "color": [
+    0.2076,
+    0.2076,
+    0.2076
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "plastic_white",
+   "color": [
+    0.927,
+    0.927,
+    0.927
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  },
+  {
+   "name": "tex_01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "cassini-foil_gold.webp"
+  },
+  {
+   "name": "tex_01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "cassini-foil_gold.webp"
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 9444,
+   "material": 0
+  },
+  {
+   "start": 9444,
+   "count": 5904,
+   "material": 1
+  },
+  {
+   "start": 15348,
+   "count": 8358,
+   "material": 2
+  },
+  {
+   "start": 23706,
+   "count": 31551,
+   "material": 3
+  },
+  {
+   "start": 55257,
+   "count": 144,
+   "material": 4
+  },
+  {
+   "start": 55401,
+   "count": 1980,
+   "material": 5
+  },
+  {
+   "start": 57381,
+   "count": 16149,
+   "material": 6
+  },
+  {
+   "start": 73530,
+   "count": 3066,
+   "material": 7
+  },
+  {
+   "start": 76596,
+   "count": 540,
+   "material": 8
+  },
+  {
+   "start": 77136,
+   "count": 36,
+   "material": 9
+  }
+ ]
+}

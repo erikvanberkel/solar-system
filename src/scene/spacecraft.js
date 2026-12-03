@@ -16,6 +16,7 @@ function loadTexture(url) {
  * scripts/convert-voyager-model.mjs): a JSON header and one binary holding
  * positions, normals, optionally texture coordinates, and indices, with a
  * material per group. A material may name a texture file beside the model.
+ * `parts` names sets of materials that can be hidden together (Cassini's Huygens probe).
  */
 export async function loadSpacecraftModel(baseUrl) {
   const [header, buffer] = await Promise.all([
@@ -45,7 +46,7 @@ export async function loadSpacecraftModel(baseUrl) {
       side: THREE.DoubleSide,
     });
   });
-  return { mesh: new THREE.Mesh(geometry, materials), radiusM: header.radiusM };
+  return { mesh: new THREE.Mesh(geometry, materials), radiusM: header.radiusM, parts: header.parts ?? {} };
 }
 
 /**
@@ -75,6 +76,10 @@ export function createSpacecraftView({ id, name, color, model, magnify }) {
     hidden: true,
     radiusKm: (model.radiusM * magnify) / 1000,
     setTextureSet: async () => {},
+    /** Shows or hides a named part of the model (see loadSpacecraftModel). */
+    setPartVisible(name, on) {
+      for (const i of model.parts[name] ?? []) model.mesh.material[i].visible = on;
+    },
     /** Points the model's +Y axis along dir (scene frame); roll is held against ecliptic north, like a star lock. */
     pointAt(dir) {
       y.copy(dir).normalize();

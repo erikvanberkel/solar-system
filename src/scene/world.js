@@ -3,7 +3,7 @@ import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
 import { bodyOrientation, moonOrientation, sceneBasis } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
-import { mapHeliocentric, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
+import { mapHeliocentric, mapMoon, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
 import { MOONS, MOON_IDS, moonOffsetKm } from '../astro/moons.js';
 import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
@@ -58,11 +58,11 @@ export function createWorld(scene, store, { makeView } = {}) {
         bases.set(body.id, sceneBasis(bodyOrientation(body.id, jd)));
         if (!MOONS[body.id]) posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
       }
-      // Their planets keep their true size in both scales, and so do these orbits.
+      // Their planets keep their true size in both scales, and so do these orbits,
+      // but for Saturn's system, which has a scale of its own (see mapMoon).
       for (const id of MOON_IDS) {
-        const planet = posKm.get(MOONS[id].planet);
-        const offset = eclToScene(moonOffsetKm(id, jd));
-        posKm.set(id, planet.map((x, k) => x + offset[k]));
+        const { planet } = MOONS[id];
+        posKm.set(id, eclToScene(mapMoon(planet, helio[planet], moonOffsetKm(id, jd), t)));
       }
       const geo = [0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]);
       const earth = mapHeliocentric(helio.earth, t);

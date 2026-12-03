@@ -93,7 +93,7 @@ export function moonGeocentric(jd) {
   return [r * cl * Math.cos(lon * DEG), r * cl * Math.sin(lon * DEG), r * Math.sin(lat * DEG)];
 }
 
-/** Heliocentric ecliptic J2000 positions (km) of every body at jd. */
+/** Heliocentric ecliptic J2000 positions (km) of every body at jd, Saturn's moons included. */
 export function heliocentricPositions(jd) {
   const out = { sun: [0, 0, 0] };
   for (const id of PLANET_IDS) out[id] = planetHeliocentric(id, jd);

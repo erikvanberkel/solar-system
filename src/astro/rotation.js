@@ -25,6 +25,7 @@ export const IAU = {
   // IAU's W0 of 6.32 runs 4.35° ahead of JPL Horizons (2014–2027), so it is taken off
   // here: the prime meridian then faces Saturn and the orbit built on it fits.
   enceladus: { ra: [40.66, -0.036], dec: [83.52, -0.004], W: [1.97, 262.7318996] },
+  titan: { ra: [39.4827, 0], dec: [83.4279, 0], W: [186.5855, 22.5769768] },
 };
 
 /** Pole and prime-meridian unit vectors (ecliptic J2000) of a body at jd. */

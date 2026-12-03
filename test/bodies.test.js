@@ -5,8 +5,9 @@ import { BODIES, BODY_BY_ID } from '../src/data/bodies.js';
 import { PLANET_IDS } from '../src/astro/ephemeris.js';
 
 test('bodies are the Sun, the planets and their moons in UI order', () => {
-  assert.deepEqual(BODIES.map((b) => b.id), ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'enceladus', 'uranus', 'neptune', 'triton']);
-  for (const id of ['sun', 'moon', 'io', 'enceladus', 'triton', ...PLANET_IDS]) assert.equal(BODY_BY_ID[id].id, id);
+  assert.deepEqual(BODIES.map((b) => b.id), ['sun', 'mercury', 'venus', 'earth', 'moon', 'mars', 'jupiter', 'io', 'saturn', 'enceladus', 'titan', 'uranus', 'neptune', 'triton']);
+  for (const id of ['sun', 'moon', 'io', 'enceladus', 'titan', 'triton', ...PLANET_IDS]) assert.equal(BODY_BY_ID[id].id, id);
+  for (const id of ['enceladus', 'titan']) assert.equal(BODY_BY_ID[id].parent, 'saturn');
 });
 
 test('every texture file exists', () => {
