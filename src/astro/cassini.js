@@ -1,12 +1,12 @@
 // Cassini's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make thirteen years of
 // orbits watchable, and the milestones along the way.
-import { createFlight } from './flight.js';
+import { createFlight, easedCap } from './flight.js';
 import { createTrack } from './trajectory.js';
 import { jdFromDate, nicestSpeed } from './time.js';
 import { saturnSystemDistanceKm, mapInSaturnSystem, SATURN_RADIUS_KM } from '../scale.js';
 
-export { currentMilestone } from './flight.js';
+export { currentMilestone, milestoneSlow } from './flight.js';
 export { SATURN_RADIUS_KM };
 
 const shownInSaturnSystem = (id) => (planets, t) => mapInSaturnSystem(planets[id], t, planets.saturn);
@@ -95,12 +95,6 @@ const MONTH_S = 31557600 / 12;
 // Around Saturn, on screen: a radian of the sweep round the planet takes at most this long.
 const SECONDS_PER_RADIAN = 0.12;
 const FLYBY_SPEED = 10800; // through a close pass of a moon
-// The clock eases toward a slow stretch so it cannot step over it in one
-// frame: this many seconds on screen from anywhere to it, at the most.
-const EASE_S = 0.1;
-
-/** A speed cap of `speed` within `days` of a moment, easing off outside: `fromDays` is how far from it the clock is. */
-const easedCap = (fromDays, days, speed) => Math.max(speed, ((Math.abs(fromDays) - days) * 86400) / EASE_S);
 
 /**
  * Clock speed (simulated seconds per second) that makes the flight watchable.
@@ -190,11 +184,4 @@ export function milestones(events) {
       text: `On 15 September 2017 it plunged into Saturn's atmosphere at ${Math.round(events.endSpeedKmS)} km/s, sending data to the last, and burned up like a meteor. Its last signal, 83 minutes on the way, reached Earth at 11:55 UTC.`,
     },
   ];
-}
-
-/** The speed cap at time jd from the milestones (see milestones), easing off away from them. */
-export function milestoneSlow(list, jd) {
-  let cap = Infinity;
-  for (const m of list) if (m.slow) cap = Math.min(cap, easedCap(jd - m.jd, ...m.slow));
-  return cap;
 }

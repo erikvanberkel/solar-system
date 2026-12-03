@@ -40,6 +40,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
+| Start / stop the Artemis I scenario | `A` or **Artemis I** in the list |
 | Pause / play | `Space` |
 | Slower / faster (past zero runs time backwards) | `,` / `.` |
 | Jump to the current date and time | **Now** |
@@ -74,7 +75,7 @@ The address can open the app straight into a scenario, and at a step of it:
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
 
-`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `parker`, `starlink`, `jwst`; `step` is
+`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
 pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
 
@@ -87,6 +88,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 | `parker` | `launch`, `venus1`, `firstPass`, `corona`, `venus7`, `closest`, `today` |
 | `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
 | `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
+| `artemis1` | `launch`, `flyby`, `dro`, `farthest`, `leaveDro`, `returnFlyby`, `splashdown` |
 
 ### The scenarios
 
@@ -265,6 +267,25 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     The rocket's climb from Kourou is not shown: no tracking data covers it.
     `npm run fetch-jwst` re-downloads the trajectory.
 
+- **Artemis I:** Orion's uncrewed flight round the Moon in November and December 2022,
+  along NASA's as-flown trajectory: out past the Moon 130 km above its far side, half a
+  lap of a distant retrograde orbit up to 94,000 km from it, 432,000 km from Earth at the
+  farthest, and back past the Moon to the top of the atmosphere.
+  - **Milestones** in the card (on to the Moon, the outbound flyby, into the distant
+    orbit, farthest from Earth, leaving the orbit, the return flyby, home) jump the clock
+    there. **Auto pace** plays the 25 days in about three minutes, slowing past the Moon,
+    near Earth and for each burn, and stops where the path ends.
+  - **Follow** circles Orion and turns with it round whichever of Earth and the Moon is
+    nearer. **On board** faces the Moon, Earth or ahead.
+  - The path starts two hours after lift-off, after the burn that sent Orion to the
+    Moon, and ends a minute before it met the atmosphere at 11 km/s: JPL's trajectory
+    covers no more. Near the Moon it is hung on the app's Moon, so the flybys pass at
+    their real height; in the viewable scale, where the Moon is drawn closer to Earth,
+    the distant orbit is squeezed with it.
+  - Orion is a simple model made for the app from its published dimensions (there is no
+    NASA model of it), drawn 1,000 times its real size, its nose along its path.
+    `npm run fetch-artemis` re-downloads the trajectory.
+
 ## What's realistic
 
 - Planet positions from JPL's approximate planetary elements (accurate to well under a
@@ -328,8 +349,10 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   with every orbit of Saturn and every close flyby of Titan and Enceladus.
 - `node scripts/fetch-iss.mjs` refreshes the ISS element set from CelesTrak.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
+- `node scripts/fetch-artemis.mjs` re-downloads Orion's Artemis I trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
   Horizons, hourly, and keeps only the samples needed to reproduce it.
+- `node scripts/build-orion-model.mjs` builds the simple Orion model, `models/orion.*`.
 - `scripts/convert-jwst-model.mjs` turned NASA's Webb model into `models/jwst.*`, split
   into the parts that move (a one-off, like the Voyager converter).
 - `scripts/convert-parker-model.mjs` turned NASA's Parker model into `models/parker.*`,
@@ -388,11 +411,11 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - Parker Solar Probe trajectory: NASA/JPL Horizons. Milestones: NASA; the corona crossing from
   Kasper et al., Physical Review Letters 127, 255101 (2021). Model: "Parker Solar Probe" from
   NASA 3D Resources.
-- Cassini trajectory, and the orbits of Titan and Enceladus (fitted to SAT441): NASA/JPL
+- Cassini trajectory, and Titan's orbit (fitted to SAT441): NASA/JPL
   Horizons. Milestones: NASA/JPL and ESA. Model: "Cassini-Huygens (A)" from NASA 3D Resources.
-- Enceladus map: Cassini ISS global mosaic, NASA/JPL/Space Science Institute, via the
-  [USGS Astrogeology Science Center](https://astrogeology.usgs.gov) (public domain).
-  Titan's map is a plain haze made for the app: in visible light that is all there is to see.
+- Artemis I trajectory: NASA/JSC as-flown navigation data via NASA/JPL Horizons. Milestones:
+  NASA. The Orion model is made for the app.
+- Titan's map is a plain haze made for the app: in visible light that is all there is to see.
 - Rotation models: IAU Working Group on Cartographic Coordinates and Rotational Elements.
 - Rendering: [three.js](https://threejs.org) (MIT).
 

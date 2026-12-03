@@ -1,0 +1,73 @@
+{
+ "source": "built by scripts/build-orion-model.mjs from Orion's published dimensions",
+ "units": "metres; +Y toward the crew module's nose, the solar array wings in an X across it",
+ "radiusM": 9.7,
+ "vertexCount": 1364,
+ "indexCount": 3456,
+ "normalsOffset": 16368,
+ "indicesOffset": 20460,
+ "materials": [
+  {
+   "name": "crew module",
+   "color": [
+    0.84,
+    0.84,
+    0.82
+   ],
+   "metalness": 0.1,
+   "roughness": 0.6
+  },
+  {
+   "name": "service module",
+   "color": [
+    0.72,
+    0.72,
+    0.7
+   ],
+   "metalness": 0.3,
+   "roughness": 0.5
+  },
+  {
+   "name": "solar arrays",
+   "color": [
+    0.09,
+    0.13,
+    0.27
+   ],
+   "metalness": 0.4,
+   "roughness": 0.35
+  },
+  {
+   "name": "engine",
+   "color": [
+    0.22,
+    0.22,
+    0.22
+   ],
+   "metalness": 0.6,
+   "roughness": 0.4
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 1440,
+   "material": 0
+  },
+  {
+   "start": 1440,
+   "count": 1008,
+   "material": 1
+  },
+  {
+   "start": 2448,
+   "count": 432,
+   "material": 2
+  },
+  {
+   "start": 2880,
+   "count": 576,
+   "material": 3
+  }
+ ]
+}

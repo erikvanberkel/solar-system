@@ -10,7 +10,7 @@ it ships and move it to **Built**.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
 - [x] **Cassini** — launch to the plunge into Saturn: four gravity assists, then 294 orbits,
   127 Titan flybys and the dives through Enceladus's plume and between the rings and the
-  planet. Added Titan and Enceladus, and a scale of its own for Saturn's system.
+  planet. Added Titan, and a scale of its own for Saturn's system.
 - [x] **International Space Station** — where it is now, at its real size above Earth;
   orbital sunsets and sunrises, the view down from on board.
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
@@ -18,6 +18,8 @@ it ships and move it to **Built**.
 - [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off;
   trips show how a message travels by radio, laser and fibre.
 - [x] **Webb** — separation to L2, unfolding on its real timeline.
+- [x] **Artemis I** — Orion's as-flown path out past the Moon, half a lap of the distant
+  retrograde orbit and home; a simple Orion model made for the app.
 
 ## Next up
 
@@ -29,9 +31,9 @@ Nothing assessed is waiting; see the ideas below.
 
 Nothing below has been checked for data, models or fit.
 
-- [ ] **Artemis I** (late 2022) — Orion's loop out past the Moon and back.
-- [ ] **Apollo 11** (July 1969) — to the Moon and back. Unknown whether a trajectory
-  is published anywhere usable.
+- [ ] **Apollo 11** (July 1969) — to the Moon and back. Checked December 2026: JPL
+  Horizons has only the spent S-IVB stage, not the command module, so the crew's own
+  path is not available there. Skipped until a usable trajectory turns up.
 - [ ] **New Horizons at Pluto** (flyby July 2015) — needs Pluto and Charon in the app.
 
 ## Would unlock more
@@ -42,4 +44,4 @@ Things the app lacks that several scenarios above run into.
   1's Titan pass (1980) is not hung on the app's Titan yet.
 - Uranus's rings: Voyager 2.
 - Dwarf planets: New Horizons.
-- A rocket ascent from the ground: Webb and Apollo start in orbit without it.
+- A rocket ascent from the ground: Webb, Artemis I and Apollo start past it.

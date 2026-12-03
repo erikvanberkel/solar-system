@@ -108,3 +108,20 @@ export function currentMilestone(list, jd) {
   for (const m of list) if (m.jumpJd <= jd) current = m;
   return current;
 }
+
+// The clock eases toward a slow stretch so it cannot step over it in one
+// frame: this many seconds on screen from anywhere to it, at the most.
+const EASE_S = 0.1;
+
+/** A speed cap of `speed` within `days` of a moment, easing off outside: `fromDays` is how far from it the clock is. */
+export const easedCap = (fromDays, days, speed) => Math.max(speed, ((Math.abs(fromDays) - days) * 86400) / EASE_S);
+
+/**
+ * The speed cap at time jd from a list of milestones, each slowing the clock
+ * to `slow[1]` within `slow[0]` days of its `jd`, easing off away from them.
+ */
+export function milestoneSlow(list, jd) {
+  let cap = Infinity;
+  for (const m of list) if (m.slow) cap = Math.min(cap, easedCap(jd - m.jd, ...m.slow));
+  return cap;
+}
