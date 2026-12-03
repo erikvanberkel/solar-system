@@ -7,6 +7,7 @@ import { eclToScene } from '../astro/frames.js';
 import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
 import { mapHeliocentric, mapMoon, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
+import { createSmoothLine } from './smoothLine.js';
 import { KM_PER_UNIT } from './units.js';
 
 const N = 1024;
@@ -27,16 +28,9 @@ export function createOrbits(scene, world) {
   const lines = new Map();
 
   function makeLine(id, count) {
-    const pos = new Float32Array(count * 3);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
-    const material = new THREE.LineBasicMaterial({
-      color: BODY_BY_ID[id].color, transparent: true, opacity: OPACITY, depthWrite: false,
-    });
-    const line = new THREE.Line(geometry, material);
-    line.frustumCulled = false;
-    group.add(line);
-    lines.set(id, { line, pos, material, geometry });
+    const line = createSmoothLine({ capacity: count, color: BODY_BY_ID[id].color, opacity: OPACITY });
+    group.add(line.mesh);
+    lines.set(id, { line, pos: line.positions, count });
   }
   for (const id of AROUND_SUN_IDS) makeLine(id, N + 1);
   makeLine('moon', MOON_N + 1);
@@ -63,7 +57,7 @@ export function createOrbits(scene, world) {
         const el = orbitalElements(id, jd);
         const Es = orbitAnomalies(solveKepler(el.M, el.e), N);
         for (let k = 0; k <= N; k++) write(entry, k, eclToScene(mapHeliocentric(positionOnOrbit(el, Es[k]), t)), o);
-        entry.geometry.attributes.position.needsUpdate = true;
+        entry.line.commit(entry.count);
       }
 
       const moon = lines.get('moon');
@@ -73,7 +67,7 @@ export function createOrbits(scene, world) {
         const g = eclToScene(moonGeocentric(jd + (k * MOON_PERIOD_DAYS) / MOON_N));
         write(moon, k, [earth[0] + g[0] * f, earth[1] + g[1] * f, earth[2] + g[2] * f], o);
       }
-      moon.geometry.attributes.position.needsUpdate = true;
+      moon.line.commit(moon.count);
 
       // Each moon's orbit round its shown planet, drawn as the moon itself is (see mapMoon).
       for (const id of MOON_IDS) {
@@ -84,7 +78,7 @@ export function createOrbits(scene, world) {
           const m = moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N);
           write(entry, k, eclToScene(mapMoon(planet, planetKm, m, t)), o);
         }
-        entry.geometry.attributes.position.needsUpdate = true;
+        entry.line.commit(entry.count);
       }
 
       const f0 = world.positionKm(focusId);
@@ -100,8 +94,8 @@ export function createOrbits(scene, world) {
         const focusInSystem = parent !== 'sun'
           && dist(f0, world.positionKm(parent)) < IN_SYSTEM * dist(world.positionKm(id), world.positionKm(parent));
         const k = orbitOpacityFactor({ id, focusInSystem, ...fade });
-        entry.material.opacity = OPACITY * k;
-        entry.line.visible = k > 0.001;
+        entry.line.setOpacity(OPACITY * k);
+        entry.line.mesh.visible = k > 0.001;
       }
     },
   };
