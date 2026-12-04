@@ -40,6 +40,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Start / stop the Cassini scenario | `C` or **Cassini** in the list |
 | Start / stop the ISS scenario | `X` or **ISS** in the list |
 | Start / stop the New Horizons scenario | `Z` or **New Horizons** in the list |
+| Start / stop the Juno scenario | `J` or **Juno** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
@@ -147,7 +148,7 @@ The address can open the app straight into a scenario, and at a step of it:
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
 
-`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `newhorizons`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
+`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `newhorizons`, `juno`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
 pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
 
@@ -158,6 +159,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 | `cassini` | `launch`, `venus1`, `venus2`, `earth`, `jupiter`, `arrival`, `huygens`, `smile`, `plume`, `finale`, `end` |
 | `iss` | `now`, `sunset`, `sunrise` (the next after the current time) |
 | `newhorizons` | `launch`, `jupiter`, `heart`, `pluto`, `charon`, `behind`, `arrokoth`, `today` |
+| `juno` | `launch`, `earth`, `arrival`, `ganymede`, `europa`, `io1`, `io2`, `today` |
 | `parker` | `launch`, `venus1`, `firstPass`, `corona`, `venus7`, `closest`, `today` |
 | `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
 | `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
@@ -279,6 +281,30 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   - Arrokoth, 36 km long, is not drawn. The model is NASA's, drawn 1,000 times its real
     size, its dish turned to Earth. `npm run fetch-new-horizons` re-downloads the
     trajectory.
+
+- **Juno:** the solar-powered Jupiter orbiter. Its flight from launch on 5 August 2011,
+  out beyond Mars and back past Earth (9 October 2013, 559 km up), to Jupiter on 5 July
+  2016 and some ninety long orbits over its poles since, along the trajectory JPL
+  publishes: as flown up to 23 November 2026 in the bundled copy, JPL's plan after that
+  (the card says so when the clock is past that point). It works like Cassini.
+  - **Milestones** in the card (launch, the Earth flyby, arrival, the flybys of
+    Ganymede, Europa and twice Io, today) jump the clock there. The clock waits for the
+    camera.
+  - **Follow** circles the spacecraft and, in orbit, turns with it round Jupiter.
+    **On board** faces Jupiter, Earth, ahead, or the **Next stop**: Earth, then
+    Jupiter, then whichever comes first of the next close pass of Jupiter and the next
+    moon flyby. The card counts the orbits as NASA numbers the passes, and gives the
+    height above the clouds of a planet flattened as the app draws it: the later passes
+    come over the far north, where Jupiter is 4,600 km narrower than at the equator.
+  - **Auto pace** runs the clock so that an orbit takes a second or two, however long
+    it really took (53 days at first, 33 now), and slows down for each moon flyby and
+    milestone: about six minutes from launch to today.
+  - Around Jupiter only the last two loops and the next are drawn.
+  - Jupiter's system has a scale of its own in the viewable scale (true out past Io's
+    orbit, then squeezed); close to Ganymede, Europa or Io the path is the real path
+    relative to the app's moon, which is within 2,500 km of the real one there, and is
+    shown at its real distance from it. The model is NASA's, drawn 1,000 times its real
+    size, its dish turned to Earth. `npm run fetch-juno` re-downloads the trajectory.
 
 - **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
   along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
@@ -456,6 +482,9 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - `node scripts/fetch-iss.mjs` refreshes the ISS element set from CelesTrak.
 - `node scripts/fetch-new-horizons.mjs` re-downloads New Horizons' trajectory from JPL
   Horizons, and works out the flyby events from finer tracks.
+- `node scripts/fetch-juno.mjs` re-downloads Juno's trajectory from JPL Horizons, with
+  every orbit of Jupiter and every flyby within 10,000 km of Io, Europa, Ganymede or
+  Callisto, and where the path as flown gives way to JPL's plan.
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-artemis.mjs` re-downloads Orion's Artemis I trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
@@ -469,6 +498,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   `models/cassini.*`, with the Huygens probe as a part that can be hidden.
 - `scripts/convert-new-horizons-model.mjs` turned NASA's New Horizons model into
   `models/new-horizons.*`, its textures as WebP.
+- `scripts/convert-juno-model.mjs` turned NASA's Juno model into `models/juno.*`, its
+  textures as WebP.
 - `scripts/convert-iss-model.mjs` turned NASA's ISS model into `models/iss.*`, scaled to
   metres and coloured (the source has no textures).
 - `scripts/convert-voyager-model.mjs` turned NASA's model into `models/voyager1.*`
@@ -485,7 +516,7 @@ with a `cardKey` that changes when its card does; a step of its card with an `id
 linked to).
 A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
 the camera can focus it like a body. The two Voyagers are one scenario given two missions
-(`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers, Cassini, Parker and New Horizons share `src/astro/flight.js` (a
+(`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers, Cassini, Parker, New Horizons and Juno share `src/astro/flight.js` (a
 flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
 
@@ -528,6 +559,8 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
   Horizons. Milestones: NASA/JPL and ESA. Model: "Cassini-Huygens (A)" from NASA 3D Resources.
 - New Horizons trajectory: NASA/JPL Horizons. Milestones: NASA/JHUAPL/SwRI. Model: "New
   Horizons" from [NASA](https://science.nasa.gov/resource/new-horizons-3d-model/).
+- Juno trajectory: NASA/JPL Horizons (JPL navigation team). Milestones: NASA/JPL-Caltech/SwRI.
+  Model: "Juno (A)" from NASA 3D Resources.
 - Artemis I trajectory: NASA/JSC as-flown navigation data via NASA/JPL Horizons. Milestones:
   NASA. The Orion model is made for the app.
 - Titan's map is a plain haze made for the app: in visible light that is all there is to see.

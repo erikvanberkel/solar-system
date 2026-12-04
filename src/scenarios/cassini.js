@@ -13,7 +13,7 @@ import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
+  viewControl, facingControl, milestoneSteps, backdropDir, travelDir, orbitPathWindow,
 } from './common.js';
 
 const ID = 'cassini';
@@ -102,14 +102,6 @@ export function createCassiniScenario({ scene, camera, world, clock, controller,
     labels.add(ID, view);
   }
 
-  /** In orbit, the drawn path runs from the pass before last to the pass after next (on from the way out at first). */
-  function setPathWindow(jd) {
-    const p = cassini.events.periapses;
-    const i = p.findIndex((x) => x.jd > jd); // the next pass, or -1 past the last
-    pathFrom = i >= 0 && i < 2 ? cruiseEnd : p[(i < 0 ? p.length : i) - 2].jd;
-    pathTo = i < 0 ? cassini.endJd : p[Math.min(i + 1, p.length - 1)].jd;
-  }
-
   /**
    * Moves the clock, recomputes the world for it and brings the camera to the
    * spacecraft, with a `backdrop` (see BACKDROP) behind it if given. The clock
@@ -188,7 +180,7 @@ export function createCassiniScenario({ scene, camera, world, clock, controller,
       view.mesh.visible = jd <= cassini.endJd && !cameraAboard(view, camera, controller);
       if (controller.firstPerson && facing === 'next' && stopBody() !== facedTarget) setFacing('next');
 
-      setPathWindow(jd);
+      [pathFrom, pathTo] = orbitPathWindow(cassini.events.periapses, jd, cruiseEnd, cassini.endJd);
       path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
     },
 

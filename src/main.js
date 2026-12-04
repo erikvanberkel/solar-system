@@ -21,6 +21,7 @@ import { createParkerScenario } from './scenarios/parker.js';
 import { createCassiniScenario } from './scenarios/cassini.js';
 import { createIssScenario } from './scenarios/iss.js';
 import { createNewHorizonsScenario } from './scenarios/newHorizons.js';
+import { createJunoScenario } from './scenarios/juno.js';
 import { createArtemisScenario } from './scenarios/artemis.js';
 import { deviceLimits } from './device.js';
 import { showFailure } from './ui/failure.js';
@@ -117,6 +118,7 @@ async function main() {
     createCassiniScenario(deps), // 1997
     createIssScenario(deps), // 1998
     createNewHorizonsScenario(deps), // 2006
+    createJunoScenario(deps), // 2011
     createParkerScenario(deps), // 2018
     createStarlinkScenario(deps), // 2019
     createJwstScenario(deps), // December 2021

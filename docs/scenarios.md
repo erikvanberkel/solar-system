@@ -16,6 +16,9 @@ it ships and move it to **Built**.
 - [x] **New Horizons** — launch to today: Jupiter, the Pluto flyby of July 2015 (its closest
   pass, Charon, Pluto in front of the Sun) and Arrokoth. Added Pluto and Charon, and a
   scale of their own for Pluto's system.
+- [x] **Juno** — launch to today: the Earth flyby, arrival at Jupiter, some ninety long
+  orbits over its poles, and the flybys of Ganymede, Europa and twice Io. As flown up to
+  23 November 2026 in the bundled copy, JPL's plan after that, to September 2028.
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
   down to 6.2 million km above its surface at 191 km/s.
 - [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off;
@@ -28,13 +31,6 @@ it ships and move it to **Built**.
 
 Assessed against what the app already has. In order of preference.
 
-- [ ] **Juno** (August 2011) — launch to today: the Earth flyby of October 2013, arrival at
-  Jupiter in July 2016, the long polar orbits that skim the cloud tops at each perijove,
-  and the flybys of Ganymede (June 2021), Europa (September 2022) and Io (December 2023,
-  February 2024). The mission was extended past its planned 2025 end: JPL Horizons has the
-  path as flown to 23 November 2026 and a planned one on to September 2028. Jupiter's own
-  scale and its moons are in the app already; the playback can follow Cassini's. Needs a
-  model.
 - [ ] **MESSENGER** (August 2004) — launch to the crash into Mercury on 30 April 2015:
   flybys of Earth (2005), Venus (2006, 2007) and Mercury (January 2008, October 2008,
   September 2009), then four years in orbit from March 2011, dipping to about 200 km above

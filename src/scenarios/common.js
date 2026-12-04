@@ -168,6 +168,20 @@ export function backdropDir(jd, { body, leadDays, turn = -0.2 }, craftKm, bodyKm
   return unit([v[0] * c + v[2] * s, v[1] + 0.18, -v[0] * s + v[2] * c]);
 }
 
+/**
+ * The stretch of an orbiter's path to draw at jd, as [from, to]: from the
+ * pass closest to the planet before last to the pass after next (`passes`,
+ * each { jd }), so that years of loops do not pile up. During the first loops
+ * it runs on from the end of the way out (`cruiseEnd`); past the last pass, to
+ * the end of the flight (`endJd`).
+ */
+export function orbitPathWindow(passes, jd, cruiseEnd, endJd) {
+  const i = passes.findIndex((p) => p.jd > jd); // the next pass, or -1 past the last
+  const from = i >= 0 && i < 2 ? cruiseEnd : passes[(i < 0 ? passes.length : i) - 2].jd;
+  const to = i < 0 ? endJd : passes[Math.min(i + 1, passes.length - 1)].jd;
+  return [from, to];
+}
+
 /** Scene-frame direction of travel at jd, from where the craft is shown a minute apart (`shownKm(jd)`, ecliptic km). */
 export function travelDir(shownKm, jd) {
   const step = 30 / 86400;

@@ -19,6 +19,7 @@
     "fetch-cassini": "node scripts/fetch-cassini.mjs",
     "fetch-iss": "node scripts/fetch-iss.mjs",
     "fetch-new-horizons": "node scripts/fetch-new-horizons.mjs",
+    "fetch-juno": "node scripts/fetch-juno.mjs",
     "fetch-jwst": "node scripts/fetch-jwst.mjs",
     "fetch-artemis": "node scripts/fetch-artemis.mjs",
     "fetch-parker": "node scripts/fetch-parker.mjs",

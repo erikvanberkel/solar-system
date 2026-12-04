@@ -1,0 +1,131 @@
+{
+ "source": "NASA 3D Resources, \"Juno (A)\"",
+ "units": "metres; the high-gain antenna opens toward +Y",
+ "radiusM": 11.54,
+ "vertexCount": 20273,
+ "indexCount": 49377,
+ "normalsOffset": 243276,
+ "uvsOffset": 304096,
+ "indicesOffset": 466280,
+ "materials": [
+  {
+   "name": "black_krinkle",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.684,
+   "map": "juno-black_krinkle.webp"
+  },
+  {
+   "name": "foil_silver",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.69,
+   "map": "juno-foil_silver.webp"
+  },
+  {
+   "name": "foil_ant",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.69,
+   "map": "juno-foil_antenna.webp"
+  },
+  {
+   "name": "foil_gold",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.69,
+   "map": "juno-foil_gold_2.webp"
+  },
+  {
+   "name": "shiny_panels",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0,
+   "map": "juno-texture_solar.webp"
+  },
+  {
+   "name": "solar_panels",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.131,
+   "map": "juno-texture_solar2.webp"
+  },
+  {
+   "name": "tex_01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.69,
+   "map": "juno-texture.webp"
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 888,
+   "material": 0
+  },
+  {
+   "start": 888,
+   "count": 1155,
+   "material": 1
+  },
+  {
+   "start": 2043,
+   "count": 1779,
+   "material": 2
+  },
+  {
+   "start": 3822,
+   "count": 8850,
+   "material": 3
+  },
+  {
+   "start": 12672,
+   "count": 66,
+   "material": 4
+  },
+  {
+   "start": 12738,
+   "count": 8106,
+   "material": 1
+  },
+  {
+   "start": 20844,
+   "count": 1284,
+   "material": 5
+  },
+  {
+   "start": 22128,
+   "count": 27249,
+   "material": 6
+  }
+ ]
+}

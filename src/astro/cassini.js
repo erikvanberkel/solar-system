@@ -1,8 +1,9 @@
 // Cassini's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make thirteen years of
 // orbits watchable, and the milestones along the way.
-import { createFlight, easedCap, keptFor, EARTH_DEPARTURE } from './flight.js';
-import { createTrack, angularRate } from './trajectory.js';
+import {
+  createFlight, createOrbitAround, encountersFrom, nearestDays, easedCap, keptFor, EARTH_DEPARTURE,
+} from './flight.js';
 import { jdFromUTC as utc, nicestSpeed, MONTH_S } from './time.js';
 import { formatThousands as thousands } from '../ui/format.js';
 import { saturnSystemDistanceKm, mapInSaturnSystem, SATURN_RADIUS_KM } from '../scale.js';
@@ -31,37 +32,25 @@ const ENCOUNTER_AT = {
 };
 const ORDER = ['earth', 'venus', 'jupiter', 'saturn', 'titan', 'enceladus'];
 
-/** The tracks' names are the body's, numbered when there are several (venus1, titan17). */
-const bodyOf = (track) => track.replace(/\d+$/, '');
-
 /** Cassini's flight, from its JPL tracks. */
 export function createCassini(data) {
-  const encounters = Object.keys(data.tracks)
-    .filter((name) => name !== 'sun')
-    .map((track) => ({ body: bodyOf(track), track, ...ENCOUNTER_AT[bodyOf(track)] }))
-    .sort((a, b) => ORDER.indexOf(a.body) - ORDER.indexOf(b.body));
-  const flight = createFlight(data, encounters);
+  const flight = createFlight(data, encountersFrom(data.tracks, ENCOUNTER_AT, ORDER));
   const { events } = data;
-  const around = createTrack(data.tracks.saturn);
+  const around = createOrbitAround(data.tracks.saturn);
   const moonFlybys = [...events.titan, ...events.enceladus].map((f) => f.jd);
-  const stateAround = (jd) => around.state(Math.min(Math.max(jd, around.start + 1e-6), around.end - 1e-6));
   return {
     ...flight,
     events,
     arrivalJd: events.arrival.jd,
     endJd: events.end,
     /** Speed relative to Saturn, km/s (in orbit). */
-    speedAroundSaturnKmS: (jd) => Math.hypot(...stateAround(jd).v),
+    speedAroundSaturnKmS: around.speedKmS,
     /** How fast it is sweeping round Saturn, radians per second (in orbit). */
-    angularRateAroundSaturn: (jd) => angularRate(stateAround(jd)),
+    angularRateAroundSaturn: around.angularRate,
     /** Whether the clock paces by the sweep round Saturn (see paceSpeed): from half a year before arrival. */
-    aroundSaturn: (jd) => jd > around.start,
+    aroundSaturn: around.reached,
     /** How far (days) the nearest close flyby of Titan or Enceladus is from jd. */
-    moonFlybyDays(jd) {
-      let best = Infinity;
-      for (const f of moonFlybys) best = Math.min(best, Math.abs(f - jd));
-      return best;
-    },
+    moonFlybyDays: (jd) => nearestDays(moonFlybys, jd),
     /** How many times it has passed closest to Saturn by jd. */
     orbits: (jd) => events.periapses.filter((p) => p.jd <= jd).length,
     /** How many close flybys of the moon it has made by jd. */

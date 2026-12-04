@@ -1,7 +1,8 @@
 // A spacecraft's flight through the app's solar system, from tracks published
 // by JPL: one around the Sun for the whole flight and one around a planet for
-// each close pass. Pure logic, shared by the Voyager, Parker, Cassini and New Horizons scenarios.
-import { createTrack } from './trajectory.js';
+// each close pass. Pure logic, shared by the Voyager, Parker, Cassini, New
+// Horizons and Juno scenarios.
+import { createTrack, angularRate } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { mapNearPlanets, smoothstep } from '../scale.js';
 import { len } from './vec3.js';
@@ -105,6 +106,41 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
     },
   };
 }
+
+/** The tracks' names are the body's, numbered when there are several (venus1, titan17). */
+const bodyOf = (track) => track.replace(/\d+$/, '');
+
+/**
+ * The encounters (see createFlight) for every track but the Sun's, each set
+ * up as `encounterAt[body]` says, in the order of `order`: a planet before
+ * its moons, whose flybys refine the path around it.
+ */
+export function encountersFrom(tracks, encounterAt, order) {
+  return Object.keys(tracks)
+    .filter((name) => name !== 'sun')
+    .map((track) => ({ body: bodyOf(track), track, ...encounterAt[bodyOf(track)] }))
+    .sort((a, b) => order.indexOf(a.body) - order.indexOf(b.body));
+}
+
+/**
+ * An orbiter's track around its planet (rows as for createTrack), read within
+ * the span it covers: position and velocity relative to the planet, speed,
+ * how fast it sweeps round the planet (radians per second), and whether a
+ * time is past the track's start.
+ */
+export function createOrbitAround(rows) {
+  const track = createTrack(rows);
+  const state = (jd) => track.state(Math.min(Math.max(jd, track.start + 1e-6), track.end - 1e-6));
+  return {
+    state,
+    speedKmS: (jd) => len(state(jd).v),
+    angularRate: (jd) => angularRate(state(jd)),
+    reached: (jd) => jd > track.start,
+  };
+}
+
+/** How far (days) the nearest of the moments `jds` is from jd. */
+export const nearestDays = (jds, jd) => jds.reduce((best, x) => Math.min(best, Math.abs(x - jd)), Infinity);
 
 /** fn(object), worked out once for each object and kept while the object lives. */
 export function keptFor(fn) {
