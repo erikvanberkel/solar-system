@@ -3,6 +3,7 @@
 // can reach, and on through fibre on the ground. Positions are km in one frame.
 import { elevationDeg, greatCircleKm, greatCirclePoints } from './earthFixed.js';
 import { linkOk } from './laserMesh.js';
+import { unit } from './vec3.js';
 
 export const SIGNAL = {
   cKmS: 299792.458,
@@ -18,10 +19,6 @@ const VIEW_COS = Math.cos((12 * Math.PI) / 180);
 
 const at = (p, i) => [p[3 * i], p[3 * i + 1], p[3 * i + 2]];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]);
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
 
 /** Smallest-first queue of [cost, node] pairs. */
 function createHeap() {

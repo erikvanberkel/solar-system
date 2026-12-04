@@ -1,10 +1,12 @@
 // A sampled trajectory: positions and velocities at uneven times, joined by
 // cubic Hermite curves so widely spaced samples still give a smooth, accurate path.
 
+import { cross, dot, len } from './vec3.js';
+
 const DAY_S = 86400;
 
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** How fast a body at p (km) moving at v (km/s) sweeps round the origin, radians per second. */
+export const angularRate = ({ p, v }) => len(cross(p, v)) / dot(p, p);
 
 /**
  * Where a body on a closed orbit around the origin is dt seconds after it was

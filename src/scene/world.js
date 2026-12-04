@@ -3,7 +3,7 @@ import { BODIES, BODY_BY_ID } from '../data/bodies.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
 import { bodyOrientation, moonOrientation, sceneBasis, IAU } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
-import { mapHeliocentric, mapMoon, moonOffsetFactor, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
+import { mapHeliocentric, moonMapper, mapMoonHeliocentric, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
 import { MOONS, MOON_IDS, moonOffsetKm, lockedOrientation } from '../astro/moons.js';
 import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
@@ -49,6 +49,7 @@ export function createWorld(scene, store, { makeView } = {}) {
   const bases = new Map();
   const objects = new Map(); // things that are not bodies: spacecraft
   const smallPlaces = new Map(); // small moons asked about since the last compute: { offsetKm, shownKm, trueKm }
+  const mappers = new Map(); // per planet, how its moons are shown (see moonMapper), until the next compute
   let helio = null;
   let jdNow = 0;
 
@@ -60,6 +61,15 @@ export function createWorld(scene, store, { makeView } = {}) {
       smallPlaces.set(id, place);
     }
     return place;
+  }
+
+  function mapperFor(planet) {
+    let mapper = mappers.get(planet);
+    if (!mapper) {
+      mapper = moonMapper(planet, helio[planet], world.t);
+      mappers.set(planet, mapper);
+    }
+    return mapper;
   }
 
   const m4 = new THREE.Matrix4();
@@ -75,22 +85,17 @@ export function createWorld(scene, store, { makeView } = {}) {
       world.t = t;
       helio = heliocentricPositions(jd);
       smallPlaces.clear();
+      mappers.clear();
       for (const body of BODIES) {
         if (body.id === 'moon') continue;
         bases.set(body.id, sceneBasis(orientation(body.id, jd)));
         if (!MOONS[body.id]) posKm.set(body.id, eclToScene(mapHeliocentric(helio[body.id], t)));
       }
       // Their planets keep their true size in both scales, and so do these orbits,
-      // but for Saturn's system, which has a scale of its own (see mapMoon).
-      for (const id of MOON_IDS) {
-        const { planet } = MOONS[id];
-        posKm.set(id, eclToScene(mapMoon(planet, helio[planet], moonOffsetKm(id, jd), t)));
-      }
-      const geo = [0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]);
-      const earth = mapHeliocentric(helio.earth, t);
-      const f = moonOffsetFactor(t);
-      posKm.set('moon', eclToScene([earth[0] + geo[0] * f, earth[1] + geo[1] * f, earth[2] + geo[2] * f]));
-      bases.set('moon', sceneBasis(moonOrientation(geo)));
+      // but for the systems with a scale of their own (see moonMapper).
+      for (const id of MOON_IDS) posKm.set(id, eclToScene(mapperFor(MOONS[id].planet)(moonOffsetKm(id, jd))));
+      posKm.set('moon', eclToScene(mapMoonHeliocentric(helio.earth, helio.moon, t)));
+      bases.set('moon', sceneBasis(moonOrientation([0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]))));
       for (const [id, object] of objects) posKm.set(id, object.compute(jd, t, helio));
     },
 
@@ -107,12 +112,11 @@ export function createWorld(scene, store, { makeView } = {}) {
       posKm.set(object.id, object.compute(jdNow, world.t, helio));
     },
 
-    /** Mapped position in the scene frame, km; a small moon's as its planet's other moons are shown (see mapMoon). */
+    /** Mapped position in the scene frame, km; a small moon's as its planet's other moons are shown (see moonMapper). */
     positionKm(id) {
       if (!BODY_BY_ID[id]?.small) return posKm.get(id);
       const place = smallPlace(id);
-      const { parent } = BODY_BY_ID[id];
-      place.shownKm ??= eclToScene(mapMoon(parent, helio[parent], place.offsetKm, world.t));
+      place.shownKm ??= eclToScene(mapperFor(BODY_BY_ID[id].parent)(place.offsetKm));
       return place.shownKm;
     },
 

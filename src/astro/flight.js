@@ -4,8 +4,10 @@
 import { createTrack } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { mapNearPlanets, smoothstep } from '../scale.js';
+import { len } from './vec3.js';
 
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
+/** Leaving Earth: the encounter (see createFlight) every flight that starts from Earth begins with. */
+export const EARTH_DEPARTURE = { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
 
 /**
  * data: { tracks: { sun, [track]: … } }, rows as for createTrack.
@@ -71,6 +73,8 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
     endJd: sun.end,
     /** Every sampled time, dense near the planets: the vertices of the drawn path. */
     times,
+    /** The bodies whose places the flight reads from `planets`: positions need only these. */
+    bodyIds: bodies.map((e) => e.body),
     positionKm,
     /** The planets to hold clear of when mapping a position for display (see mapNearPlanets). */
     anchors,
@@ -99,6 +103,15 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
       }
       return best;
     },
+  };
+}
+
+/** fn(object), worked out once for each object and kept while the object lives. */
+export function keptFor(fn) {
+  const kept = new WeakMap();
+  return (object) => {
+    if (!kept.has(object)) kept.set(object, fn(object));
+    return kept.get(object);
   };
 }
 

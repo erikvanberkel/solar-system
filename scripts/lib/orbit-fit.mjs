@@ -24,7 +24,7 @@ const angleAbout = (a, b, n) => Math.atan2(dot(n, cross(a, b)), dot(a, b));
  * reference plane's axes (from orbitFrame). Where the orbit lies flat in the
  * plane the node is 0; the eccentricity is the state's own.
  */
-export function anglesFromState({ r, v }, frame, gm) {
+function anglesFromState({ r, v }, frame, gm) {
   const inFrame = (u) => [dot(u, frame.x), dot(u, frame.y), dot(u, frame.z)];
   const R = inFrame(r), V = inFrame(v);
   const h = cross(R, V);
@@ -50,7 +50,7 @@ export function anglesFromState({ r, v }, frame, gm) {
  * day, until six are done; then the slope of the last six) and the turn that
  * lands nearest the prediction is kept. Returned in the order given.
  */
-export function unwrap(valuesDeg, timesDays, seedRate) {
+function unwrap(valuesDeg, timesDays, seedRate) {
   const order = valuesDeg.map((_, k) => k).sort((a, b) => timesDays[a] - timesDays[b]);
   const out = new Array(valuesDeg.length);
   const ts = [], vs = [];

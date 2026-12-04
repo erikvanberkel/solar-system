@@ -1,7 +1,7 @@
-import { BODY_BY_ID, CATALOG_BY_ID } from '../data/bodies.js';
+import { BODY_BY_ID, CATALOG_BY_ID, planetOf } from '../data/bodies.js';
 
 // A spacecraft counts as in a moon's system within this many times the moon's distance from its planet.
-export const IN_SYSTEM = 2;
+const IN_SYSTEM = 2;
 
 const PLANETS_WITH_MOONS = new Set(Object.values(CATALOG_BY_ID).map((m) => m.planet));
 
@@ -12,8 +12,7 @@ const PLANETS_WITH_MOONS = new Set(Object.values(CATALOG_BY_ID).map((m) => m.pla
  */
 export function systemOf(id) {
   const body = BODY_BY_ID[id];
-  if (body && body.parent && body.parent !== 'sun') return body.parent;
-  return PLANETS_WITH_MOONS.has(id) && body ? id : null;
+  return planetOf(body) ?? (PLANETS_WITH_MOONS.has(id) && body ? id : null);
 }
 
 /**

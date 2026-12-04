@@ -8,7 +8,7 @@ import { MOONS, MOON_IDS, moonOffsetKm } from './moons.js';
 export const AU_KM = 149597870.7;
 export const PLANET_IDS = ['mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
 // Pluto's orbit crosses Neptune's, so it is kept apart from the planets.
-export const DWARF_PLANET_IDS = ['pluto'];
+const DWARF_PLANET_IDS = ['pluto'];
 /** Every body that circles the Sun itself. */
 export const AROUND_SUN_IDS = [...PLANET_IDS, ...DWARF_PLANET_IDS];
 const EARTH_MOON_MASS_RATIO = 81.30056;
@@ -99,6 +99,17 @@ export function moonGeocentric(jd) {
   return [r * cl * Math.cos(lon * DEG), r * cl * Math.sin(lon * DEG), r * Math.sin(lat * DEG)];
 }
 
+/** A planet's place moved off the point it and its big moon circle; moonKm is the moon from the planet. */
+function offBarycentre(planetKm, moonKm, massRatio) {
+  const k = 1 / (1 + massRatio);
+  return planetKm.map((x, i) => x - moonKm[i] * k);
+}
+
+/** Earth's heliocentric ecliptic J2000 position (km) at jd, as heliocentricPositions has it, without the other bodies. */
+export function earthHeliocentric(jd) {
+  return offBarycentre(planetHeliocentric('earth', jd), moonGeocentric(jd), EARTH_MOON_MASS_RATIO);
+}
+
 /**
  * Heliocentric ecliptic J2000 positions (km) of every body at jd, other planets'
  * moons included. Those moons are worked out when first read, and then kept: a
@@ -109,15 +120,11 @@ export function heliocentricPositions(jd) {
   const out = { sun: [0, 0, 0] };
   for (const id of AROUND_SUN_IDS) out[id] = planetHeliocentric(id, jd);
   // Earth and Pluto each swing round the point they and their big moon circle.
-  const offBarycentre = (id, moonKm, massRatio) => {
-    const k = 1 / (1 + massRatio);
-    out[id] = out[id].map((x, i) => x - moonKm[i] * k);
-  };
   const geo = moonGeocentric(jd);
-  offBarycentre('earth', geo, EARTH_MOON_MASS_RATIO);
+  out.earth = offBarycentre(out.earth, geo, EARTH_MOON_MASS_RATIO);
   out.moon = [out.earth[0] + geo[0], out.earth[1] + geo[1], out.earth[2] + geo[2]];
   const charon = moonOffsetKm('charon', jd);
-  offBarycentre('pluto', charon, PLUTO_CHARON_MASS_RATIO);
+  out.pluto = offBarycentre(out.pluto, charon, PLUTO_CHARON_MASS_RATIO);
   // Every moon has its key from the start, empty until read.
   for (const id of MOON_IDS) out[id] = undefined;
   return new Proxy(out, {

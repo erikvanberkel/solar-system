@@ -6,8 +6,8 @@ export const J2000_JD = 2451545.0;
 export const MAX_FRAME_DT = 0.25; // seconds; longer frames (tab switches) are clamped
 export const DEFAULT_SPEED = 3600; // simulated seconds per real second
 
-const YEAR_S = 31557600; // Julian year
-const MONTH_S = YEAR_S / 12;
+export const YEAR_S = 31557600; // Julian year
+export const MONTH_S = YEAR_S / 12;
 
 const LABELS = new Map([
   [1, 'Real time'],
@@ -27,6 +27,9 @@ export const SPEED_LADDER = [...FORWARD.map((s) => -s).reverse(), ...FORWARD];
 export function jdFromDate(date) {
   return date.getTime() / 86400000 + 2440587.5;
 }
+
+/** The Julian date of a UTC time given as for Date.UTC (year, month from 0, day, …). */
+export const jdFromUTC = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 
 export function dateFromJd(jd) {
   return new Date(Math.round((jd - 2440587.5) * 86400000));

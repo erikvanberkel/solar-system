@@ -4,13 +4,12 @@
 // globe, so a point lands exactly on its spot of the texture.
 import { bodyOrientation, sceneBasis } from './rotation.js';
 import { BODY_BY_ID } from '../data/bodies.js';
+import { dot, len } from './vec3.js';
 
 const DEG = Math.PI / 180;
 const { equatorialRadiusKm: RE, polarRadiusKm: RP } = BODY_BY_ID.earth;
 const MEAN_RADIUS_KM = 6371;
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
 
 /**
  * Earth's axes at jd in `frame` coordinates (`frame` = scene unit vectors

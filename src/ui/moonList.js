@@ -1,6 +1,6 @@
 // What the list of bodies shows, which planet in it is open and which row is
 // marked. No page here, so the tests can use it.
-import { BODIES, BODY_BY_ID } from '../data/bodies.js';
+import { BODIES, BODY_BY_ID, planetOf } from '../data/bodies.js';
 
 /** The list's own rows: the Sun, the planets and Pluto, each with its number of moons. */
 export function listRows() {
@@ -35,7 +35,7 @@ export function toggleOpen(open, planetId) {
 export function markedRow({ focusId, open, moreOpen, shownByFilter }) {
   const body = BODY_BY_ID[focusId];
   if (!body) return null;
-  const planet = body.parent && body.parent !== 'sun' ? body.parent : null;
+  const planet = planetOf(body);
   if (!planet) return { id: focusId, more: false };
   if (open !== planet) return { id: planet, more: false };
   if (body.small && !(moreOpen && shownByFilter)) return { id: planet, more: true };

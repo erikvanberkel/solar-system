@@ -1,9 +1,10 @@
 // Cassini's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make thirteen years of
 // orbits watchable, and the milestones along the way.
-import { createFlight, easedCap } from './flight.js';
-import { createTrack } from './trajectory.js';
-import { jdFromDate, nicestSpeed } from './time.js';
+import { createFlight, easedCap, keptFor, EARTH_DEPARTURE } from './flight.js';
+import { createTrack, angularRate } from './trajectory.js';
+import { jdFromUTC as utc, nicestSpeed, MONTH_S } from './time.js';
+import { formatThousands as thousands } from '../ui/format.js';
 import { saturnSystemDistanceKm, mapInSaturnSystem, SATURN_RADIUS_KM } from '../scale.js';
 
 export { currentMilestone, milestoneSlow } from './flight.js';
@@ -21,7 +22,7 @@ const shownInSaturnSystem = (id) => (planets, t) => mapInSaturnSystem(planets[id
  * real distance from it.
  */
 const ENCOUNTER_AT = {
-  earth: { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
+  earth: EARTH_DEPARTURE,
   venus: { radiusKm: 6051.8, blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
   jupiter: { radiusKm: 71492, blendKm: [1.5e7, 6e7], clearRadii: [1.3, 3] },
   saturn: { radiusKm: SATURN_RADIUS_KM, blendKm: [2e7, 6e7], shownKm: saturnSystemDistanceKm },
@@ -52,11 +53,7 @@ export function createCassini(data) {
     /** Speed relative to Saturn, km/s (in orbit). */
     speedAroundSaturnKmS: (jd) => Math.hypot(...stateAround(jd).v),
     /** How fast it is sweeping round Saturn, radians per second (in orbit). */
-    angularRateAroundSaturn(jd) {
-      const { p, v } = stateAround(jd);
-      const h = Math.hypot(p[1] * v[2] - p[2] * v[1], p[2] * v[0] - p[0] * v[2], p[0] * v[1] - p[1] * v[0]);
-      return h / (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-    },
+    angularRateAroundSaturn: (jd) => angularRate(stateAround(jd)),
     /** Whether the clock paces by the sweep round Saturn (see paceSpeed): from half a year before arrival. */
     aroundSaturn: (jd) => jd > around.start,
     /** How far (days) the nearest close flyby of Titan or Enceladus is from jd. */
@@ -80,18 +77,19 @@ const STOP_LINGER_DAYS = 0.5; // a stop stays the next one this long after it is
  * flyby of Titan or Enceladus. Null once none is left.
  */
 export function nextStop(events, jd) {
-  const stops = [
-    ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
-    { body: 'earth', jd: events.earth.jd },
-    { body: 'jupiter', jd: events.jupiter.jd },
-    { body: 'saturn', jd: events.arrival.jd },
-    ...events.titan.map((f) => ({ body: 'titan', jd: f.jd })),
-    ...events.enceladus.map((f) => ({ body: 'enceladus', jd: f.jd })),
-  ].sort((a, b) => a.jd - b.jd);
-  return stops.find((s) => s.jd + STOP_LINGER_DAYS > jd && s.jd < events.end) ?? null;
+  return stopsOf(events).find((s) => s.jd + STOP_LINGER_DAYS > jd && s.jd < events.end) ?? null;
 }
 
-const MONTH_S = 31557600 / 12;
+/** The flight's stops in order, worked out once for each set of events. */
+const stopsOf = keptFor((events) => [
+  ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
+  { body: 'earth', jd: events.earth.jd },
+  { body: 'jupiter', jd: events.jupiter.jd },
+  { body: 'saturn', jd: events.arrival.jd },
+  ...events.titan.map((f) => ({ body: 'titan', jd: f.jd })),
+  ...events.enceladus.map((f) => ({ body: 'enceladus', jd: f.jd })),
+].sort((a, b) => a.jd - b.jd));
+
 // Around Saturn, on screen: a radian of the sweep round the planet takes at most this long.
 const SECONDS_PER_RADIAN = 0.12;
 const FLYBY_SPEED = 10800; // through a close pass of a moon
@@ -118,13 +116,11 @@ export function paceSpeed({ nearest, aroundSaturn = false, angularRate = 0, moon
   return nicestSpeed(Math.min(limit, slowTo, MONTH_S));
 }
 
-const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 export const HUYGENS_RELEASE_JD = utc(2004, 11, 25, 2, 0);
 const HUYGENS_LANDING_JD = utc(2005, 0, 14, 11, 38);
-const SMILE_JD = utc(2013, 6, 19, 21, 27);
-const PLUME_JD = utc(2015, 9, 28, 15, 22); // its deepest dive through the plume (not its lowest pass) // the first of the pictures, taken from inside Saturn's shadow
+const SMILE_JD = utc(2013, 6, 19, 21, 27); // the first of the pictures, taken from inside Saturn's shadow
+const PLUME_JD = utc(2015, 9, 28, 15, 22); // its deepest dive through the plume (not its lowest pass)
 const LEAD_DAYS = 0.5; // a flyby milestone starts this long before the closest approach
-const thousands = (n) => Math.round(n).toLocaleString('en-US');
 
 /**
  * Cassini's milestones in order. `jd` is the moment itself, `jumpJd` where

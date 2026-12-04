@@ -249,7 +249,11 @@ function majorMoon(id, { color, frameFactor = 3.5, radiiKm, meanTempC, descripti
   };
 }
 
-const isMoon = (b) => b.parent && b.parent !== 'sun';
+/** The id of the planet a moon goes round; null for the Sun, a planet, or no body at all. */
+export function planetOf(body) {
+  return body?.parent && body.parent !== 'sun' ? body.parent : null;
+}
+const isMoon = (b) => planetOf(b) !== null;
 const MAJOR_MOONS = [...WRITTEN_OUT.filter(isMoon), ...Object.entries(MORE_MOONS).map(([id, extras]) => majorMoon(id, extras))];
 const fromPlanetKm = (moon) => CATALOG_BY_ID[moon.id].orbit.aKm;
 

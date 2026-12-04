@@ -2,6 +2,7 @@
 import { bodyDirection, seededRandom } from './plume.js';
 import { bodyOrientation } from './rotation.js';
 import { moonLight } from './moons.js';
+import { cross } from './vec3.js';
 
 export const RADIUS_KM = 1353.4;
 
@@ -27,11 +28,7 @@ export const RISING = 0.2;
 export function geyserFrame({ lat, lonE }) {
   const up = bodyDirection(lat, lonE);
   const east = bodyDirection(0, lonE + 90);
-  const north = [
-    up[1] * east[2] - up[2] * east[1],
-    up[2] * east[0] - up[0] * east[2],
-    up[0] * east[1] - up[1] * east[0],
-  ];
+  const north = cross(up, east);
   return { up, west: east.map((x) => -x), north };
 }
 
@@ -39,11 +36,7 @@ export function geyserFrame({ lat, lonE }) {
 export function geysersInDaylight(jd) {
   const { pole, meridian } = bodyOrientation('triton', jd);
   // East of the prime meridian: the body frame's -z.
-  const east = [
-    pole[1] * meridian[2] - pole[2] * meridian[1],
-    pole[2] * meridian[0] - pole[0] * meridian[2],
-    pole[0] * meridian[1] - pole[1] * meridian[0],
-  ];
+  const east = cross(pole, meridian);
   const { toSun, sunlight } = moonLight('triton', jd);
   return GEYSERS.filter((g) => {
     const [x, y, z] = geyserFrame(g).up;

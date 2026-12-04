@@ -1,5 +1,5 @@
 import { smoothstep } from '../scale.js';
-import { BODY_BY_ID } from '../data/bodies.js';
+import { BODY_BY_ID, planetOf } from '../data/bodies.js';
 
 /**
  * Opacity factor (0..1) for an orbit line. Planet orbits fade only when the
@@ -11,8 +11,8 @@ import { BODY_BY_ID } from '../data/bodies.js';
  */
 export function orbitOpacityFactor({ id, focusId, focusInSystem = false, cameraDistanceKm, focusRadiusKm, focusHelioDistanceKm }) {
   let k = focusHelioDistanceKm > 0 ? smoothstep(0.05, 0.4, cameraDistanceKm / focusHelioDistanceKm) : 1;
-  const parent = BODY_BY_ID[id]?.parent;
-  if (parent && parent !== 'sun') {
+  const parent = planetOf(BODY_BY_ID[id]);
+  if (parent) {
     if (focusId !== parent && !focusInSystem) return 0;
     k = 1;
   }

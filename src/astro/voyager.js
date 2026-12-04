@@ -2,9 +2,9 @@
 // spacecraft is at a given time, how fast the clock should run to make the
 // flight watchable, and Voyager 1's milestones along the way (Voyager 2's are
 // in voyager2.js).
-import { createFlight } from './flight.js';
+import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { AU_KM } from './ephemeris.js';
-import { jdFromDate } from './time.js';
+import { jdFromUTC as utc, MONTH_S, YEAR_S } from './time.js';
 
 export { currentMilestone } from './flight.js';
 
@@ -15,7 +15,7 @@ export { currentMilestone } from './flight.js';
  * Neptune's is tight: Voyager 2 really passed at 1.18 radii, over its north pole.
  */
 const ENCOUNTER_AT = {
-  earth: { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
+  earth: EARTH_DEPARTURE,
   jupiter: { radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
   saturn: { radiusKm: 60268, blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
   uranus: { radiusKm: 25559, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
@@ -46,8 +46,6 @@ export function nextStop(events, jd) {
   return null;
 }
 
-const YEAR_S = 31557600;
-const MONTH_S = YEAR_S / 12;
 
 /**
  * Clock speed (simulated seconds per second, from the speed ladder) that makes
@@ -62,7 +60,6 @@ export function paceSpeed({ nearestKm, sunDistanceKm, flybyAhead = false }) {
   return flybyAhead ? MONTH_S : YEAR_S;
 }
 
-const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 export const LEAD_DAYS = 1.5; // a flyby milestone starts this long before the closest approach
 
 /** Voyager 1's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */

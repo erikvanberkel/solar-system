@@ -3,10 +3,11 @@
 // should run, and the milestones along the way.
 import { createTrack } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
-import { jdFromDate, nicestSpeed } from './time.js';
+import { jdFromUTC as utc, nicestSpeed } from './time.js';
 import { mapHeliocentric, mapNearEarth, moonOffsetFactor, smoothstep } from '../scale.js';
+import { len } from './vec3.js';
+import { formatThousands as thousands } from '../ui/format.js';
 
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const ln = Math.log;
 // Within the first distance of the Moon the flight is the real path round the
 // app's Moon; beyond the second, the real path round Earth. The distant orbit
@@ -58,6 +59,8 @@ export function createArtemis(data) {
     startJd,
     endJd,
     events: data.events,
+    /** The bodies whose places the flight reads from `planets`. */
+    bodyIds: ['earth', 'moon'],
     /** Every sampled time: the vertices of the drawn path. */
     times: [...new Set([...earthTrack.times, ...moonTrack.times])].sort((a, b) => a - b),
     geoKm,
@@ -95,11 +98,9 @@ export function paceSpeed({ fromEarthKm, fromMoonKm, slowTo = Infinity }) {
   return nicestSpeed(Math.min(limit, slowTo));
 }
 
-const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 export const LAUNCH_JD = utc(2022, 10, 16, 6, 47, 44);
 const DRO_IN_JD = utc(2022, 10, 25, 21, 52);
 const DRO_OUT_JD = utc(2022, 11, 1, 21, 53);
-const thousands = (n) => Math.round(n).toLocaleString('en-US');
 
 /**
  * Artemis I's milestones in order. `jd` is the moment itself, `jumpJd` where

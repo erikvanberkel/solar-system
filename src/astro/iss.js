@@ -3,9 +3,11 @@
 // Earth's shadow. Pure logic.
 import { orbit, equatorOfDateInScene } from './satellites.js';
 import { earthFixedBasis } from './earthFixed.js';
-import { heliocentricPositions } from './ephemeris.js';
+import { earthHeliocentric } from './ephemeris.js';
 import { eclToScene } from './frames.js';
 import { BODY_BY_ID } from '../data/bodies.js';
+import { smoothstep } from '../scale.js';
+import { dot, len } from './vec3.js';
 
 const DEG = Math.PI / 180;
 const { equatorialRadiusKm: RE, polarRadiusKm: RP } = BODY_BY_ID.earth;
@@ -18,8 +20,6 @@ const DRAG_DAYS = 30;
 const FADE_KM = 30;
 const SCENE_AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
 
 /**
  * The station's orbit from its element set ({ epochJd, incDeg, raanDeg,
@@ -55,7 +55,7 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
 
   /** Unit vector from Earth toward the Sun at jd, scene frame. */
   function sunDir(jd) {
-    const s = eclToScene(heliocentricPositions(jd).earth.map((c) => -c));
+    const s = eclToScene(earthHeliocentric(jd).map((c) => -c));
     const l = len(s);
     return s.map((c) => c / l);
   }
@@ -105,8 +105,7 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
       const along = dot(p, sunDir(jd));
       if (along >= 0) return 1;
       const edge = Math.sqrt(Math.max(0, dot(p, p) - along * along)) - RE; // km outside the shadow
-      const x = Math.min(1, Math.max(0, (edge + FADE_KM) / (2 * FADE_KM)));
-      return x * x * (3 - 2 * x);
+      return smoothstep(-FADE_KM, FADE_KM, edge);
     },
     /**
      * The next time after jd it passes into Earth's shadow ('sunset') or out

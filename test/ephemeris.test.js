@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { heliocentricPositions, solveKepler, PLANET_IDS, AROUND_SUN_IDS, AU_KM } from '../src/astro/ephemeris.js';
+import { heliocentricPositions, earthHeliocentric, solveKepler, PLANET_IDS, AROUND_SUN_IDS, AU_KM } from '../src/astro/ephemeris.js';
 import { MOONS, MOON_IDS, moonOffsetKm } from '../src/astro/moons.js';
 import { equToEcl, eclToScene, OBLIQUITY_J2000_RAD } from '../src/astro/frames.js';
 import { angleDeg, len, relErr, sub, assertClose } from './helpers.js';
@@ -77,6 +77,10 @@ test('far dates stay finite', () => {
       assert.ok(v.every(Number.isFinite), `${id} at ${jd}`);
     }
   }
+});
+
+test('earthHeliocentric is Earth as heliocentricPositions has it', () => {
+  for (const jd of [2451545, 2460000.25, 2444000.7]) assert.deepEqual(earthHeliocentric(jd), heliocentricPositions(jd).earth);
 });
 
 test('frames', () => {

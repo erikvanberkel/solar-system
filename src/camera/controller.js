@@ -265,9 +265,6 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     const objects = [...world.views.values()].flatMap((v) => v.pickables);
     return raycaster.intersectObjects(objects, false)[0] ?? null;
   }
-  function pick(clientX, clientY) {
-    return bodyHit(clientX, clientY)?.object.userData.bodyId ?? null;
-  }
   /** What a click lands on: the body hit, or what pickExtra offers if that is nearer the eye. */
   function pickClick(clientX, clientY) {
     const hit = bodyHit(clientX, clientY);
@@ -333,6 +330,5 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     },
     setFirstPerson,
     setLook,
-    pick,
   };
 }

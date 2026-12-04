@@ -3,8 +3,11 @@ const AU_KM = 149597870.7;
 const LIGHT_KM_S = 299792.458;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** A whole number with thousands separated: "12,345". */
+export const formatThousands = (n) => Math.round(n).toLocaleString('en-US');
+
 export function formatKm(km) {
-  if (km < 1e6) return `${Math.round(km).toLocaleString('en-US')} km`;
+  if (km < 1e6) return `${formatThousands(km)} km`;
   if (km < 1e9) return `${(km / 1e6).toFixed(1)} million km`;
   return `${(km / 1e9).toFixed(2)} billion km`;
 }

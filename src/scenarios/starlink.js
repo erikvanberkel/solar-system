@@ -6,11 +6,14 @@ import { earthFixedBasis, surfacePointKm } from '../astro/earthFixed.js';
 import { createSatelliteLayer } from '../scene/satellites.js';
 import { createSignalRouteView, ROUTE_COLORS } from '../scene/signalRoute.js';
 import { TRIPS } from './starlinkTrips.js';
+import { formatThousands as num } from '../ui/format.js';
+import { fetchJson } from '../fetchFile.js';
 
+const DATA_URL = 'data/starlink.json';
+const STATIONS_URL = 'data/ground-stations.json';
 const SHELL_COLORS = ['#ffbe5c', '#cfe0ff', '#6ff0b8', '#ff8ad0']; // 43°, 53°, 70°, 97°
 const SHELL_NOTES = ['tropics and mid-latitudes', 'the original shells', 'high latitudes', 'pole to pole'];
 const START_SPEED = 60; // one simulated minute per second: an orbit takes about a minute and a half
-const num = (x) => Math.round(x).toLocaleString('en-US');
 const round10 = (x) => Math.round(x / 10) * 10;
 const km = (x) => `${num(x)} km`;
 const ms = (x) => `${x.toFixed(1)} ms`;
@@ -31,15 +34,7 @@ const MARK_LIFT_KM = 8; // markers sit just above the ground, clear of it in the
  * trips that show how a message travels through it to a ground station
  * (scripts/fetch-ground-stations.mjs).
  */
-export function createStarlinkScenario({
-  scene,
-  world,
-  clock,
-  controller,
-  camera,
-  url = 'data/starlink.json',
-  stationsUrl = 'data/ground-stations.json',
-}) {
+export function createStarlinkScenario({ scene, world, clock, controller, camera }) {
   let constellation = null;
   let layer = null;
   let snapshotDate = null;
@@ -61,14 +56,8 @@ export function createStarlinkScenario({
   let sending = null; // { elapsedMs, holdS, wasPaused }
   let realS = 0;
 
-  async function fetchJson(path) {
-    const res = await fetch(path);
-    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
-    return res.json();
-  }
-
   async function load() {
-    const [snapshot, stationList] = await Promise.all([fetchJson(url), fetchJson(stationsUrl)]);
+    const [snapshot, stationList] = await Promise.all([fetchJson(DATA_URL), fetchJson(STATIONS_URL)]);
     constellation = createConstellation(snapshot);
     snapshotDate = new Date(snapshot.date);
     layer = createSatelliteLayer({ count: constellation.count, shell: constellation.shell, colors: SHELL_COLORS });

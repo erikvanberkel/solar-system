@@ -5,6 +5,7 @@ import { planetHeliocentric } from './ephemeris.js';
 import { orbitOffsetKm, orbitNormal, orbitPeriodDays } from './moonOrbits.js';
 import { J2000_JD } from './time.js';
 import { MOON_CATALOG } from '../data/moonCatalog.js';
+import { cross, dot } from './vec3.js';
 
 const DEG = Math.PI / 180;
 const CATALOG = Object.fromEntries(MOON_CATALOG.map((m) => [m.id, m]));
@@ -60,8 +61,6 @@ export const PLANET_GLOBES = {
   pluto: { equatorKm: 1188.3, poleKm: 1188.3 },
 };
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** The catalogue orbit a moon follows: a major moon's from MOONS, a small moon's own; none for Io, Enceladus, Titan, Triton and Charon, which move as above. */
 const orbitOf = (id) => (MOONS[id] ? MOONS[id].orbit : CATALOG[id]?.orbit);

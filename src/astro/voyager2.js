@@ -1,9 +1,8 @@
 // Voyager 2's milestones. Its flight is the same spacecraft and logic as
 // Voyager 1's (see voyager.js), on the slower route that took in all four giant planets.
 import { LEAD_DAYS } from './voyager.js';
-import { jdFromDate } from './time.js';
+import { jdFromUTC as utc } from './time.js';
 
-const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 
 /** Voyager 2's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */
 export function milestones(events, nowJd) {

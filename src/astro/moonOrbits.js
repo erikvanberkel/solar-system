@@ -11,11 +11,11 @@
 import { solveKepler, positionOnOrbit } from './ephemeris.js';
 import { equToEcl } from './frames.js';
 import { J2000_JD } from './time.js';
+import { cross } from './vec3.js';
 
 const DEG = Math.PI / 180;
 const CELESTIAL_NORTH = equToEcl([0, 0, 1]);
 
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /**
  * Axes of a reference plane, ecliptic J2000: z along its pole, x toward where

@@ -1,5 +1,6 @@
 // What the plumes of the different moons share: places on a moon, the flight of
 // a grain thrown from one, and the arrays the renderer draws. Pure logic.
+import { cross } from './vec3.js';
 
 const DEG = Math.PI / 180;
 
@@ -30,7 +31,6 @@ export function seededRandom(seed) {
  */
 export function tilted(axis, angle, turn) {
   const side = Math.abs(axis[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const u = cross(axis, side);
   const l = Math.hypot(...u);
   const e1 = u.map((x) => x / l);

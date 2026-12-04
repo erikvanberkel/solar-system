@@ -1,13 +1,15 @@
 // Parker Solar Probe's flight, placed in the app's solar system. Pure logic:
 // where the probe is, how fast the clock should run to make its loops round
 // the Sun watchable, and the milestones along the way.
-import { createFlight } from './flight.js';
+import { createFlight, keptFor, EARTH_DEPARTURE } from './flight.js';
+import { angularRate } from './trajectory.js';
 import { AU_KM } from './ephemeris.js';
-import { jdFromDate, nicestSpeed } from './time.js';
+import { jdFromUTC as utc, nicestSpeed } from './time.js';
+import { formatThousands as thousands } from '../ui/format.js';
 
 export { currentMilestone } from './flight.js';
 
-export const SUN_GM = 1.32712440018e11; // km³/s²
+const SUN_GM = 1.32712440018e11; // km³/s²
 export const SOLAR_RADIUS_KM = 695700;
 const VENUS_RADIUS_KM = 6051.8;
 
@@ -16,8 +18,8 @@ const VENUS_RADIUS_KM = 6051.8;
  * the seven Venus flybys, each with its own track. Venus's blend sits well
  * inside its tracks, which reach out about 7 million km.
  */
-export const ENCOUNTERS = [
-  { body: 'earth', track: 'earth', radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
+const ENCOUNTERS = [
+  { body: 'earth', track: 'earth', ...EARTH_DEPARTURE },
   ...[1, 2, 3, 4, 5, 6, 7].map((k) => ({
     body: 'venus', track: `venus${k}`, radiusKm: VENUS_RADIUS_KM, blendKm: [1e6, 5e6], clearRadii: [1.3, 3],
   })),
@@ -30,11 +32,7 @@ export function createParker(data) {
     ...flight,
     events: data.events,
     /** How fast it is sweeping round the Sun, radians per second. */
-    angularRate(jd) {
-      const { p, v } = flight.heliocentricState(jd);
-      const h = Math.hypot(p[1] * v[2] - p[2] * v[1], p[2] * v[0] - p[0] * v[2], p[0] * v[1] - p[1] * v[0]);
-      return h / (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
-    },
+    angularRate: (jd) => angularRate(flight.heliocentricState(jd)),
     /** How many times it has passed closest to the Sun by jd. */
     passes(jd) {
       return data.events.perihelia.filter((p) => p.jd <= jd).length;
@@ -51,12 +49,14 @@ const STOP_LINGER_DAYS = 1; // a stop stays the next one this long after it is p
  * data it is the Sun, with no time known (jd null).
  */
 export function nextStop(events, jd) {
-  const stops = [
-    ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
-    ...events.perihelia.map((p) => ({ body: 'sun', jd: p.jd })),
-  ].sort((a, b) => a.jd - b.jd);
-  return stops.find((s) => s.jd + STOP_LINGER_DAYS > jd) ?? { body: 'sun', jd: null };
+  return stopsOf(events).find((s) => s.jd + STOP_LINGER_DAYS > jd) ?? { body: 'sun', jd: null };
 }
+
+/** The flight's stops in order, worked out once for each set of events. */
+const stopsOf = keptFor((events) => [
+  ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
+  ...events.perihelia.map((p) => ({ body: 'sun', jd: p.jd })),
+].sort((a, b) => a.jd - b.jd));
 
 /** How many times stronger sunlight is at sunDistanceKm than at Earth. */
 export function sunlightFactor(sunDistanceKm) {
@@ -82,11 +82,9 @@ export function paceSpeed({ angularRate, nearestKm }) {
   return nicestSpeed(limit);
 }
 
-const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 const CORONA_JD = utc(2021, 3, 28, 9, 33); // Kasper et al., Physical Review Letters 127, 255101 (2021)
 const FLYBY_LEAD_DAYS = 0.5;
 const PASS_LEAD_DAYS = 2;
-const thousands = (n) => Math.round(n).toLocaleString('en-US');
 const millions = (km, digits = 1) => `${(km / 1e6).toFixed(digits)} million km`;
 
 /** The flight's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */

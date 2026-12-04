@@ -2,13 +2,13 @@
 // Pure logic.
 import { meanAnomaly } from './moons.js';
 import { bodyDirection, seededRandom, tilted, grainArrays } from './plume.js';
+import { dot } from './vec3.js';
 
 const DEG = Math.PI / 180;
 export const GM_KM3_S2 = 7.21;
 // Semi-axes along the body frame's x (toward Saturn), y (pole) and z, km.
 const AXES_KM = [256.6, 248.3, 251.4];
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /**
  * How strongly the vents are blowing, 0.3 to 1. Cassini saw the plume of ice

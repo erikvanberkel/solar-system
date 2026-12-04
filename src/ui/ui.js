@@ -1,4 +1,4 @@
-import { BODIES, BODY_BY_ID } from '../data/bodies.js';
+import { BODIES, BODY_BY_ID, planetOf } from '../data/bodies.js';
 import { smallMoonCard, smallMoonLiveRows } from './moonCard.js';
 import { createBodyList } from './bodyList.js';
 import { isTyping } from './moonList.js';
@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const num = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 4 }).replace('-', '−');
 /** The planet a moon circles, or null for anything else. */
-const planetOfMoon = (body) => (body.parent && body.parent !== 'sun' ? BODY_BY_ID[body.parent] : null);
+const planetOfMoon = (body) => BODY_BY_ID[planetOf(body)] ?? null;
 
 function factRows(body) {
   const f = body.facts;

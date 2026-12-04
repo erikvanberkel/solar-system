@@ -2,15 +2,15 @@
 // unfolding, and how fast the clock should run to make the two-week deployment
 // watchable. Pure logic; the scene and the card build on it.
 import { createTrack } from './trajectory.js';
-import { jdFromDate, nicestSpeed } from './time.js';
+import { jdFromDate, nicestSpeed, MONTH_S } from './time.js';
 import { smoothstep } from '../scale.js';
 
 const utc = (iso) => jdFromDate(new Date(`${iso}Z`));
 
 export const LAUNCH_JD = utc('2021-12-25T12:20:07');
 export const SEPARATION_JD = utc('2021-12-25T12:47:14');
-export const L2_ARRIVAL_JD = utc('2022-01-24T19:00');
-export const FIRST_IMAGES_JD = utc('2022-07-12T14:39');
+const L2_ARRIVAL_JD = utc('2022-01-24T19:00');
+const FIRST_IMAGES_JD = utc('2022-07-12T14:39');
 const L2_DISTANCE_KM = 1.5e6;
 
 /**
@@ -146,7 +146,7 @@ export function paceSpeed(jd) {
   }
   if (jd < L2_ARRIVAL_JD) return Math.min(86400, Math.max(3600, nicestSpeed(((L2_ARRIVAL_JD - jd) * 86400) / GAP_SECONDS)));
   if (jd < FIRST_IMAGES_JD) return 604800;
-  return 2629800;
+  return MONTH_S;
 }
 
 /** Where L2 is relative to Earth (km, ecliptic): 1.5 million km straight away from the Sun. */

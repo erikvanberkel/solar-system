@@ -1,12 +1,12 @@
 // New Horizons' flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make the flight watchable,
 // and the milestones along the way.
-import { createFlight } from './flight.js';
+import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { AU_KM } from './ephemeris.js';
-import { dateFromJd } from './time.js';
+import { dateFromJd, MONTH_S } from './time.js';
+import { formatThousands as thousands } from '../ui/format.js';
 import { plutoSystemDistanceKm, PLUTO_RADIUS_KM } from '../scale.js';
 
-export { currentMilestone } from './flight.js';
 
 /**
  * How the flight is hung on each body it came close to (see createFlight).
@@ -15,7 +15,7 @@ export { currentMilestone } from './flight.js';
  * is where it was relative to Pluto, to within 50 km.
  */
 const ENCOUNTER_AT = {
-  earth: { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] },
+  earth: EARTH_DEPARTURE,
   jupiter: { radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
   pluto: { radiusKm: PLUTO_RADIUS_KM, blendKm: [5e6, 3e7], shownKm: plutoSystemDistanceKm },
 };
@@ -34,7 +34,6 @@ export function nextStop(events, jd) {
   return { body: 'pluto', jd: events.pluto.jd };
 }
 
-const MONTH_S = 31557600 / 12;
 
 /**
  * Clock speed (simulated seconds per second) that makes the flight watchable:
@@ -52,7 +51,6 @@ export function paceSpeed({ nearestKm, sunDistanceKm }) {
   return MONTH_S;
 }
 
-const thousands = (n) => Math.round(n).toLocaleString('en-US');
 const hundreds = (km) => thousands(Math.round(km / 100) * 100);
 const clockUTC = (jd) => dateFromJd(jd).toISOString().slice(11, 16);
 const LEAD_DAYS = 1.5; // the Jupiter milestone starts this long before the closest approach

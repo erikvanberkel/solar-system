@@ -1,11 +1,22 @@
 import * as THREE from 'three';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { screenRadiusPx } from './screen.js';
+import { screenRadiusPx, hiddenBehind } from './screen.js';
 import { moonShows } from './inSystem.js';
 import { KM_PER_UNIT } from './units.js';
+import { planetOf } from '../data/bodies.js';
 
 const HIDE_ABOVE_PX = 40;
 export const MOON_MIN_SEPARATION_PX = 28;
+
+const ORIGIN = new THREE.Vector3();
+const ga = new THREE.Vector3(), gb = new THREE.Vector3();
+
+/** On-screen pixels between two points (scene units), in a view width × height pixels across. */
+export function screenGapPx(p, q, camera, width, height) {
+  ga.copy(p).project(camera);
+  gb.copy(q).project(camera);
+  return Math.hypot(((ga.x - gb.x) * width) / 2, ((ga.y - gb.y) * height) / 2);
+}
 
 /** A body's name tag: a ring at its place and its name beside it; clicking it calls onPick. */
 export function createTag({ name, color, onPick, canvas }) {
@@ -39,7 +50,12 @@ export function createTag({ name, color, onPick, canvas }) {
  */
 export function fitTag(tag, radiusPx) {
   tag.element.classList.toggle('disc', radiusPx > 4);
-  tag.element.style.setProperty('--offset', `${Math.max(0, radiusPx - 4).toFixed(1)}px`);
+  // Written only when it changes: a new offset moves the name, which costs the page a new layout.
+  const offset = `${Math.max(0, radiusPx - 4).toFixed(1)}px`;
+  if (tag.userData.offset !== offset) {
+    tag.userData.offset = offset;
+    tag.element.style.setProperty('--offset', offset);
+  }
   return radiusPx <= HIDE_ABOVE_PX;
 }
 
@@ -56,28 +72,6 @@ export function createLabels(container, world, { onPick, canvas }) {
     labels.set(id, obj);
   }
   for (const [id, view] of world.views) add(id, view);
-
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const d = new THREE.Vector3();
-
-  function toScreen(v, camera, out) {
-    out.copy(v).project(camera);
-    return { x: (out.x * 0.5 + 0.5) * container.clientWidth, y: (-out.y * 0.5 + 0.5) * container.clientHeight };
-  }
-
-  /** Is world point p hidden behind the focused body (a sphere at the origin)? */
-  function behindFocus(p, camera, focusRadius) {
-    const c = camera.position;
-    d.copy(p).sub(c);
-    const A = d.dot(d);
-    const B = 2 * c.dot(d);
-    const C = c.dot(c) - focusRadius * focusRadius;
-    const disc = B * B - 4 * A * C;
-    if (disc < 0) return false;
-    const s = (-B - Math.sqrt(disc)) / (2 * A);
-    return s > 0 && s < 1;
-  }
 
   let visible = true;
   function resize() {
@@ -99,6 +93,8 @@ export function createLabels(container, world, { onPick, canvas }) {
     add,
     update(camera, focusId) {
       if (!visible) return;
+      // Read once, before any tag is changed: reading them after a change would make the page lay itself out again.
+      const w = container.clientWidth;
       const h = container.clientHeight;
       const focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
       const focusPos = world.views.get(focusId)?.group.position;
@@ -111,10 +107,10 @@ export function createLabels(container, world, { onPick, canvas }) {
         const dist = camera.position.distanceTo(pos);
         const rpx = screenRadiusPx(world.radiusKm(id) / KM_PER_UNIT, dist, camera.fov, h);
         let show = fitTag(obj, rpx);
-        if (show && id !== focusId) show = !behindFocus(pos, camera, focusRadius);
+        if (show && id !== focusId) show = !hiddenBehind(pos, camera.position, ORIGIN, focusRadius); // the focus sits at the origin
         // A moon's name gives way to its planet's when the two sit on top of each other.
-        const parent = world.views.get(id).body.parent;
-        if (show && parent && parent !== 'sun') {
+        const parent = planetOf(world.views.get(id).body);
+        if (show && parent) {
           const planetPos = world.views.get(parent).group.position;
           show = moonShows({
             moonId: id,
@@ -122,11 +118,7 @@ export function createLabels(container, world, { onPick, canvas }) {
             focusToPlanetKm: focusPos ? focusPos.distanceTo(planetPos) * KM_PER_UNIT : Infinity,
             moonToPlanetKm: pos.distanceTo(planetPos) * KM_PER_UNIT,
           });
-          if (show) {
-            const sm = toScreen(pos, camera, a);
-            const sp = toScreen(planetPos, camera, b);
-            show = Math.hypot(sm.x - sp.x, sm.y - sp.y) >= MOON_MIN_SEPARATION_PX;
-          }
+          if (show) show = screenGapPx(pos, planetPos, camera, w, h) >= MOON_MIN_SEPARATION_PX;
         }
         obj.visible = show;
       }

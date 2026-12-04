@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadModelBuffers } from './spacecraft.js';
 
 // Hinges and slides of NASA's JWST model, in the model's own frame (metres,
 // deployed; +Y away from the Sun, +X along the line of sight). Each entry
@@ -33,13 +34,7 @@ const DEG = Math.PI / 180;
 
 /** The model's parts as three.js meshes sharing one set of buffers. */
 export async function loadJwstModel(baseUrl) {
-  const [header, buffer] = await Promise.all([
-    fetch(`${baseUrl}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${baseUrl}.json: HTTP ${r.status}`)))),
-    fetch(`${baseUrl}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${baseUrl}.bin: HTTP ${r.status}`)))),
-  ]);
-  const position = new THREE.BufferAttribute(new Float32Array(buffer, 0, 3 * header.vertexCount), 3);
-  const normal = new THREE.BufferAttribute(new Int8Array(buffer, header.normalsOffset, 3 * header.vertexCount), 3, true);
-  const index = new THREE.BufferAttribute(new Uint32Array(buffer, header.indicesOffset, header.indexCount), 1);
+  const { header, position, normal, index } = await loadModelBuffers(baseUrl);
   const materials = header.materials.map((m) => {
     const color = new THREE.Color(m.color[0], m.color[1], m.color[2]);
     return new THREE.MeshStandardMaterial({
@@ -64,7 +59,7 @@ export async function loadJwstModel(baseUrl) {
     parts.set(part.name, mesh);
   }
   const [lo, hi] = header.bounds;
-  return { parts, origin: header.origin, radiusM: 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]), materials };
+  return { parts, origin: header.origin, radiusM: 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) };
 }
 
 /**
@@ -210,11 +205,5 @@ export function createJwstRig(model) {
     root.updateMatrixWorld(true);
   }
 
-  return { root, ote, pose };
+  return { root, pose };
 }
-
-/** Every part folded, as at launch. */
-export const STOWED = {
-  solarArray: 0, antenna: 0, fwdPallet: 0, aftPallet: 0, tower: 0, flap: 0, covers: 0,
-  boomPort: 0, boomStarboard: 0, layers: [0, 0, 0, 0, 0], smss: 0, wingPort: 0, wingStarboard: 0,
-};

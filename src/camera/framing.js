@@ -1,11 +1,6 @@
 // Framing for first-person views: which way to look so that something stays
 // in the picture without being stared at.
-
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (v) => {
-  const l = Math.hypot(v[0], v[1], v[2]);
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
+import { dot, unit } from '../astro/vec3.js';
 
 /**
  * Half-angle (radians) of the widest cone round the line of sight that fits

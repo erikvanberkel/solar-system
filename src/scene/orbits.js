@@ -5,7 +5,7 @@ import {
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
-import { mapHeliocentric, mapMoon, moonOffsetFactor } from '../scale.js';
+import { mapHeliocentric, moonMapper, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
 import { createSmoothLine } from './smoothLine.js';
 import { moonShows } from './inSystem.js';
@@ -49,13 +49,11 @@ export function createOrbits(scene, world) {
     entry.pos[3 * k + 2] = (p[2] - o[2]) / KM_PER_UNIT;
   }
 
-  /** A moon's orbit round its shown planet, drawn as the moon itself is (see mapMoon). */
+  /** A moon's orbit round its shown planet, drawn as the moon itself is (see moonMapper). */
   function writeMoonOrbit(entry, id, planet, jd, t, o) {
-    const planetKm = world.trueHeliocentricKm(planet);
-    for (let k = 0; k <= MOON_N; k++) {
-      const m = moonOffsetKm(id, jd + (k * periodDays(id)) / MOON_N);
-      write(entry, k, eclToScene(mapMoon(planet, planetKm, m, t)), o);
-    }
+    const shownKm = moonMapper(planet, world.trueHeliocentricKm(planet), t);
+    const period = periodDays(id);
+    for (let k = 0; k <= MOON_N; k++) write(entry, k, eclToScene(shownKm(moonOffsetKm(id, jd + (k * period) / MOON_N))), o);
     entry.line.commit(entry.count);
   }
 
@@ -70,15 +68,8 @@ export function createOrbits(scene, world) {
     update({ jd, t, originKm, focusId, cameraDistanceKm, extra = [] }) {
       if (!group.visible) return;
       const o = originKm;
-      for (const id of AROUND_SUN_IDS) {
-        const entry = lines.get(id);
-        const el = orbitalElements(id, jd);
-        const Es = orbitAnomalies(solveKepler(el.M, el.e), N);
-        for (let k = 0; k <= N; k++) write(entry, k, eclToScene(mapHeliocentric(positionOnOrbit(el, Es[k]), t)), o);
-        entry.line.commit(entry.count);
-      }
 
-      // How strongly each line shows, worked out first so a hidden moon line costs no points.
+      // How strongly each line shows, worked out first so a hidden line costs no points.
       const f0 = world.positionKm(focusId);
       const fade = {
         focusId,
@@ -99,6 +90,15 @@ export function createOrbits(scene, world) {
         factors.set(id, orbitOpacityFactor({ id, focusInSystem, ...fade }));
       }
       const shown = (id) => factors.get(id) > 0.001;
+
+      for (const id of AROUND_SUN_IDS) {
+        if (!shown(id)) continue;
+        const entry = lines.get(id);
+        const el = orbitalElements(id, jd);
+        const Es = orbitAnomalies(solveKepler(el.M, el.e), N);
+        for (let k = 0; k <= N; k++) write(entry, k, eclToScene(mapHeliocentric(positionOnOrbit(el, Es[k]), t)), o);
+        entry.line.commit(entry.count);
+      }
 
       if (shown('moon')) {
         const moon = lines.get('moon');

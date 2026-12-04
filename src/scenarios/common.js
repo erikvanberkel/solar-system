@@ -1,0 +1,175 @@
+// What the spacecraft scenarios share: the clock pacing itself to the story,
+// the camera following a craft, and the card's usual controls and steps.
+import * as THREE from 'three';
+import { heliocentricPositions } from '../astro/ephemeris.js';
+import { eclToScene } from '../astro/frames.js';
+import { dateFromJd } from '../astro/time.js';
+import { sub, unit } from '../astro/vec3.js';
+import { KM_PER_UNIT } from '../scene/units.js';
+import { formatDateUTC } from '../ui/format.js';
+
+/**
+ * The clock pacing itself: `speed()` gives the speed for the clock's time.
+ * It lets go once the user picks a speed of their own, and stops the clock on
+ * reaching `endJd()`.
+ */
+export function createAutoPace({ clock, speed, endJd }) {
+  let on = false;
+  let set = 0; // the speed it last gave the clock
+  const pace = () => {
+    set = speed();
+    clock.speed = set;
+  };
+  const toggle = () => {
+    on = !on;
+    if (on) {
+      clock.paused = false;
+      pace();
+    }
+  };
+  return {
+    get on() {
+      return on;
+    },
+    /** Takes the clock, as a jump to a step does. */
+    start() {
+      on = true;
+      pace();
+    },
+    update(jd) {
+      if (!on || clock.paused) return;
+      if (clock.speed !== set) {
+        on = false;
+        return;
+      }
+      const end = endJd();
+      if (jd >= end) {
+        clock.jd = end;
+        clock.paused = true;
+        on = false;
+      } else {
+        pace();
+      }
+    },
+    /** The card's Clock control. */
+    control: () => ({ label: 'Clock', options: [{ label: 'Auto pace', active: on, select: toggle }] }),
+  };
+}
+
+/**
+ * Holds the clock while the camera flies to a new view, where the story would
+ * otherwise run on without it (a probe swinging round the Sun, a flyby's
+ * minutes); it lets go once the camera has arrived, or the scenario stops.
+ */
+export function createCameraHold({ clock, controller }) {
+  let holding = false;
+  const release = () => {
+    if (!holding) return;
+    holding = false;
+    clock.paused = false;
+  };
+  return {
+    hold() {
+      clock.paused = true;
+      holding = true;
+    },
+    release,
+    update() {
+      if (!controller.isFlying()) release();
+    },
+  };
+}
+
+/**
+ * Following craft `id` from outside, turns the camera with it round a body, so
+ * the body stays where it is in the picture. `update` takes the direction from
+ * the craft to the body each frame (scene frame, unit length).
+ */
+export function createCameraSwing({ camera, controller, id }) {
+  const last = new THREE.Vector3();
+  const swing = new THREE.Quaternion();
+  return {
+    /** Forgets the last direction, so the next frame does not turn (after a jump, or on changing body). */
+    reset() {
+      last.set(0, 0, 0);
+    },
+    update(dir, enabled = true) {
+      if (enabled && last.lengthSq() > 0 && controller.focusId === id && !controller.firstPerson && !controller.isFlying()) {
+        camera.position.applyQuaternion(swing.setFromUnitVectors(last, dir));
+        camera.lookAt(0, 0, 0);
+      }
+      last.copy(dir);
+    },
+  };
+}
+
+/** Whether the camera rides on board the craft, where its model would only be in the way. */
+export function cameraAboard(view, camera, controller) {
+  return controller.firstPerson && camera.position.distanceTo(view.group.position) * KM_PER_UNIT < 2 * view.radiusKm;
+}
+
+/** Shows or hides a craft: its model, its label and the line drawn along its path. */
+export function setCraftVisible(view, line, on) {
+  view.hidden = !on;
+  view.group.visible = on;
+  line.visible = on;
+}
+
+/** The card's View control: following craft `id` from outside, or riding on board facing `lookDir()`. */
+export function viewControl(controller, id, lookDir) {
+  const onBoard = controller.firstPerson;
+  return {
+    label: 'View',
+    options: [
+      { label: 'Follow', active: !onBoard, select: () => controller.setFirstPerson(false) },
+      {
+        label: 'On board',
+        active: onBoard,
+        select: () => {
+          if (controller.focusId !== id) controller.focus(id, { instant: true });
+          controller.setFirstPerson(true, { lookDir: lookDir() });
+        },
+      },
+    ],
+  };
+}
+
+/** The card's Facing control on board: `options` are [kind, label] pairs. */
+export function facingControl(options, facing, setFacing) {
+  return {
+    label: 'Facing',
+    options: options.map(([kind, label]) => ({ label, active: facing === kind, select: () => setFacing(kind) })),
+  };
+}
+
+/** The card's steps for a list of milestones, each going where `go(milestone)` takes it. */
+export function milestoneSteps(list, current, go) {
+  return list.map((m) => ({
+    id: m.id,
+    label: m.label,
+    note: formatDateUTC(dateFromJd(m.jd)),
+    current: m === current,
+    done: current !== null && m.jd < current.jd,
+    go: () => go(m),
+  }));
+}
+
+/**
+ * Camera direction (from a craft) that puts `body` behind it as things stand
+ * `leadDays` after jd, turned `turn` radians round the vertical (negative: to
+ * the left, clear of the info card) and lifted a little. `craftKm(jd, planets)`
+ * and `bodyKm(body, planets)` place the two (heliocentric ecliptic km).
+ */
+export function backdropDir(jd, { body, leadDays, turn = -0.2 }, craftKm, bodyKm = (id, planets) => planets[id]) {
+  const at = jd + leadDays;
+  const planets = heliocentricPositions(at);
+  const v = unit(eclToScene(sub(craftKm(at, planets), bodyKm(body, planets))));
+  const c = Math.cos(turn), s = Math.sin(turn);
+  return unit([v[0] * c + v[2] * s, v[1] + 0.18, -v[0] * s + v[2] * c]);
+}
+
+/** Scene-frame direction of travel at jd, from where the craft is shown a minute apart (`shownKm(jd)`, ecliptic km). */
+export function travelDir(shownKm, jd) {
+  const step = 30 / 86400;
+  return unit(sub(eclToScene(shownKm(jd + step)), eclToScene(shownKm(jd - step))));
+}

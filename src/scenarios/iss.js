@@ -1,25 +1,24 @@
 import * as THREE from 'three';
 import { createIss } from '../astro/iss.js';
 import { dateFromJd } from '../astro/time.js';
+import { cross, sub, unit } from '../astro/vec3.js';
+import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
 import { createPathLine } from '../scene/pathLine.js';
-import { KM_PER_UNIT } from '../scene/units.js';
 import { formatKm } from '../ui/format.js';
+import { createCameraSwing, cameraAboard, setCraftVisible, viewControl, facingControl } from './common.js';
 
 const ID = 'iss';
 const NAME = 'ISS';
 const COLOR = '#9ee7ff';
+const DATA_URL = 'data/iss.json';
+const MODEL_URL = 'models/iss';
 const FAST = 60; // an orbit in about a minute and a half
 const LEAD_S = 90; // a sunset or sunrise step lands this long before it
 const WATCH_SPEED = 10; // and plays it at this speed
 const ORBIT_POINTS = 240; // the drawn orbit: one revolution behind the station and one ahead
-const FACING = { down: 'Down', ahead: 'Ahead', sun: 'Sun' };
+const FACING = [['down', 'Down'], ['ahead', 'Ahead'], ['sun', 'Sun']];
 
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
-const unit = (v) => {
-  const l = len(v);
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
 const sceneToEcl = ([x, y, z]) => [x, -z, y];
 const clockTime = (jd) => dateFromJd(jd).toISOString().slice(11, 16);
 const countdown = (days) => (days * 1440 < 1 ? `${Math.max(0, Math.round(days * 86400))} s` : `${Math.round(days * 1440)} min`);
@@ -34,7 +33,7 @@ const latLon = ({ latDeg, lonDeg }) =>
  * looking down at the ground going by, ahead, or at the Sun. Steps jump to the
  * next orbital sunset or sunrise, sixteen of each a day.
  */
-export function createIssScenario({ scene, camera, world, clock, controller, labels, dataUrl = 'data/iss.json', modelUrl = 'models/iss' }) {
+export function createIssScenario({ scene, camera, world, clock, controller, labels }) {
   let iss = null;
   let view = null;
   let orbitLine = null;
@@ -45,16 +44,12 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
   let nextChange = null; // the next sunset or sunrise, kept until it has passed
   let baseColors = null;
   const down = new THREE.Vector3();
-  const lastDown = new THREE.Vector3();
-  const swing = new THREE.Quaternion();
+  const swing = createCameraSwing({ camera, controller, id: ID });
   const basis = new THREE.Matrix4();
   const ax = new THREE.Vector3(), ay = new THREE.Vector3(), az = new THREE.Vector3();
 
   async function load() {
-    const [data, model] = await Promise.all([
-      fetch(dataUrl).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${dataUrl}: HTTP ${r.status}`)))),
-      loadSpacecraftModel(modelUrl),
-    ]);
+    const [data, model] = await Promise.all([fetchJson(DATA_URL), loadSpacecraftModel(MODEL_URL)]);
     iss = createIss(data);
     trackedOn = new Date(data.date);
     view = createSpacecraftView({ id: ID, name: NAME, color: COLOR, model, magnify: 1 });
@@ -77,17 +72,10 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
     labels.add(ID, view);
   }
 
-  function setVisible(on) {
-    view.hidden = !on;
-    view.group.visible = on;
-    orbitLine.line.visible = on;
-  }
-
   /** Scene-frame direction of flight. */
   function aheadDir() {
     const h = 1 / 86400;
-    const a = iss.positionKm(clock.jd - h), b = iss.positionKm(clock.jd + h);
-    return unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+    return unit(sub(iss.positionKm(clock.jd + h), iss.positionKm(clock.jd - h)));
   }
   const downDir = () => unit(geoKm.map((c) => -c));
   const sunDir = () => iss.sunDir(clock.jd);
@@ -131,11 +119,11 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
     clock.speed = speed;
     clock.paused = false;
     world.compute(clock.jd, world.t);
-    lastDown.set(0, 0, 0);
+    swing.reset();
     if (controller.firstPerson) return;
     const up = unit(geoKm);
     const ahead = aheadDir();
-    const side = unit([up[1] * ahead[2] - up[2] * ahead[1], up[2] * ahead[0] - up[0] * ahead[2], up[0] * ahead[1] - up[1] * ahead[0]]);
+    const side = unit(cross(up, ahead));
     controller.focus(ID, { dir: unit([0, 1, 2].map((k) => 0.45 * up[k] - 0.8 * ahead[k] + 0.4 * side[k])) });
   }
 
@@ -154,14 +142,14 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
 
     async start() {
       if (!iss) await load();
-      setVisible(true);
+      setCraftVisible(view, orbitLine.line, true);
       facing = 'down';
       clock.setNow();
       jumpTo(clock.jd, 1);
     },
 
     stop() {
-      setVisible(false);
+      setCraftVisible(view, orbitLine.line, false);
       if (controller.focusId === ID) controller.focus('earth');
     },
 
@@ -179,14 +167,9 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
 
       // Following from outside, the camera turns with the station round Earth, so Earth stays put in the picture.
       down.fromArray(toEarth);
-      if (controller.focusId === ID && !controller.firstPerson && !controller.isFlying() && lastDown.lengthSq() > 0) {
-        camera.position.applyQuaternion(swing.setFromUnitVectors(lastDown, down));
-        camera.lookAt(0, 0, 0);
-      }
-      lastDown.copy(down);
+      swing.update(down);
 
-      const cameraKm = camera.position.distanceTo(view.group.position) * KM_PER_UNIT;
-      view.mesh.visible = !(controller.firstPerson && cameraKm < 2 * view.radiusKm);
+      view.mesh.visible = !cameraAboard(view, camera, controller);
 
       // One orbit behind and one ahead, round the drawn Earth; on board it would start in the eye.
       orbitLine.line.visible = !view.hidden && !controller.firstPerson;
@@ -208,29 +191,8 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
     },
 
     card() {
-      const onBoard = controller.firstPerson;
-      const controls = [
-        {
-          label: 'View',
-          options: [
-            { label: 'Follow', active: !onBoard, select: () => controller.setFirstPerson(false) },
-            {
-              label: 'On board',
-              active: onBoard,
-              select: () => {
-                if (controller.focusId !== ID) controller.focus(ID, { instant: true });
-                controller.setFirstPerson(true, { lookDir: lookDirFor(facing) });
-              },
-            },
-          ],
-        },
-      ];
-      if (onBoard) {
-        controls.push({
-          label: 'Facing',
-          options: Object.entries(FACING).map(([kind, label]) => ({ label, active: facing === kind, select: () => setFacing(kind) })),
-        });
-      }
+      const controls = [viewControl(controller, ID, () => lookDirFor(facing))];
+      if (controller.firstPerson) controls.push(facingControl(FACING, facing, setFacing));
       controls.push({
         label: 'Clock',
         options: [

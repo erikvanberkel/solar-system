@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
+import { fetchJson, fetchOk } from '../fetchFile.js';
 
 function loadTexture(url) {
   return new Promise((resolve, reject) => {
@@ -12,26 +13,40 @@ function loadTexture(url) {
 }
 
 /**
- * Loads a spacecraft model in the app's own plain format (see
+ * Reads a model in the app's own plain format (see
  * scripts/convert-voyager-model.mjs): a JSON header and one binary holding
- * positions, normals, optionally texture coordinates, and indices, with a
- * material per group. A material may name a texture file beside the model.
+ * positions, normals, optionally texture coordinates, and indices. Gives the
+ * header and the binary's parts as attributes (uv null if there are none).
+ */
+export async function loadModelBuffers(baseUrl) {
+  const [header, buffer] = await Promise.all([
+    fetchJson(`${baseUrl}.json`),
+    fetchOk(`${baseUrl}.bin`).then((r) => r.arrayBuffer()),
+  ]);
+  const n = header.vertexCount;
+  return {
+    header,
+    position: new THREE.BufferAttribute(new Float32Array(buffer, 0, 3 * n), 3),
+    normal: new THREE.BufferAttribute(new Int8Array(buffer, header.normalsOffset, 3 * n), 3, true),
+    uv: header.uvsOffset === undefined ? null : new THREE.BufferAttribute(new Float32Array(buffer, header.uvsOffset, 2 * n), 2),
+    index: new THREE.BufferAttribute(new Uint32Array(buffer, header.indicesOffset, header.indexCount), 1),
+  };
+}
+
+/**
+ * Loads a spacecraft model (see loadModelBuffers), with a material per group.
+ * A material may name a texture file beside the model.
  * `parts` names sets of materials that can be hidden together (Cassini's Huygens probe).
  */
 export async function loadSpacecraftModel(baseUrl) {
-  const [header, buffer] = await Promise.all([
-    fetch(`${baseUrl}.json`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${baseUrl}.json: HTTP ${r.status}`)))),
-    fetch(`${baseUrl}.bin`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${baseUrl}.bin: HTTP ${r.status}`)))),
-  ]);
+  const { header, position, normal, uv, index } = await loadModelBuffers(baseUrl);
   const folder = baseUrl.slice(0, baseUrl.lastIndexOf('/') + 1);
   const maps = await Promise.all(header.materials.map((m) => (m.map ? loadTexture(folder + m.map) : null)));
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buffer, 0, 3 * header.vertexCount), 3));
-  geometry.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buffer, header.normalsOffset, 3 * header.vertexCount), 3, true));
-  if (header.uvsOffset !== undefined) {
-    geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(buffer, header.uvsOffset, 2 * header.vertexCount), 2));
-  }
-  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer, header.indicesOffset, header.indexCount), 1));
+  geometry.setAttribute('position', position);
+  geometry.setAttribute('normal', normal);
+  if (uv) geometry.setAttribute('uv', uv);
+  geometry.setIndex(index);
   for (const g of header.groups) geometry.addGroup(g.start, g.count, g.material);
   const materials = header.materials.map((m, i) => {
     // Darkened a little: at full strength the sunlit side is bright enough to trip the Sun's bloom.

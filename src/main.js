@@ -109,17 +109,18 @@ async function main() {
     return lines;
   }
 
+  const deps = { scene, camera, world, clock, controller, labels };
   const scenarios = createScenarioManager([
     // In order of launch.
-    createVoyager2Scenario({ scene, camera, world, clock, controller, labels }), // August 1977
-    createVoyagerScenario({ scene, camera, world, clock, controller, labels }), // September 1977
-    createCassiniScenario({ scene, camera, world, clock, controller, labels }), // 1997
-    createIssScenario({ scene, camera, world, clock, controller, labels }), // 1998
-    createNewHorizonsScenario({ scene, camera, world, clock, controller, labels }), // 2006
-    createParkerScenario({ scene, camera, world, clock, controller, labels }), // 2018
-    createStarlinkScenario({ scene, camera, world, clock, controller }), // 2019
-    createJwstScenario({ scene, camera, world, clock, controller, labels }), // December 2021
-    createArtemisScenario({ scene, camera, world, clock, controller, labels }), // November 2022
+    createVoyager2Scenario(deps), // August 1977
+    createVoyagerScenario(deps), // September 1977
+    createCassiniScenario(deps), // 1997
+    createIssScenario(deps), // 1998
+    createNewHorizonsScenario(deps), // 2006
+    createParkerScenario(deps), // 2018
+    createStarlinkScenario(deps), // 2019
+    createJwstScenario(deps), // December 2021
+    createArtemisScenario(deps), // November 2022
   ]);
 
   ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });
@@ -140,6 +141,9 @@ async function main() {
   view.renderer.setAnimationLoop((now) => {
     const dt = (now - last) / 1000;
     last = now;
+    // Read before anything on the page changes this frame, so reading costs no fresh layout.
+    const viewportWidthPx = view.renderer.domElement.clientWidth;
+    const viewportHeightPx = view.renderer.domElement.clientHeight;
     clock.tick(dt);
     const focusRadiusBefore = world.radiusKm(controller.focusId);
     const extentBefore = world.extentKm();
@@ -171,8 +175,8 @@ async function main() {
     scenarios.update({
       jd: clock.jd,
       dt: Math.min(dt, MAX_FRAME_DT),
-      viewportWidthPx: view.renderer.domElement.clientWidth,
-      viewportHeightPx: view.renderer.domElement.clientHeight,
+      viewportWidthPx,
+      viewportHeightPx,
       pixelRatio: view.renderer.getPixelRatio(),
     });
     orbits.update({

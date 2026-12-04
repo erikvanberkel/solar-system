@@ -5,7 +5,7 @@ import { eclToScene } from '../astro/frames.js';
 
 // Times around "now" at which the path gets extra points, so the line runs
 // exactly through the spacecraft however far the camera zooms in.
-const FINE_STEPS_DAYS = [0];
+export const FINE_STEPS_DAYS = [0];
 for (let k = 0; k <= 21; k++) FINE_STEPS_DAYS.push(2 ** k / 86400, -(2 ** k) / 86400);
 FINE_STEPS_DAYS.sort((a, b) => a - b);
 const MAX_GAPS = 8;
@@ -17,7 +17,10 @@ const MAX_EXTRA = 16384; // points a frame may add where the path turns sharply
  * mapped when first drawn at a scale and kept until the scale changes; the
  * points around now are worked out every frame. Where the path turns sharply
  * at a sample, the stretches either side of it get points in between, so a
- * tight pass looks like a curve and not like corners. `shows(sampleJd, jd)`, if
+ * tight pass looks like a curve and not like corners. Where the bodies the
+ * flight passes (`flight.bodyIds`) were at each sample does not change with
+ * the scale, so it is kept, and a change of scale only maps the samples again.
+ * `shows(sampleJd, jd)`, if
  * given, picks the stretches drawn at time jd, with breaks between them (a
  * flight that loops for years shows only the loops around now).
  */
@@ -27,12 +30,19 @@ export function createFlightPath({ flight, color, shows = () => true }) {
   const shownT = new Float64Array(n).fill(-1);
   const between = new Array(n); // the points between samples i and i + 1, as displayed at scale betweenT[i]
   const betweenT = new Float64Array(n).fill(-1);
+  const planetsAt = new Array(n); // where the flight's bodies were at sample i, once asked for
   const path = createPathLine({ color, capacity: n + MAX_EXTRA + FINE_STEPS_DAYS.length + 2 * MAX_GAPS });
 
+  function samplePlanets(i) {
+    if (!planetsAt[i]) {
+      const all = heliocentricPositions(flight.times[i]);
+      planetsAt[i] = Object.fromEntries(flight.bodyIds.map((id) => [id, all[id]]));
+    }
+    return planetsAt[i];
+  }
   function sample(i, t) {
     if (shownT[i] !== t) {
-      const jd = flight.times[i];
-      shown[i] = eclToScene(flight.displayKm(jd, t, heliocentricPositions(jd)));
+      shown[i] = eclToScene(flight.displayKm(flight.times[i], t, samplePlanets(i)));
       shownT[i] = t;
     }
     return shown[i];

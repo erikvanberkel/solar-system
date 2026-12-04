@@ -161,7 +161,11 @@ function createMarkers(capacity, { glow = 0, square = false, renderOrder = 4 } =
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
   points.renderOrder = renderOrder;
-  const color = new THREE.Color();
+  const colors = new Map(); // each colour read from its hex string once, not for every marker every frame
+  const colorOf = (hex) => {
+    if (!colors.has(hex)) colors.set(hex, new THREE.Color(hex));
+    return colors.get(hex);
+  };
   return {
     points,
     uniforms: material.uniforms,
@@ -169,7 +173,7 @@ function createMarkers(capacity, { glow = 0, square = false, renderOrder = 4 } =
       positions[3 * i] = p[0];
       positions[3 * i + 1] = p[1];
       positions[3 * i + 2] = p[2];
-      color.set(hex).toArray(tints, 3 * i);
+      colorOf(hex).toArray(tints, 3 * i);
       sizes[i] = size;
     },
     /** Shows the first n markers. */
