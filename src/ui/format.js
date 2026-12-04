@@ -6,6 +6,9 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 /** A whole number with thousands separated: "12,345". */
 export const formatThousands = (n) => Math.round(n).toLocaleString('en-US');
 
+/** The same, to the nearest hundred: "12,300". */
+export const formatHundreds = (n) => formatThousands(Math.round(n / 100) * 100);
+
 export function formatKm(km) {
   if (km < 1e6) return `${formatThousands(km)} km`;
   if (km < 1e9) return `${(km / 1e6).toFixed(1)} million km`;

@@ -107,7 +107,7 @@ const SYSTEMS = {
 export const systemDistanceKm = (planetId, r) => SYSTEMS[planetId]?.shownKm(r) ?? null;
 
 /** A planet as an anchor for mapNearPlanets, given where it is (heliocentric km): its system's own scale; null if it has none. */
-export function systemAnchor(planetId, posKm) {
+function systemAnchor(planetId, posKm) {
   const system = SYSTEMS[planetId];
   return system ? { posKm, radiusKm: system.radiusKm, shownKm: system.shownKm } : null;
 }
@@ -128,11 +128,6 @@ export function moonMapper(planetId, planetKm, t) {
 
 /** Where one moon is shown at scale t (see moonMapper). */
 export const mapMoon = (planetId, planetKm, offsetKm, t) => moonMapper(planetId, planetKm, t)(offsetKm);
-
-/** A point in Saturn's system (heliocentric km), as shown at scale t: see saturnSystemDistanceKm. */
-export function mapInSaturnSystem(p, t, saturnKm) {
-  return mapNearPlanets(p, t, [systemAnchor('saturn', saturnKm)]);
-}
 
 const CLEAR_HALF_RADII = 10; // the clearance is halfway between its two limits this many radii out
 const CLEAR_FADE_KM = [1 * AU_KM, 6 * AU_KM]; // true distance over which a planet's influence dies away

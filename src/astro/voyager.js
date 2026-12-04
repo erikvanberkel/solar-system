@@ -6,8 +6,6 @@ import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { AU_KM } from './ephemeris.js';
 import { jdFromUTC as utc, MONTH_S, YEAR_S } from './time.js';
 
-export { currentMilestone } from './flight.js';
-
 /**
  * How the flight is hung on each planet a Voyager came close to (see
  * createFlight); a planet's track in the data has the planet's name. Saturn's
@@ -27,8 +25,7 @@ const ENCOUNTER_AT = {
  * and every planet it visited. After the data ends it coasts on in a straight line.
  */
 export function createVoyager(data) {
-  const encounters = Object.keys(data.tracks).filter((name) => name !== 'sun').map((body) => ({ body, track: body, ...ENCOUNTER_AT[body] }));
-  return { ...createFlight(data, encounters), events: data.events };
+  return { ...createFlight(data, ENCOUNTER_AT), events: data.events };
 }
 
 const STOP_LINGER_DAYS = 5; // a planet stays the next stop this long after it is passed
@@ -45,7 +42,6 @@ export function nextStop(events, jd) {
   for (const [body, e] of flybys(events)) if (jd < e.jd + STOP_LINGER_DAYS) return { body, jd: e.jd };
   return null;
 }
-
 
 /**
  * Clock speed (simulated seconds per second, from the speed ladder) that makes

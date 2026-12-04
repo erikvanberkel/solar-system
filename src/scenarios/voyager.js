@@ -2,17 +2,14 @@ import * as THREE from 'three';
 import { createVoyager, paceSpeed, milestones, nextStop } from '../astro/voyager.js';
 import { currentMilestone } from '../astro/flight.js';
 import { lookKeepingInView } from '../camera/framing.js';
-import { eclToScene } from '../astro/frames.js';
 import { jdFromDate, dateFromJd } from '../astro/time.js';
 import { len, sub, unit } from '../astro/vec3.js';
-import { mapNearPlanets } from '../scale.js';
 import { fetchJson } from '../fetchFile.js';
-import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
-import { createFlightPath } from '../scene/flightPath.js';
+import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 import {
-  createAutoPace, cameraAboard, setCraftVisible, viewControl, facingControl, backdropDir, travelDir,
+  createAutoPace, addCraft, cameraAboard, setCraftVisible, viewControl, facingControl, backdropDir, travelDir,
 } from './common.js';
 
 /** What sets one Voyager's scenario apart from the other's (see voyager2.js). */
@@ -32,10 +29,10 @@ const NEAR_PLANET_KM = 5e7; // show the distance to a planet within this range
 // round fast for the first hours, so the camera is set for where things stand half a day on.
 const BACKDROP = {
   launch: { body: 'earth', leadDays: 0.5 },
-  jupiter: { body: 'jupiter', leadDays: 0 },
-  saturn: { body: 'saturn', leadDays: 0 },
-  uranus: { body: 'uranus', leadDays: 0 },
-  neptune: { body: 'neptune', leadDays: 0 },
+  jupiter: { body: 'jupiter' },
+  saturn: { body: 'saturn' },
+  uranus: { body: 'uranus' },
+  neptune: { body: 'neptune' },
 };
 
 /**
@@ -47,11 +44,8 @@ const BACKDROP = {
 export function createVoyagerScenario({ scene, camera, world, clock, controller, labels, mission = VOYAGER_1 }) {
   const { id, name, color, dataUrl } = mission;
   let voyager = null;
-  let view = null;
-  let path = null;
+  let craft = null;
   let list = [];
-  let truePos = [0, 0, 0];
-  let planetsNow = null;
   let facing = 'planet';
   let facedTarget = null;
   const toEarth = new THREE.Vector3();
@@ -59,8 +53,8 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed({
-      nearestKm: voyager.nearest(clock.jd, planetsNow).distanceKm,
-      sunDistanceKm: len(truePos),
+      nearestKm: voyager.nearest(clock.jd, craft.planets).distanceKm,
+      sunDistanceKm: len(craft.truePos),
       flybyAhead: nextStop(voyager.events, clock.jd) !== null,
     }),
     endJd: () => jdFromDate(new Date()),
@@ -69,22 +63,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   async function load() {
     const [data, model] = await Promise.all([fetchJson(dataUrl), loadSpacecraftModel(MODEL_URL)]);
     voyager = createVoyager(data);
-    view = createSpacecraftView({ id, name, color, model, magnify: MAGNIFY });
-    path = createFlightPath({ flight: voyager, color });
-    scene.add(path.line);
-    world.addObject({
-      id,
-      view,
-      radiusKm: 1.1 * view.radiusKm,
-      frameDistanceKm: 4 * view.radiusKm,
-      compute(jd, t, planets) {
-        planetsNow = planets;
-        truePos = voyager.positionKm(jd, planets);
-        return eclToScene(mapNearPlanets(truePos, t, voyager.anchors(planets)));
-      },
-      trueHeliocentricKm: () => truePos,
-    });
-    labels.add(id, view);
+    craft = addCraft({ scene, world, labels }, { id, name, color, model, magnify: MAGNIFY, flight: voyager });
   }
 
   /**
@@ -140,17 +119,18 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     async start() {
       if (!voyager) await load();
       list = mission.milestones(voyager.events, jdFromDate(new Date()));
-      setCraftVisible(view, path.line, true);
+      setCraftVisible(craft.view, craft.path.line, true);
       facing = 'planet';
       jumpTo(voyager.launchJd, BACKDROP.launch);
     },
 
     stop() {
-      setCraftVisible(view, path.line, false);
+      setCraftVisible(craft.view, craft.path.line, false);
       if (controller.focusId === id) controller.focus('earth');
     },
 
     update({ jd }) {
+      const { view, path } = craft;
       autoPace.update(jd);
       view.pointAt(toEarth.subVectors(world.views.get('earth').group.position, view.group.position));
       view.mesh.visible = !cameraAboard(view, camera, controller);
@@ -202,6 +182,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     },
 
     liveRows() {
+      const { truePos } = craft;
       const jd = clock.jd;
       const dSun = len(truePos);
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));
@@ -212,7 +193,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
         ['Signal takes', formatLightTime(dEarth)],
         ['Speed', `${voyager.speedKmS(jd).toFixed(1)} km/s`],
       ];
-      const nearest = voyager.nearest(jd, planetsNow);
+      const nearest = voyager.nearest(jd, craft.planets);
       if (nearest.id !== 'earth' && nearest.distanceKm < NEAR_PLANET_KM) {
         rows.push([`From ${BODY_BY_ID[nearest.id].name}`, formatKm(nearest.distanceKm)]);
       }

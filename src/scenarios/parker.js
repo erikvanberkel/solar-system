@@ -2,16 +2,13 @@ import * as THREE from 'three';
 import { createParker, paceSpeed, milestones, sunlightFactor, nextStop } from '../astro/parker.js';
 import { currentMilestone } from '../astro/flight.js';
 import { lookKeepingInView } from '../camera/framing.js';
-import { eclToScene } from '../astro/frames.js';
 import { jdFromDate } from '../astro/time.js';
 import { len, sub, unit } from '../astro/vec3.js';
-import { mapNearPlanets } from '../scale.js';
 import { fetchJson } from '../fetchFile.js';
-import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
-import { createFlightPath } from '../scene/flightPath.js';
+import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
-  createAutoPace, createCameraHold, createCameraSwing, cameraAboard, setCraftVisible,
+  createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
 } from './common.js';
 
@@ -28,13 +25,13 @@ const NEAR_VENUS_KM = 5e6; // show the distance to Venus within this range
 // camera is set for where things stand half a day on. From then on the camera
 // turns with the probe as it swings round the Sun (see update).
 const BACKDROP = {
-  launch: { body: 'earth', leadDays: 0.5, turn: -0.2 },
-  venus1: { body: 'venus', leadDays: 0, turn: -0.2 },
-  venus7: { body: 'venus', leadDays: 0, turn: -0.2 },
-  firstPass: { body: 'sun', leadDays: 0, turn: -0.35 },
-  corona: { body: 'sun', leadDays: 0, turn: -0.35 },
-  closest: { body: 'sun', leadDays: 0, turn: -0.35 },
-  today: { body: 'sun', leadDays: 0, turn: -0.35 },
+  launch: { body: 'earth', leadDays: 0.5 },
+  venus1: { body: 'venus' },
+  venus7: { body: 'venus' },
+  firstPass: { body: 'sun', turn: -0.35 },
+  corona: { body: 'sun', turn: -0.35 },
+  closest: { body: 'sun', turn: -0.35 },
+  today: { body: 'sun', turn: -0.35 },
 };
 const FACING = [['sun', 'Sun'], ['earth', 'Earth'], ['ahead', 'Ahead'], ['next', 'Next stop']];
 const STOP_NAMES = { venus: 'Venus', sun: 'Sun' };
@@ -48,18 +45,15 @@ const STOP_NAMES = { venus: 'Venus', sun: 'Sun' };
  */
 export function createParkerScenario({ scene, camera, world, clock, controller, labels }) {
   let parker = null;
-  let view = null;
-  let path = null;
+  let craft = null;
   let list = [];
-  let truePos = [0, 0, 0];
-  let planetsNow = null;
   let facing = 'sun';
   let facedTarget = null;
   const sunDir = new THREE.Vector3(); // from the probe, scene frame
   // The clock paces itself until the user picks a speed; it stops on reaching today.
   const autoPace = createAutoPace({
     clock,
-    speed: () => paceSpeed({ angularRate: parker.angularRate(clock.jd), nearestKm: parker.nearest(clock.jd, planetsNow).distanceKm }),
+    speed: () => paceSpeed({ angularRate: parker.angularRate(clock.jd), nearestKm: parker.nearest(clock.jd, craft.planets).distanceKm }),
     endJd: () => jdFromDate(new Date()),
   });
   const hold = createCameraHold({ clock, controller });
@@ -68,22 +62,9 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
   async function load() {
     const [data, model] = await Promise.all([fetchJson(DATA_URL), loadSpacecraftModel(MODEL_URL)]);
     parker = createParker(data);
-    view = createSpacecraftView({ id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY });
-    path = createFlightPath({ flight: parker, color: COLOR });
-    scene.add(path.line);
-    world.addObject({
-      id: ID,
-      view,
-      radiusKm: 1.1 * view.radiusKm,
-      frameDistanceKm: 3 * view.radiusKm,
-      compute(jd, t, planets) {
-        planetsNow = planets;
-        truePos = parker.positionKm(jd, planets);
-        return eclToScene(mapNearPlanets(truePos, t, parker.anchors(planets)));
-      },
-      trueHeliocentricKm: () => truePos,
+    craft = addCraft({ scene, world, labels }, {
+      id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY, flight: parker, frameRadii: 3,
     });
-    labels.add(ID, view);
   }
 
   /**
@@ -134,18 +115,19 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
     async start() {
       if (!parker) await load();
       list = milestones(parker.events, jdFromDate(new Date()));
-      setCraftVisible(view, path.line, true);
+      setCraftVisible(craft.view, craft.path.line, true);
       facing = 'sun';
       jumpTo(parker.launchJd, BACKDROP.launch);
     },
 
     stop() {
-      setCraftVisible(view, path.line, false);
+      setCraftVisible(craft.view, craft.path.line, false);
       hold.release();
       if (controller.focusId === ID) controller.focus('earth');
     },
 
     update({ jd }) {
+      const { view, path } = craft;
       hold.update();
       autoPace.update(jd);
 
@@ -191,6 +173,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
     },
 
     liveRows() {
+      const { truePos } = craft;
       const jd = clock.jd;
       const dSun = len(truePos);
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));

@@ -1,38 +1,56 @@
 // A spacecraft's flight through the app's solar system, from tracks published
-// by JPL: one around the Sun for the whole flight and one around a planet for
-// each close pass. Pure logic, shared by the Voyager, Parker, Cassini, New
-// Horizons and Juno scenarios.
+// by JPL: one around the Sun for the whole flight and one around a planet or
+// moon for each close pass. Pure logic, shared by the Voyager, Parker, Cassini,
+// New Horizons and Juno scenarios.
 import { createTrack, angularRate } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
-import { mapNearPlanets, smoothstep } from '../scale.js';
-import { len } from './vec3.js';
+import { nicestSpeed, MONTH_S } from './time.js';
+import { mapNearPlanets, mapMoon, smoothstep } from '../scale.js';
+import { BODY_BY_ID, planetOf } from '../data/bodies.js';
+import { len, sub } from './vec3.js';
 
 /** Leaving Earth: the encounter (see createFlight) every flight that starts from Earth begins with. */
 export const EARTH_DEPARTURE = { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
 
+/** A track has the name of the body it goes round, numbered when there are several (venus1, titan17). */
+const bodyOf = (track) => track.replace(/\d+$/, '');
+
+/** Where a moon is shown at scale t, in its planet's system as the app draws it (see mapMoon). */
+function shownMoon(id) {
+  const planet = planetOf(BODY_BY_ID[id]);
+  return (planets, t) => mapMoon(planet, planets[planet], sub(planets[id], planets[planet]), t);
+}
+
 /**
- * data: { tracks: { sun, [track]: … } }, rows as for createTrack.
- * encounters: the close passes, each { body, track, radiusKm, blendKm, clearRadii }.
+ * data: { tracks: { sun, [track]: … } }, rows as for createTrack: one around
+ * the Sun for the whole flight, and one around a body for each close pass of
+ * it, named after the body.
+ * encounterAt: how the flight is hung on each of those bodies, as
+ * { [body]: { radiusKm, blendKm, clearRadii } }, a planet before its moons.
  * Within blendKm[0] of the planet the path is the real path relative to that
  * planet, hung on the app's planet (which sits up to a million km from where
  * the real one was); beyond blendKm[1] it is the real path around the Sun, or
- * around a planet whose encounter comes earlier in the list (a moon's flyby
- * refines the path around its planet). A track that starts at launch also
- * covers the wait on the ground before it.
+ * around a planet that comes earlier in encounterAt (a moon's flyby refines
+ * the path around its planet). A track that starts at launch also covers the
+ * wait on the ground before it.
  * How the viewable scale shows a pass: a planet gives clearRadii, how far from
  * its centre in planet radii (see mapNearPlanets), or shownKm, its own mapping
- * (Saturn's system). A moon gives instead shownAt(planets, t), where it is
- * shown, and holdKm: within holdKm[1] of it the shown path leans toward its
- * true offset from the moon, fully so within holdKm[0], so a close flyby is
- * shown at its real distance even where the moon's surroundings are squeezed.
+ * (Saturn's system). A moon gives instead { blendKm, holdKm }: within
+ * holdKm[1] of it the shown path leans toward its true offset from the moon
+ * as the app shows it, fully so within holdKm[0], so a close flyby is shown
+ * at its real distance even where the moon's surroundings are squeezed.
  * orbitMu: given, the flight carries on round its last orbit after the data
  * ends instead of coasting in a straight line (see createTrack).
  */
-export function createFlight(data, encounters, { orbitMu } = {}) {
+export function createFlight(data, encounterAt, { orbitMu } = {}) {
   const sun = createTrack(data.tracks.sun, { orbitMu });
   const launchJd = sun.start;
-  const near = encounters.map((e) => ({ ...e, path: createTrack(data.tracks[e.track]) }));
-  const bodies = [...new Map(encounters.map((e) => [e.body, e])).values()];
+  const order = Object.keys(encounterAt);
+  const near = Object.keys(data.tracks)
+    .filter((track) => track !== 'sun')
+    .map((track) => ({ body: bodyOf(track), ...encounterAt[bodyOf(track)], path: createTrack(data.tracks[track]) }))
+    .sort((a, b) => order.indexOf(a.body) - order.indexOf(b.body));
+  const bodies = [...new Map(near.map((e) => [e.body, e])).values()];
   const times = [...new Set([sun, ...near.map((e) => e.path)].flatMap((t) => t.times))].sort((a, b) => a - b);
 
   /** Heliocentric position, km, ecliptic J2000, in the app's solar system. */
@@ -52,7 +70,7 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
   const anchors = (planets) => bodies
     .filter((e) => e.clearRadii || e.shownKm)
     .map((e) => ({ posKm: planets[e.body], radiusKm: e.radiusKm, clearRadii: e.clearRadii, shownKm: e.shownKm }));
-  const moons = bodies.filter((e) => e.holdKm);
+  const moons = bodies.filter((e) => e.holdKm).map((e) => ({ ...e, shownAt: shownMoon(e.body) }));
 
   /** Position p (true, heliocentric km) as shown at scale t. */
   function display(p, t, planets) {
@@ -75,10 +93,8 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
     /** Every sampled time, dense near the planets: the vertices of the drawn path. */
     times,
     /** The bodies whose places the flight reads from `planets`: positions need only these. */
-    bodyIds: bodies.map((e) => e.body),
+    bodyIds: [...new Set(bodies.flatMap((e) => (e.holdKm ? [planetOf(BODY_BY_ID[e.body]), e.body] : [e.body])))],
     positionKm,
-    /** The planets to hold clear of when mapping a position for display (see mapNearPlanets). */
-    anchors,
     /** A position (true heliocentric km) as shown at scale t, given where the planets are. */
     display,
     /** Position as shown at scale t (0 viewable … 1 true), heliocentric ecliptic km. */
@@ -107,40 +123,45 @@ export function createFlight(data, encounters, { orbitMu } = {}) {
   };
 }
 
-/** The tracks' names are the body's, numbered when there are several (venus1, titan17). */
-const bodyOf = (track) => track.replace(/\d+$/, '');
-
-/**
- * The encounters (see createFlight) for every track but the Sun's, each set
- * up as `encounterAt[body]` says, in the order of `order`: a planet before
- * its moons, whose flybys refine the path around it.
- */
-export function encountersFrom(tracks, encounterAt, order) {
-  return Object.keys(tracks)
-    .filter((name) => name !== 'sun')
-    .map((track) => ({ body: bodyOf(track), track, ...encounterAt[bodyOf(track)] }))
-    .sort((a, b) => order.indexOf(a.body) - order.indexOf(b.body));
-}
-
 /**
  * An orbiter's track around its planet (rows as for createTrack), read within
- * the span it covers: position and velocity relative to the planet, speed,
- * how fast it sweeps round the planet (radians per second), and whether a
- * time is past the track's start.
+ * the span it covers: its speed relative to the planet (km/s), how fast it
+ * sweeps round the planet (radians per second), and whether a time is past
+ * the track's start.
  */
-export function createOrbitAround(rows) {
+function createOrbitAround(rows) {
   const track = createTrack(rows);
   const state = (jd) => track.state(Math.min(Math.max(jd, track.start + 1e-6), track.end - 1e-6));
   return {
-    state,
     speedKmS: (jd) => len(state(jd).v),
     angularRate: (jd) => angularRate(state(jd)),
     reached: (jd) => jd > track.start,
   };
 }
 
-/** How far (days) the nearest of the moments `jds` is from jd. */
-export const nearestDays = (jds, jd) => jds.reduce((best, x) => Math.min(best, Math.abs(x - jd)), Infinity);
+/**
+ * The flight of a spacecraft that went into orbit round `planet` and made
+ * close flybys of its `moons`: a flight (see createFlight) whose data also
+ * has events: { arrival: { jd }, end, [moon]: [{ jd }, …] }.
+ */
+export function createOrbiter(data, encounterAt, { planet, moons }) {
+  const { events } = data;
+  const moonFlybys = moons.flatMap((moon) => events[moon].map((f) => f.jd));
+  return {
+    ...createFlight(data, encounterAt),
+    events,
+    arrivalJd: events.arrival.jd,
+    endJd: events.end,
+    /**
+     * Its flight round the planet (see createOrbitAround). The track round the
+     * planet starts half a year before arrival: from there (`orbit.reached`)
+     * the clock paces by the sweep round the planet (see orbiterPace).
+     */
+    orbit: createOrbitAround(data.tracks[planet]),
+    /** How far (days) the nearest close flyby of a moon is from jd. */
+    moonFlybyDays: (jd) => moonFlybys.reduce((best, x) => Math.min(best, Math.abs(x - jd)), Infinity),
+  };
+}
 
 /** fn(object), worked out once for each object and kept while the object lives. */
 export function keptFor(fn) {
@@ -164,6 +185,30 @@ const EASE_S = 0.1;
 
 /** A speed cap of `speed` within `days` of a moment, easing off outside: `fromDays` is how far from it the clock is. */
 export const easedCap = (fromDays, days, speed) => Math.max(speed, ((Math.abs(fromDays) - days) * 86400) / EASE_S);
+
+/**
+ * An orbiter's Auto pace: a function giving the clock speed (simulated seconds
+ * per second) that makes its flight watchable. On the way out: slow through
+ * each flyby, a month a second in between. In orbit (`orbiting`, see
+ * createOrbiter) the clock runs to keep the sweep round the planet steady on
+ * screen, a radian of it (`angularRate`) taking at most `secondsPerRadian`,
+ * so a loop takes much the same time on screen however long it really takes,
+ * and slows to `flybySpeed` for each close pass of a moon (`moonFlybyDays`,
+ * how far in time the nearest is). `nearest` is the closest body the flight
+ * passes ({ id, distanceKm }); `slowTo`, if given, caps the speed (near a
+ * milestone).
+ */
+export function orbiterPace({ secondsPerRadian, flybySpeed }) {
+  return ({ nearest, orbiting = false, angularRate: rate = 0, moonFlybyDays = Infinity, slowTo = Infinity }) => {
+    const { distanceKm } = nearest;
+    let limit = MONTH_S;
+    if (orbiting) limit = Math.min(1 / (secondsPerRadian * rate), easedCap(moonFlybyDays, 0, flybySpeed));
+    else if (distanceKm < 3e4) limit = 600;
+    else if (distanceKm < 4e5) limit = 3600;
+    else if (distanceKm < 2e6) limit = 21600;
+    return nicestSpeed(Math.min(limit, slowTo, MONTH_S));
+  };
+}
 
 /**
  * The speed cap at time jd from a list of milestones, each slowing the clock

@@ -3,7 +3,6 @@
 import { LEAD_DAYS } from './voyager.js';
 import { jdFromUTC as utc } from './time.js';
 
-
 /** Voyager 2's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */
 export function milestones(events, nowJd) {
   const flyby = (id, label, text) => ({ id, label, jd: events[id].jd, jumpJd: events[id].jd - LEAD_DAYS, text });

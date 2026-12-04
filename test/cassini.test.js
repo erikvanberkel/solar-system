@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createCassini, paceSpeed, milestones, milestoneSlow, currentMilestone, nextStop, SATURN_RADIUS_KM } from '../src/astro/cassini.js';
+import { createCassini, paceSpeed, milestones, nextStop, SATURN_RADIUS_KM } from '../src/astro/cassini.js';
+import { milestoneSlow, currentMilestone } from '../src/astro/flight.js';
 import { heliocentricPositions } from '../src/astro/ephemeris.js';
-import { mapHeliocentric, mapInSaturnSystem } from '../src/scale.js';
+import { mapHeliocentric, mapMoon } from '../src/scale.js';
 import { jdFromDate } from '../src/astro/time.js';
 import { BODY_BY_ID } from '../src/data/bodies.js';
 import { len, sub } from './helpers.js';
@@ -19,7 +20,7 @@ const distanceTo = (id, jd) => len(sub(cassini.positionKm(jd), heliocentricPosit
 /** Where a body is shown at scale t: planets plainly, Saturn's moons in its system's scale. */
 function shownBody(id, jd, t) {
   const planets = heliocentricPositions(jd);
-  return MOONS.includes(id) ? mapInSaturnSystem(planets[id], t, planets.saturn) : mapHeliocentric(planets[id], t);
+  return MOONS.includes(id) ? mapMoon('saturn', planets.saturn, sub(planets[id], planets.saturn), t) : mapHeliocentric(planets[id], t);
 }
 const shownDistanceTo = (id, jd, t) => len(sub(cassini.displayKm(jd, t), shownBody(id, jd, t)));
 const above = (id, km) => km - BODY_BY_ID[id].equatorialRadiusKm;
@@ -153,8 +154,8 @@ test('Auto pace: an orbit of Saturn takes about a second, and the whole flight u
   const list = milestones(events);
   const speedAt = (jd) => paceSpeed({
     nearest: cassini.nearest(jd),
-    aroundSaturn: cassini.aroundSaturn(jd),
-    angularRate: cassini.angularRateAroundSaturn(jd),
+    orbiting: cassini.orbit.reached(jd),
+    angularRate: cassini.orbit.angularRate(jd),
     moonFlybyDays: cassini.moonFlybyDays(jd),
     slowTo: milestoneSlow(list, jd),
   });

@@ -2,12 +2,11 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createFlight, advanceFlight, sampleFlight, arrivalDirection, pushOutside, easeInOutCubic } from './flight.js';
 import { MAX_FRAME_DT } from '../astro/time.js';
+import { len, sub } from '../astro/vec3.js';
 import { isClick, shouldFocusOnClick } from './input.js';
 import { cameraDistanceAfterScaleStep, remapHeliocentric } from '../scale.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const OVERVIEW_ELEVATION = (35 * Math.PI) / 180;
 const DEFAULT_FOV = 45;
 const FIRST_PERSON_SECONDS = 1.2; // gliding into and out of the first-person view

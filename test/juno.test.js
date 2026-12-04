@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  createJuno, nextStop, milestones, paceSpeed, milestoneSlow, currentMilestone, MOONS,
-} from '../src/astro/juno.js';
+import { createJuno, nextStop, milestones, paceSpeed, MOONS } from '../src/astro/juno.js';
+import { milestoneSlow, currentMilestone } from '../src/astro/flight.js';
 import { heliocentricPositions } from '../src/astro/ephemeris.js';
 import { bodyOrientation } from '../src/astro/rotation.js';
-import { jdFromDate } from '../src/astro/time.js';
+import { jdFromUTC as utc } from '../src/astro/time.js';
 import { mapHeliocentric, mapMoon } from '../src/scale.js';
 import { BODY_BY_ID } from '../src/data/bodies.js';
 import { dot, len, sub } from './helpers.js';
@@ -14,7 +13,6 @@ import { dot, len, sub } from './helpers.js';
 const data = JSON.parse(readFileSync(new URL('../data/juno.json', import.meta.url), 'utf8'));
 const juno = createJuno(data);
 const { events } = data;
-const utc = (...args) => jdFromDate(new Date(Date.UTC(...args)));
 const MINUTE = 1 / 1440;
 const distanceTo = (id, jd) => len(sub(juno.positionKm(jd), heliocentricPositions(jd)[id]));
 const above = (id, km) => km - BODY_BY_ID[id].equatorialRadiusKm;
@@ -155,8 +153,8 @@ test('Auto pace: an orbit of Jupiter takes a second or two, and launch to today 
   const list = milestones(juno, utc(2026, 11, 4));
   const speedAt = (jd) => paceSpeed({
     nearest: juno.nearest(jd),
-    aroundJupiter: juno.aroundJupiter(jd),
-    angularRate: juno.angularRateAroundJupiter(jd),
+    orbiting: juno.orbit.reached(jd),
+    angularRate: juno.orbit.angularRate(jd),
     moonFlybyDays: juno.moonFlybyDays(jd),
     slowTo: milestoneSlow(list, jd),
   });

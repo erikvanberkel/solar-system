@@ -7,8 +7,6 @@ import { AU_KM } from './ephemeris.js';
 import { jdFromUTC as utc, nicestSpeed } from './time.js';
 import { formatThousands as thousands } from '../ui/format.js';
 
-export { currentMilestone } from './flight.js';
-
 const SUN_GM = 1.32712440018e11; // km³/s²
 export const SOLAR_RADIUS_KM = 695700;
 const VENUS_RADIUS_KM = 6051.8;
@@ -18,16 +16,14 @@ const VENUS_RADIUS_KM = 6051.8;
  * the seven Venus flybys, each with its own track. Venus's blend sits well
  * inside its tracks, which reach out about 7 million km.
  */
-const ENCOUNTERS = [
-  { body: 'earth', track: 'earth', ...EARTH_DEPARTURE },
-  ...[1, 2, 3, 4, 5, 6, 7].map((k) => ({
-    body: 'venus', track: `venus${k}`, radiusKm: VENUS_RADIUS_KM, blendKm: [1e6, 5e6], clearRadii: [1.3, 3],
-  })),
-];
+const ENCOUNTER_AT = {
+  earth: EARTH_DEPARTURE,
+  venus: { radiusKm: VENUS_RADIUS_KM, blendKm: [1e6, 5e6], clearRadii: [1.3, 3] },
+};
 
 /** Parker's flight; after JPL's data ends (in 2030) it carries on round its last orbit. */
 export function createParker(data) {
-  const flight = createFlight(data, ENCOUNTERS, { orbitMu: SUN_GM });
+  const flight = createFlight(data, ENCOUNTER_AT, { orbitMu: SUN_GM });
   return {
     ...flight,
     events: data.events,

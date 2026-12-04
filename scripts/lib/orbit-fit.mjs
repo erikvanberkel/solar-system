@@ -4,13 +4,11 @@
 // finds the timing. Positions km, speeds km/s, GM km³/s², times in days.
 import { orbitFrame, orbitOffsetKm } from '../../src/astro/moonOrbits.js';
 import { J2000_JD } from '../../src/astro/time.js';
+import { cross, dot, len } from '../../src/astro/vec3.js';
 
 const RAD = 180 / Math.PI;
 const YEAR_DAYS = 365.25;
 
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const len = (v) => Math.hypot(v[0], v[1], v[2]);
 const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 const even = (xs) => xs.filter((_, k) => k % 2 === 0);
 const round = (x, digits) => Number(x.toFixed(digits));

@@ -516,7 +516,9 @@ with a `cardKey` that changes when its card does; a step of its card with an `id
 linked to).
 A scenario can add its own object to the world (`world.addObject`), as Voyager does, so
 the camera can focus it like a body. The two Voyagers are one scenario given two missions
-(`src/scenarios/voyager.js`, `voyager2.js`). The Voyagers, Cassini, Parker, New Horizons and Juno share `src/astro/flight.js` (a
+(`src/scenarios/voyager.js`, `voyager2.js`), and so are Cassini and Juno, the two orbiters
+(`src/scenarios/orbiter.js`, with `cassini.js` and `juno.js`).
+The Voyagers, Cassini, Parker, New Horizons and Juno share `src/astro/flight.js` (a
 flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
 

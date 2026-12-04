@@ -10,7 +10,6 @@ const DEG = Math.PI / 180;
 const { equatorialRadiusKm: RE, polarRadiusKm: RP } = BODY_BY_ID.earth;
 const MEAN_RADIUS_KM = 6371;
 
-
 /**
  * Earth's axes at jd in `frame` coordinates (`frame` = scene unit vectors
  * { x, y, z }, as from equatorOfDateInScene): unit vectors toward latitude 0 /

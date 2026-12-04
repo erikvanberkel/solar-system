@@ -14,12 +14,12 @@ export const angularRate = ({ p, v }) => len(cross(p, v)) / dot(p, p);
  * plain two-body ellipse, solved through Kepler's equation.
  */
 export function keplerState(p, v, dt, mu) {
-  const r = Math.hypot(p[0], p[1], p[2]);
+  const r = len(p);
   const a = 1 / (2 / r - dot(v, v) / mu);
   const h = cross(p, v);
-  const hl = Math.hypot(h[0], h[1], h[2]);
+  const hl = len(h);
   const ev = cross(v, h).map((x, k) => x / mu - p[k] / r);
-  const e = Math.hypot(ev[0], ev[1], ev[2]);
+  const e = len(ev);
   // Perifocal axes: P toward the closest point, Q a quarter turn on.
   const P = e > 1e-9 ? ev.map((x) => x / e) : p.map((x) => x / r);
   const Q = cross(h, P).map((x) => x / hl);

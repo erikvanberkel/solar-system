@@ -20,7 +20,6 @@ const DRAG_DAYS = 30;
 const FADE_KM = 30;
 const SCENE_AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
-
 /**
  * The station's orbit from its element set ({ epochJd, incDeg, raanDeg,
  * argLatDeg, revPerDay, revPerDay2 }, as parseTle gives it): a circle whose

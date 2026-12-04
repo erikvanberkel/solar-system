@@ -3,16 +3,14 @@ import { createNewHorizons, paceSpeed, milestones, nextStop } from '../astro/new
 import { currentMilestone } from '../astro/flight.js';
 import { lookKeepingInView } from '../camera/framing.js';
 import { jdFromDate, jdFromUTC } from '../astro/time.js';
-import { eclToScene } from '../astro/frames.js';
 import { len, sub, unit } from '../astro/vec3.js';
 import { PLUTO_RADIUS_KM } from '../scale.js';
 import { fetchJson } from '../fetchFile.js';
-import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
-import { createFlightPath } from '../scene/flightPath.js';
+import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
-  createAutoPace, createCameraHold, cameraAboard, setCraftVisible,
+  createAutoPace, createCameraHold, addCraft, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
 } from './common.js';
 
@@ -30,11 +28,11 @@ const LIFTOFF_JD = jdFromUTC(2006, 0, 19, 19, 0); // JPL's track starts 51 minut
 // round fast for the first hours, so the camera is set for where things stand half a day on.
 const BACKDROP = {
   launch: { body: 'earth', leadDays: 0.5 },
-  jupiter: { body: 'jupiter', leadDays: 0 },
-  heart: { body: 'pluto', leadDays: 0 },
-  pluto: { body: 'pluto', leadDays: 0 },
-  charon: { body: 'charon', leadDays: 0 },
-  behind: { body: 'pluto', leadDays: 0 },
+  jupiter: { body: 'jupiter' },
+  heart: { body: 'pluto' },
+  pluto: { body: 'pluto' },
+  charon: { body: 'charon' },
+  behind: { body: 'pluto' },
 };
 
 /**
@@ -46,18 +44,15 @@ const BACKDROP = {
  */
 export function createNewHorizonsScenario({ scene, camera, world, clock, controller, labels }) {
   let nh = null;
-  let view = null;
-  let path = null;
+  let craft = null;
   let list = [];
-  let truePos = [0, 0, 0];
-  let planetsNow = null;
   let facing = 'stop';
   let facedTarget = null;
   const toEarth = new THREE.Vector3();
   // The clock paces itself until the user picks a speed; it stops on reaching today.
   const autoPace = createAutoPace({
     clock,
-    speed: () => paceSpeed({ nearestKm: nh.nearest(clock.jd, planetsNow).distanceKm, sunDistanceKm: len(truePos) }),
+    speed: () => paceSpeed({ nearestKm: nh.nearest(clock.jd, craft.planets).distanceKm, sunDistanceKm: len(craft.truePos) }),
     endJd: () => jdFromDate(new Date()),
   });
   const hold = createCameraHold({ clock, controller });
@@ -65,22 +60,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
   async function load() {
     const [data, model] = await Promise.all([fetchJson(DATA_URL), loadSpacecraftModel(MODEL_URL)]);
     nh = createNewHorizons(data);
-    view = createSpacecraftView({ id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY });
-    path = createFlightPath({ flight: nh, color: COLOR });
-    scene.add(path.line);
-    world.addObject({
-      id: ID,
-      view,
-      radiusKm: 1.1 * view.radiusKm,
-      frameDistanceKm: 4 * view.radiusKm,
-      compute(jd, t, planets) {
-        planetsNow = planets;
-        truePos = nh.positionKm(jd, planets);
-        return eclToScene(nh.display(truePos, t, planets));
-      },
-      trueHeliocentricKm: () => truePos,
-    });
-    labels.add(ID, view);
+    craft = addCraft({ scene, world, labels }, { id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY, flight: nh });
   }
 
   /**
@@ -139,18 +119,19 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
     async start() {
       if (!nh) await load();
       list = milestones(nh.events, jdFromDate(new Date()));
-      setCraftVisible(view, path.line, true);
+      setCraftVisible(craft.view, craft.path.line, true);
       facing = 'stop';
       jumpTo(nh.launchJd, BACKDROP.launch);
     },
 
     stop() {
-      setCraftVisible(view, path.line, false);
+      setCraftVisible(craft.view, craft.path.line, false);
       hold.release();
       if (controller.focusId === ID) controller.focus('earth');
     },
 
     update({ jd }) {
+      const { view, path } = craft;
       hold.update();
       autoPace.update(jd);
 
@@ -201,6 +182,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
     },
 
     liveRows() {
+      const { truePos } = craft;
       const jd = clock.jd;
       const dSun = len(truePos);
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));
@@ -211,7 +193,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
         ['Signal takes', formatLightTime(dEarth)],
         ['Speed', `${nh.speedKmS(jd).toFixed(1)} km/s`],
       ];
-      const nearest = nh.nearest(jd, planetsNow);
+      const nearest = nh.nearest(jd, craft.planets);
       if (nearest.id === 'pluto' && nearest.distanceKm < ABOVE_KM) rows.push(['Above Pluto', formatKm(nearest.distanceKm - PLUTO_RADIUS_KM)]);
       else if (nearest.id !== 'earth' && nearest.distanceKm < NEAR_KM) rows.push([`From ${BODY_BY_ID[nearest.id].name}`, formatKm(nearest.distanceKm)]);
       const charon = len(sub(truePos, world.trueHeliocentricKm('charon')));

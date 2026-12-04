@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createVoyager, nextStop, paceSpeed, currentMilestone } from '../src/astro/voyager.js';
+import { createVoyager, nextStop, paceSpeed } from '../src/astro/voyager.js';
+import { currentMilestone } from '../src/astro/flight.js';
 import { milestones } from '../src/astro/voyager2.js';
 import { heliocentricPositions, AU_KM } from '../src/astro/ephemeris.js';
 import { mapHeliocentric } from '../src/scale.js';

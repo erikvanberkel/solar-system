@@ -26,12 +26,12 @@ const NEAR_MOON_KM = 1e4; // show the height above the Moon within this range
 // straight behind it to look (radians, to the left, clear of the card).
 const BACKDROP = {
   launch: { body: 'earth', leadDays: 0.05, turn: -0.3 },
-  flyby: { body: 'moon', leadDays: 0, turn: -0.3 },
-  dro: { body: 'moon', leadDays: 0, turn: -0.3 },
-  farthest: { body: 'earth', leadDays: 0, turn: -0.12 },
-  leaveDro: { body: 'moon', leadDays: 0, turn: -0.3 },
-  returnFlyby: { body: 'moon', leadDays: 0, turn: -0.3 },
-  splashdown: { body: 'earth', leadDays: 0, turn: -0.3 },
+  flyby: { body: 'moon', turn: -0.3 },
+  dro: { body: 'moon', turn: -0.3 },
+  farthest: { body: 'earth', turn: -0.12 },
+  leaveDro: { body: 'moon', turn: -0.3 },
+  returnFlyby: { body: 'moon', turn: -0.3 },
+  splashdown: { body: 'earth', turn: -0.3 },
 };
 const FACING = [['moon', 'Moon'], ['earth', 'Earth'], ['ahead', 'Ahead']];
 

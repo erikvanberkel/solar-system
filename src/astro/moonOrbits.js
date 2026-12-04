@@ -16,7 +16,6 @@ import { cross } from './vec3.js';
 const DEG = Math.PI / 180;
 const CELESTIAL_NORTH = equToEcl([0, 0, 1]);
 
-
 /**
  * Axes of a reference plane, ecliptic J2000: z along its pole, x toward where
  * it crosses Earth's equator going north (the vernal equinox for the ecliptic).

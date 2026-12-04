@@ -61,7 +61,6 @@ export const PLANET_GLOBES = {
   pluto: { equatorKm: 1188.3, poleKm: 1188.3 },
 };
 
-
 /** The catalogue orbit a moon follows: a major moon's from MOONS, a small moon's own; none for Io, Enceladus, Titan, Triton and Charon, which move as above. */
 const orbitOf = (id) => (MOONS[id] ? MOONS[id].orbit : CATALOG[id]?.orbit);
 

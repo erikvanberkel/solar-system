@@ -1,26 +1,19 @@
 // Juno's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make its years of long
 // orbits round Jupiter watchable, and the milestones along the way.
-import {
-  createFlight, createOrbitAround, encountersFrom, nearestDays, easedCap, keptFor, EARTH_DEPARTURE,
-} from './flight.js';
+import { createOrbiter, orbiterPace, keptFor, EARTH_DEPARTURE } from './flight.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { bodyOrientation } from './rotation.js';
-import { dateFromJd, nicestSpeed, MONTH_S } from './time.js';
+import { dateFromJd } from './time.js';
 import { dot, len, sub } from './vec3.js';
-import { mapMoon, systemDistanceKm } from '../scale.js';
+import { systemDistanceKm } from '../scale.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { formatThousands as thousands } from '../ui/format.js';
+import { formatThousands as thousands, formatHundreds as hundreds } from '../ui/format.js';
 
-export { currentMilestone, milestoneSlow } from './flight.js';
-
-export const JUPITER_RADIUS_KM = BODY_BY_ID.jupiter.equatorialRadiusKm;
+const JUPITER_RADIUS_KM = BODY_BY_ID.jupiter.equatorialRadiusKm;
 
 /** The big moons a close flyby (within 10,000 km) is looked for at; Juno has made none of Callisto. */
 export const MOONS = ['io', 'europa', 'ganymede', 'callisto'];
-
-/** Where one of Jupiter's moons is shown at scale t, in Jupiter's system scale. */
-const shownInJupiterSystem = (id) => (planets, t) => mapMoon('jupiter', planets.jupiter, sub(planets[id], planets.jupiter), t);
 
 /**
  * How the flight is hung on each body it came close to (see createFlight):
@@ -34,11 +27,8 @@ const shownInJupiterSystem = (id) => (planets, t) => mapMoon('jupiter', planets.
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
   jupiter: { radiusKm: JUPITER_RADIUS_KM, blendKm: [2e7, 6e7], shownKm: (r) => systemDistanceKm('jupiter', r) },
-  ...Object.fromEntries(MOONS.map((id) => [id, {
-    radiusKm: BODY_BY_ID[id].equatorialRadiusKm, blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5], shownAt: shownInJupiterSystem(id),
-  }])),
+  ...Object.fromEntries(MOONS.map((id) => [id, { blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5] }])),
 };
-const ORDER = ['earth', 'jupiter', ...MOONS];
 
 /**
  * Height (km) above body `id` of a point at `rel` from its centre at time jd,
@@ -53,29 +43,18 @@ function heightAbove(id, rel, jd) {
   return r - 1 / Math.sqrt((1 - s * s) / a ** 2 + (s * s) / b ** 2);
 }
 
-/** Juno's flight, from its JPL tracks. */
+/** Juno's flight, from its JPL tracks (see createOrbiter). */
 export function createJuno(data) {
-  const flight = createFlight(data, encountersFrom(data.tracks, ENCOUNTER_AT, ORDER));
+  const flight = createOrbiter(data, ENCOUNTER_AT, { planet: 'jupiter', moons: MOONS });
   const { events } = data;
-  const around = createOrbitAround(data.tracks.jupiter);
-  const moonFlybys = MOONS.flatMap((moon) => events[moon].map((f) => f.jd));
   return {
     ...flight,
-    events,
-    arrivalJd: events.arrival.jd,
-    endJd: events.end,
     /** Height above a body's surface (Jupiter's cloud tops), km, the body flattened as the app draws it. */
     aboveKm(id, jd, planets = heliocentricPositions(jd)) {
       return heightAbove(id, sub(flight.positionKm(jd, planets), planets[id]), jd);
     },
-    /** Speed relative to Jupiter, km/s (in orbit). */
-    speedAroundJupiterKmS: around.speedKmS,
-    /** How fast it is sweeping round Jupiter, radians per second (in orbit). */
-    angularRateAroundJupiter: around.angularRate,
-    /** Whether the clock paces by the sweep round Jupiter (see paceSpeed): from half a year before arrival. */
-    aroundJupiter: around.reached,
-    /** How far (days) the nearest close moon flyby is from jd. */
-    moonFlybyDays: (jd) => nearestDays(moonFlybys, jd),
+    /** Each pass closest to Jupiter, in order. */
+    passes: events.perijoves,
     /** How many orbits it has finished by jd: the number NASA gives the last pass closest to Jupiter. */
     orbits: (jd) => Math.max(0, events.perijoves.filter((p) => p.jd <= jd).length - 1),
   };
@@ -99,29 +78,12 @@ const stopsOf = keptFor((events) => [
   ...MOONS.flatMap((moon) => events[moon].map((f) => ({ body: moon, jd: f.jd }))),
 ].sort((a, b) => a.jd - b.jd));
 
-// Around Jupiter, on screen: a radian of the sweep round the planet takes at most this long.
-const SECONDS_PER_RADIAN = 0.07;
-const FLYBY_SPEED = 3600; // through a close pass of a moon
-
 /**
- * Clock speed (simulated seconds per second) that makes the flight watchable.
- * On the way out: slow through the Earth flyby, a month a second otherwise.
- * Around Jupiter (`aroundJupiter`, from half a year before arrival) the clock
- * runs to keep the sweep round the planet steady on screen, as for Cassini
- * round Saturn, so an orbit takes a second or two however long it really
- * takes, and slows for each close pass of a moon (`moonFlybyDays`, how far in
- * time the nearest is). `nearest` is the closest body the flight passes
- * ({ id, distanceKm }); `slowTo`, if given, caps the speed (near a milestone).
+ * Clock speed (simulated seconds per second) that makes the flight watchable
+ * (see orbiterPace): around Jupiter an orbit takes a second or two on screen,
+ * and a close pass of a moon runs at an hour a second.
  */
-export function paceSpeed({ nearest, aroundJupiter = false, angularRate = 0, moonFlybyDays = Infinity, slowTo = Infinity }) {
-  const { distanceKm } = nearest;
-  let limit = MONTH_S;
-  if (aroundJupiter) limit = Math.min(1 / (SECONDS_PER_RADIAN * angularRate), easedCap(moonFlybyDays, 0, FLYBY_SPEED));
-  else if (distanceKm < 3e4) limit = 600;
-  else if (distanceKm < 4e5) limit = 3600;
-  else if (distanceKm < 2e6) limit = 21600;
-  return nicestSpeed(Math.min(limit, slowTo, MONTH_S));
-}
+export const paceSpeed = orbiterPace({ secondsPerRadian: 0.07, flybySpeed: 3600 });
 
 const LEAD_DAYS = 0.5; // the Earth flyby milestone starts this long before the closest approach
 const MOON_LEAD_DAYS = 10 / 1440; // and a moon flyby's this long before: Juno passes them at 18 to 30 km/s
@@ -143,7 +105,7 @@ export function milestones(juno, nowJd) {
   const [ganymede] = events.ganymede;
   const [europa] = events.europa;
   const [io1, io2] = events.io;
-  const up = (id, f) => thousands(Math.round(juno.aboveKm(id, f.jd)));
+  const up = (id, f) => thousands(juno.aboveKm(id, f.jd));
   return [
     {
       id: 'launch', label: 'Launch', jd: events.launch, jumpJd: events.launch, slow: [0.05, 600],
@@ -155,7 +117,7 @@ export function milestones(juno, nowJd) {
     },
     {
       id: 'arrival', label: 'Arrival at Jupiter', jd: arrival.jd, jumpJd: arrival.jd - 0.3, slow: [0.08, 900],
-      text: `On 4 July 2016 in America, 5 July in UTC, after five years and 2.8 billion km, it fired its main engine for 35 minutes and was caught in a 53-day orbit over Jupiter's poles, passing ${thousands(Math.round(juno.aboveKm('jupiter', arrival.jd) / 100) * 100)} km above the clouds at ${Math.round(arrival.speedKmS)} km/s. A burn to cut the orbit to 14 days was called off over sticking valves in the fuel system, so it kept its long loops.`,
+      text: `On 4 July 2016 in America, 5 July in UTC, after five years and 2.8 billion km, it fired its main engine for 35 minutes and was caught in a 53-day orbit over Jupiter's poles, passing ${hundreds(juno.aboveKm('jupiter', arrival.jd))} km above the clouds at ${Math.round(arrival.speedKmS)} km/s. A burn to cut the orbit to 14 days was called off over sticking valves in the fuel system, so it kept its long loops.`,
     },
     {
       id: 'ganymede', label: 'Ganymede flyby', ...flybyTiming(ganymede),

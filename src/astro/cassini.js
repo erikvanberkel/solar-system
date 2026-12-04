@@ -1,17 +1,12 @@
 // Cassini's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make thirteen years of
 // orbits watchable, and the milestones along the way.
-import {
-  createFlight, createOrbitAround, encountersFrom, nearestDays, easedCap, keptFor, EARTH_DEPARTURE,
-} from './flight.js';
-import { jdFromUTC as utc, nicestSpeed, MONTH_S } from './time.js';
+import { createOrbiter, orbiterPace, keptFor, EARTH_DEPARTURE } from './flight.js';
+import { jdFromUTC as utc } from './time.js';
 import { formatThousands as thousands } from '../ui/format.js';
-import { saturnSystemDistanceKm, mapInSaturnSystem, SATURN_RADIUS_KM } from '../scale.js';
+import { saturnSystemDistanceKm, SATURN_RADIUS_KM } from '../scale.js';
 
-export { currentMilestone, milestoneSlow } from './flight.js';
 export { SATURN_RADIUS_KM };
-
-const shownInSaturnSystem = (id) => (planets, t) => mapInSaturnSystem(planets[id], t, planets.saturn);
 
 /**
  * How the flight is hung on each body it came close to (see createFlight):
@@ -27,30 +22,17 @@ const ENCOUNTER_AT = {
   venus: { radiusKm: 6051.8, blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
   jupiter: { radiusKm: 71492, blendKm: [1.5e7, 6e7], clearRadii: [1.3, 3] },
   saturn: { radiusKm: SATURN_RADIUS_KM, blendKm: [2e7, 6e7], shownKm: saturnSystemDistanceKm },
-  titan: { radiusKm: 2574.7, blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5], shownAt: shownInSaturnSystem('titan') },
-  enceladus: { radiusKm: 252.1, blendKm: [5e3, 4e4], holdKm: [1e4, 5e4], shownAt: shownInSaturnSystem('enceladus') },
+  titan: { blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5] },
+  enceladus: { blendKm: [5e3, 4e4], holdKm: [1e4, 5e4] },
 };
-const ORDER = ['earth', 'venus', 'jupiter', 'saturn', 'titan', 'enceladus'];
 
-/** Cassini's flight, from its JPL tracks. */
+/** Cassini's flight, from its JPL tracks (see createOrbiter). */
 export function createCassini(data) {
-  const flight = createFlight(data, encountersFrom(data.tracks, ENCOUNTER_AT, ORDER));
   const { events } = data;
-  const around = createOrbitAround(data.tracks.saturn);
-  const moonFlybys = [...events.titan, ...events.enceladus].map((f) => f.jd);
   return {
-    ...flight,
-    events,
-    arrivalJd: events.arrival.jd,
-    endJd: events.end,
-    /** Speed relative to Saturn, km/s (in orbit). */
-    speedAroundSaturnKmS: around.speedKmS,
-    /** How fast it is sweeping round Saturn, radians per second (in orbit). */
-    angularRateAroundSaturn: around.angularRate,
-    /** Whether the clock paces by the sweep round Saturn (see paceSpeed): from half a year before arrival. */
-    aroundSaturn: around.reached,
-    /** How far (days) the nearest close flyby of Titan or Enceladus is from jd. */
-    moonFlybyDays: (jd) => nearestDays(moonFlybys, jd),
+    ...createOrbiter(data, ENCOUNTER_AT, { planet: 'saturn', moons: ['titan', 'enceladus'] }),
+    /** Each pass closest to Saturn, in order. */
+    passes: events.periapses,
     /** How many times it has passed closest to Saturn by jd. */
     orbits: (jd) => events.periapses.filter((p) => p.jd <= jd).length,
     /** How many close flybys of the moon it has made by jd. */
@@ -79,30 +61,19 @@ const stopsOf = keptFor((events) => [
   ...events.enceladus.map((f) => ({ body: 'enceladus', jd: f.jd })),
 ].sort((a, b) => a.jd - b.jd));
 
-// Around Saturn, on screen: a radian of the sweep round the planet takes at most this long.
-const SECONDS_PER_RADIAN = 0.12;
-const FLYBY_SPEED = 10800; // through a close pass of a moon
+// Around Saturn a loop takes about a second on screen, and a close pass of a moon runs at three hours a second.
+const orbiterSpeed = orbiterPace({ secondsPerRadian: 0.12, flybySpeed: 10800 });
 
 /**
- * Clock speed (simulated seconds per second) that makes the flight watchable.
- * On the way out: slow through each flyby, a month a second in between.
- * Around Saturn (`aroundSaturn`, from half a year before arrival) the clock
- * runs to keep the sweep round the planet steady on screen, as for Parker
- * round the Sun, so a loop takes about a second however long it really takes,
- * and slows for each close pass of a moon (`moonFlybyDays`, how far in time
- * the nearest is). `nearest` is the closest body the flight passes
- * ({ id, distanceKm }); `slowTo`, if given, caps the speed (near a milestone).
+ * Clock speed (simulated seconds per second) that makes the flight watchable
+ * (see orbiterPace). The Jupiter flyby, millions of km out, is slowed for
+ * from much farther away than the others.
  */
-export function paceSpeed({ nearest, aroundSaturn = false, angularRate = 0, moonFlybyDays = Infinity, slowTo = Infinity }) {
-  const { id, distanceKm } = nearest;
-  let limit = MONTH_S;
-  if (aroundSaturn) limit = Math.min(1 / (SECONDS_PER_RADIAN * angularRate), easedCap(moonFlybyDays, 0, FLYBY_SPEED));
-  else if (distanceKm < 3e4) limit = 600;
-  else if (distanceKm < 4e5) limit = 3600;
-  else if (distanceKm < 2e6) limit = 21600;
-  else if (id === 'jupiter' && distanceKm < 2e7) limit = 86400;
-  else if (id === 'jupiter' && distanceKm < 6e7) limit = 604800;
-  return nicestSpeed(Math.min(limit, slowTo, MONTH_S));
+export function paceSpeed({ slowTo = Infinity, ...at }) {
+  const { id, distanceKm } = at.nearest;
+  let cap = slowTo;
+  if (!at.orbiting && id === 'jupiter' && distanceKm < 6e7) cap = Math.min(cap, distanceKm < 2e7 ? 86400 : 604800);
+  return orbiterSpeed({ ...at, slowTo: cap });
 }
 
 export const HUYGENS_RELEASE_JD = utc(2004, 11, 25, 2, 0);

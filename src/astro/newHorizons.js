@@ -4,9 +4,8 @@
 import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { AU_KM } from './ephemeris.js';
 import { dateFromJd, MONTH_S } from './time.js';
-import { formatThousands as thousands } from '../ui/format.js';
+import { formatThousands as thousands, formatHundreds as hundreds } from '../ui/format.js';
 import { plutoSystemDistanceKm, PLUTO_RADIUS_KM } from '../scale.js';
-
 
 /**
  * How the flight is hung on each body it came close to (see createFlight).
@@ -22,8 +21,7 @@ const ENCOUNTER_AT = {
 
 /** New Horizons' flight, from its JPL tracks. After the data ends it coasts on in a straight line. */
 export function createNewHorizons(data) {
-  const encounters = Object.keys(ENCOUNTER_AT).map((body) => ({ body, track: body, ...ENCOUNTER_AT[body] }));
-  return { ...createFlight(data, encounters), events: data.events };
+  return { ...createFlight(data, ENCOUNTER_AT), events: data.events };
 }
 
 const STOP_LINGER_DAYS = 5; // Jupiter stays the next stop this long after it is passed
@@ -33,7 +31,6 @@ export function nextStop(events, jd) {
   if (jd < events.jupiter.jd + STOP_LINGER_DAYS) return { body: 'jupiter', jd: events.jupiter.jd };
   return { body: 'pluto', jd: events.pluto.jd };
 }
-
 
 /**
  * Clock speed (simulated seconds per second) that makes the flight watchable:
@@ -51,7 +48,6 @@ export function paceSpeed({ nearestKm, sunDistanceKm }) {
   return MONTH_S;
 }
 
-const hundreds = (km) => thousands(Math.round(km / 100) * 100);
 const clockUTC = (jd) => dateFromJd(jd).toISOString().slice(11, 16);
 const LEAD_DAYS = 1.5; // the Jupiter milestone starts this long before the closest approach
 const HEART_KM = 768000; // NASA: how far above Pluto it was when it took the picture of the heart

@@ -5,6 +5,8 @@ import { heliocentricPositions } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { dateFromJd } from '../astro/time.js';
 import { sub, unit } from '../astro/vec3.js';
+import { createSpacecraftView } from '../scene/spacecraft.js';
+import { createFlightPath } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { formatDateUTC } from '../ui/format.js';
 
@@ -103,6 +105,36 @@ export function createCameraSwing({ camera, controller, id }) {
   };
 }
 
+/**
+ * Puts a craft flying `flight` (see createFlight) in the world, so that it
+ * can be focused, flown to and labelled like a body, with the line along its
+ * path (`shows` as for createFlightPath). `model` and `magnify` are as for
+ * createSpacecraftView; the camera frames it from `frameRadii` times its drawn
+ * size away. After `untilJd` it stays where it was then. Gives its `view` and
+ * `path`, and where it (`truePos`, true heliocentric km) and the planets
+ * (`planets`) were when the world was last worked out.
+ */
+export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, shows }) {
+  const view = createSpacecraftView({ id, name, color, model, magnify });
+  const path = createFlightPath({ flight, color, shows });
+  const craft = { view, path, truePos: [0, 0, 0], planets: null };
+  scene.add(path.line);
+  world.addObject({
+    id,
+    view,
+    radiusKm: 1.1 * view.radiusKm,
+    frameDistanceKm: frameRadii * view.radiusKm,
+    compute(jd, t, planets) {
+      craft.planets = planets;
+      craft.truePos = flight.positionKm(Math.min(jd, untilJd), planets);
+      return eclToScene(flight.display(craft.truePos, t, planets));
+    },
+    trueHeliocentricKm: () => craft.truePos,
+  });
+  labels.add(id, view);
+  return craft;
+}
+
 /** Whether the camera rides on board the craft, where its model would only be in the way. */
 export function cameraAboard(view, camera, controller) {
   return controller.firstPerson && camera.position.distanceTo(view.group.position) * KM_PER_UNIT < 2 * view.radiusKm;
@@ -156,11 +188,11 @@ export function milestoneSteps(list, current, go) {
 
 /**
  * Camera direction (from a craft) that puts `body` behind it as things stand
- * `leadDays` after jd, turned `turn` radians round the vertical (negative: to
- * the left, clear of the info card) and lifted a little. `craftKm(jd, planets)`
+ * `leadDays` after jd (at jd unless given), turned `turn` radians round the
+ * vertical (negative: to the left, clear of the info card) and lifted a little. `craftKm(jd, planets)`
  * and `bodyKm(body, planets)` place the two (heliocentric ecliptic km).
  */
-export function backdropDir(jd, { body, leadDays, turn = -0.2 }, craftKm, bodyKm = (id, planets) => planets[id]) {
+export function backdropDir(jd, { body, leadDays = 0, turn = -0.2 }, craftKm, bodyKm = (id, planets) => planets[id]) {
   const at = jd + leadDays;
   const planets = heliocentricPositions(at);
   const v = unit(eclToScene(sub(craftKm(at, planets), bodyKm(body, planets))));
