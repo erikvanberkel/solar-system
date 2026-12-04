@@ -28,15 +28,35 @@ it ships and move it to **Built**.
 
 Assessed against what the app already has. In order of preference.
 
-Nothing assessed is waiting; see the ideas below.
+- [ ] **Juno** (August 2011) — launch to today: the Earth flyby of October 2013, arrival at
+  Jupiter in July 2016, the long polar orbits that skim the cloud tops at each perijove,
+  and the flybys of Ganymede (June 2021), Europa (September 2022) and Io (December 2023,
+  February 2024). The mission was extended past its planned 2025 end: JPL Horizons has the
+  path as flown to 23 November 2026 and a planned one on to September 2028. Jupiter's own
+  scale and its moons are in the app already; the playback can follow Cassini's. Needs a
+  model.
+- [ ] **MESSENGER** (August 2004) — launch to the crash into Mercury on 30 April 2015:
+  flybys of Earth (2005), Venus (2006, 2007) and Mercury (January 2008, October 2008,
+  September 2009), then four years in orbit from March 2011, dipping to about 200 km above
+  the surface. Horizons covers all of it. The first scenario at Mercury, which has no scale
+  of its own yet. Needs a model.
 
 ## Ideas, not yet assessed
 
-Nothing below has been checked for data, models or fit.
+Not checked for models or fit; where data was checked, it says so.
 
 - [ ] **Apollo 11** (July 1969) — to the Moon and back. Checked December 2026: JPL
   Horizons has only the spent S-IVB stage, not the command module, so the crew's own
   path is not available there. Skipped until a usable trajectory turns up.
+- [ ] **Pioneer 11** (April 1973) — Jupiter (December 1974), then the first flyby of Saturn
+  (September 1979). Horizons covers it from launch. Could share Voyager's code.
+- [ ] **Galileo** (October 1989) — Venus, Earth twice, the asteroids Gaspra and Ida, the
+  probe into Jupiter (December 1995), eight years in orbit and the plunge in September
+  2003. Horizons covers all of it. Overlaps Juno; needs asteroids.
+- [ ] **Rosetta** (March 2004) — to comet 67P, Philae's landing (November 2014) and the end
+  on the comet (September 2016). Horizons covers all of it. Needs comets.
+- [ ] **Europa Clipper** (October 2024) — Mars flyby (March 2025), Earth flyby (December
+  2026), Jupiter in 2030. Past today Horizons has only the planned path.
 
 ## Would unlock more
 
