@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTrack, minimize, keplerState, thinTrack } from '../src/astro/trajectory.js';
-import { assertClose, len } from './helpers.js';
+import { assertClose, angleDeg, len } from './helpers.js';
 
 // A body circling the origin once a day at 100,000 km, sampled every 15°.
 const R = 100000, W = (2 * Math.PI) / 86400; // rad/s
@@ -108,4 +108,95 @@ test('minimize finds the time of closest approach', () => {
   // Distance to a point at (0, 2R): closest a quarter turn in.
   const d = (jd) => Math.hypot(track.at(jd)[0], track.at(jd)[1] - 2 * R);
   assert.ok(Math.abs(minimize(d, 0.1, 0.4) - 0.25) < 1e-5);
+});
+
+// An orbit round Mercury like MESSENGER's first: 200 km above the surface at its closest, 15,200 km at its farthest.
+const MERCURY_MU = 22031.87;
+const LOW = 2640, HIGH = 17640;
+const ORBIT_A = (LOW + HIGH) / 2;
+const ORBIT_S = 2 * Math.PI * Math.sqrt(ORBIT_A ** 3 / MERCURY_MU);
+const HIGH_SPEED = Math.sqrt(MERCURY_MU * (2 / HIGH - 1 / ORBIT_A));
+/** A sample at the far end of each of the first `orbits` orbits, the orbit turning by `turnDeg` each time round. */
+function farEnds(orbits, turnDeg = 0) {
+  const rows = [];
+  for (let k = 0; k <= orbits; k++) {
+    const a = (k * turnDeg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    rows.push((k * ORBIT_S) / 86400, HIGH * c, HIGH * s, 0, -HIGH_SPEED * s, HIGH_SPEED * c, 0);
+  }
+  return rows;
+}
+
+test('given arcMu, a track sampled once an orbit follows the orbit between its samples', () => {
+  const orbiting = createTrack(farEnds(3), { arcMu: MERCURY_MU });
+  // Half an orbit after a sample it is at its closest, on the other side of the planet.
+  const closest = orbiting.state((1.5 * ORBIT_S) / 86400);
+  assertClose(closest.p, [-LOW, 0, 0], 1e-3);
+  assert.ok(Math.abs(len(closest.v) - Math.sqrt(MERCURY_MU * (2 / LOW - 1 / ORBIT_A))) < 1e-6, `${len(closest.v)} km/s at its closest`);
+  // A quarter of the time round it is still far out, and falling.
+  const quarter = orbiting.state((0.25 * ORBIT_S) / 86400);
+  assert.ok(len(quarter.p) > 13000 && len(quarter.p) < HIGH, `${len(quarter.p)} km a quarter of the time round`);
+  assert.ok(quarter.p[0] * quarter.v[0] + quarter.p[1] * quarter.v[1] < 0, 'falling toward the planet');
+});
+
+test('where the orbit has changed between two samples, the track still passes through both, smoothly', () => {
+  const rows = farEnds(3, 2); // the orbit turns 2° each time round, as if nudged
+  const turning = createTrack(rows, { arcMu: MERCURY_MU });
+  for (let k = 0; k <= 3; k++) {
+    const jd = rows[7 * k];
+    const just = k === 0 ? jd + 1e-9 : jd - 1e-9; // inside the track's span
+    assertClose(turning.state(just).p, rows.slice(7 * k + 1, 7 * k + 4), 1e-3);
+    assertClose(turning.state(just).v, rows.slice(7 * k + 4, 7 * k + 7), 1e-6);
+  }
+  // Its speed is the rate its place changes at, all the way round.
+  const eps = 0.01 / 86400;
+  for (const f of [0.1, 0.45, 0.5, 0.9, 1.3, 2.52]) {
+    const jd = (f * ORBIT_S) / 86400;
+    const before = turning.at(jd - eps), after = turning.at(jd + eps);
+    assertClose(turning.state(jd).v, [0, 1, 2].map((i) => (after[i] - before[i]) / 0.02), 1e-4, `at ${f} orbits`);
+  }
+});
+
+test('arcMu leaves a flyby as it was: samples not on a closed orbit are joined by the curve', () => {
+  // Past the planet at 6 km/s, far above escape speed.
+  const flyby = [];
+  for (let i = -4; i <= 4; i++) flyby.push(i / 144, 6 * 600 * i, 3000 + 2 * i * i, 0, 6, (4 * i) / 600, 0);
+  const plain = createTrack(flyby), given = createTrack(flyby, { arcMu: MERCURY_MU });
+  for (const jd of [-0.02, -0.0031, 0.0005, 0.011]) assert.deepEqual(given.state(jd), plain.state(jd));
+  assert.deepEqual(given.times, plain.times);
+});
+
+test('a track that follows orbits gives the times to draw each orbit through', () => {
+  const rows = farEnds(3);
+  const orbiting = createTrack(rows, { arcMu: MERCURY_MU });
+  const { times } = orbiting;
+  for (let k = 0; k <= 3; k++) assert.ok(times.includes(rows[7 * k]), `sample ${k} is among them`);
+  for (let i = 1; i < times.length; i++) assert.ok(times[i] > times[i - 1], 'in order');
+  // No more than 30° apart as seen from the planet, so a line through them reads as the orbit ...
+  for (let i = 1; i < times.length; i++) {
+    const turn = angleDeg(orbiting.at(times[i - 1]), orbiting.at(times[i]));
+    assert.ok(turn < 30.01, `${turn}° between drawn points ${i - 1} and ${i}`);
+  }
+  // ... and no more of them than that takes: twelve an orbit.
+  assert.ok(times.length >= 36 && times.length <= 40, `${times.length} times for three orbits`);
+});
+
+test('given arcMu, thinTrack keeps a sample or two an orbit of a track in orbit', () => {
+  // Four orbits sampled every ten minutes, the orbit slowly turning in its plane (0.02° a turn: 6 km at the far end).
+  const turnRate = ((0.02 * Math.PI) / 180) / ORBIT_S; // rad/s
+  const dense = [];
+  for (let t = 0; t <= 4 * ORBIT_S; t += 600) {
+    const s = keplerState([HIGH, 0, 0], [0, HIGH_SPEED, 0], t, MERCURY_MU);
+    const c = Math.cos(turnRate * t), sn = Math.sin(turnRate * t);
+    const p = [c * s.p[0] - sn * s.p[1], sn * s.p[0] + c * s.p[1], 0];
+    dense.push(t / 86400, ...p, c * s.v[0] - sn * s.v[1] - turnRate * p[1], sn * s.v[0] + c * s.v[1] + turnRate * p[0], 0);
+  }
+  // The angle between neighbours is for the cubic curves: samples joined by an orbit may lie anywhere on it.
+  const options = { tolerance: () => 1, maxAngleDeg: 30 };
+  const thin = thinTrack(dense, { ...options, arcMu: MERCURY_MU });
+  const count = thin.length / 7;
+  assert.ok(count <= 13, `${count} samples kept of ${dense.length / 7} for four orbits`);
+  const kept = createTrack(thin, { arcMu: MERCURY_MU });
+  for (let i = 0; i < dense.length; i += 7) assertClose(kept.at(dense[i]), dense.slice(i + 1, i + 4), 1);
+  // Joined by cubic curves it would take several times as many.
+  assert.ok(thinTrack(dense, options).length / 7 > 4 * count);
 });

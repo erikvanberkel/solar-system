@@ -54,11 +54,7 @@ export function createCassiniScenario(deps) {
     nextStop,
     aboveKm: (cassini, jd, fromCentreKm) => fromCentreKm - SATURN_RADIUS_KM,
     orbitRows: (cassini, jd) => [['Titan flybys', String(cassini.flybys('titan', jd))]],
-    eachFrame(view, cassini, jd) {
-      const gone = jd > cassini.endJd; // burned up: no label, and no model
-      view.hidden = gone;
-      if (gone) view.mesh.visible = false;
-      view.setPartVisible('huygens', jd < HUYGENS_RELEASE_JD);
-    },
+    lost: true, // it burned up in Saturn's atmosphere
+    eachFrame: (view, cassini, jd) => view.setPartVisible('huygens', jd < HUYGENS_RELEASE_JD),
   });
 }

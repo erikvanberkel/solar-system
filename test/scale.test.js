@@ -232,6 +232,14 @@ test('each system is true close in and never shrinks farther out', () => {
   assert.equal(systemDistanceKm('earth', 384400), null);
 });
 
+test("Mercury's surroundings are true out past MESSENGER's orbit, and stay near the planet", () => {
+  // MESSENGER's orbit reached 15,300 km above the surface: 17,700 km from the centre.
+  for (const r of [2440, 2640, 9000, 17700]) assert.equal(systemDistanceKm('mercury', r), r);
+  let last = 0;
+  for (let r = 2440; r <= 2e8; r *= 1.07) { const s = systemDistanceKm('mercury', r); assert.ok(s > last); last = s; }
+  assert.ok(systemDistanceKm('mercury', 1.5e8) < 80000);
+});
+
 test("Jupiter's big moons stay clearly apart, and its farthest moon near the planet", () => {
   const [io, europa, ganymede, callisto] = [421800, 671100, 1070400, 1882700].map((r) => systemDistanceKm('jupiter', r));
   assert.ok(europa - io > 40000 && ganymede - europa > 40000 && callisto - ganymede > 40000);

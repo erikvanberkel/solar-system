@@ -1,0 +1,173 @@
+{
+ "source": "NASA 3D Resources, \"MErcury Surface, Space ENvironment, GEochemistry, and Ranging (MESSENGER)\"",
+ "units": "metres; the sunshade faces +Y, the top is toward +Z",
+ "radiusM": 4.37,
+ "vertexCount": 11185,
+ "indexCount": 34680,
+ "normalsOffset": 134220,
+ "uvsOffset": 167776,
+ "indicesOffset": 257256,
+ "materials": [
+  {
+   "name": "AO_heatshield",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-ao-heatshield.webp"
+  },
+  {
+   "name": "AO_other",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-ao-other1.webp"
+  },
+  {
+   "name": "AO_other2",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-ao-other2.webp"
+  },
+  {
+   "name": "foil_gold",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-foil-gold-ramp.webp"
+  },
+  {
+   "name": "foil_silver",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-foil-silver-ramp.webp"
+  },
+  {
+   "name": "Mess_tex_01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-tex-01.webp"
+  },
+  {
+   "name": "Mess_tex_02",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-tex-02.webp"
+  },
+  {
+   "name": "Mess_tex_black",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-tex-black.webp"
+  },
+  {
+   "name": "Mess_tex_darkgrey",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "messenger-tex-dark-grey.webp"
+  },
+  {
+   "name": "Mess_slv",
+   "color": [
+    0.8,
+    0.8,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 228,
+   "material": 0
+  },
+  {
+   "start": 228,
+   "count": 7038,
+   "material": 1
+  },
+  {
+   "start": 7266,
+   "count": 8790,
+   "material": 2
+  },
+  {
+   "start": 16056,
+   "count": 4098,
+   "material": 3
+  },
+  {
+   "start": 20154,
+   "count": 1806,
+   "material": 4
+  },
+  {
+   "start": 21960,
+   "count": 408,
+   "material": 5
+  },
+  {
+   "start": 22368,
+   "count": 7722,
+   "material": 6
+  },
+  {
+   "start": 30090,
+   "count": 1140,
+   "material": 7
+  },
+  {
+   "start": 31230,
+   "count": 3378,
+   "material": 8
+  },
+  {
+   "start": 34608,
+   "count": 72,
+   "material": 9
+  }
+ ]
+}

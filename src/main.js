@@ -20,6 +20,7 @@ import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
 import { createCassiniScenario } from './scenarios/cassini.js';
 import { createIssScenario } from './scenarios/iss.js';
+import { createMessengerScenario } from './scenarios/messenger.js';
 import { createNewHorizonsScenario } from './scenarios/newHorizons.js';
 import { createJunoScenario } from './scenarios/juno.js';
 import { createArtemisScenario } from './scenarios/artemis.js';
@@ -117,6 +118,7 @@ async function main() {
     createVoyagerScenario(deps), // September 1977
     createCassiniScenario(deps), // 1997
     createIssScenario(deps), // 1998
+    createMessengerScenario(deps), // 2004
     createNewHorizonsScenario(deps), // 2006
     createJunoScenario(deps), // 2011
     createParkerScenario(deps), // 2018

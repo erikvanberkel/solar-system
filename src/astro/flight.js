@@ -1,13 +1,14 @@
 // A spacecraft's flight through the app's solar system, from tracks published
 // by JPL: one around the Sun for the whole flight and one around a planet or
 // moon for each close pass. Pure logic, shared by the Voyager, Parker, Cassini,
-// New Horizons and Juno scenarios.
+// New Horizons, Juno and MESSENGER scenarios.
 import { createTrack, angularRate } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
+import { bodyOrientation } from './rotation.js';
 import { nicestSpeed, MONTH_S } from './time.js';
 import { mapNearPlanets, mapMoon, smoothstep } from '../scale.js';
 import { BODY_BY_ID, planetOf } from '../data/bodies.js';
-import { len, sub } from './vec3.js';
+import { dot, len, sub } from './vec3.js';
 
 /** Leaving Earth: the encounter (see createFlight) every flight that starts from Earth begins with. */
 export const EARTH_DEPARTURE = { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
@@ -19,6 +20,19 @@ const bodyOf = (track) => track.replace(/\d+$/, '');
 function shownMoon(id) {
   const planet = planetOf(BODY_BY_ID[id]);
   return (planets, t) => mapMoon(planet, planets[planet], sub(planets[id], planets[planet]), t);
+}
+
+/**
+ * Height (km) above body `id` of a point at `rel` from its centre at time jd,
+ * the body flattened along its pole as the app draws it: Jupiter is 4,600 km
+ * narrower pole to pole than across the equator.
+ */
+function heightAbove(id, rel, jd) {
+  const { equatorialRadiusKm: a, polarRadiusKm: b } = BODY_BY_ID[id];
+  const r = len(rel);
+  if (a === b) return r - a;
+  const s = dot(rel, bodyOrientation(id, jd).pole) / r; // sine of the latitude
+  return r - 1 / Math.sqrt((1 - s * s) / a ** 2 + (s * s) / b ** 2);
 }
 
 /**
@@ -39,6 +53,9 @@ function shownMoon(id) {
  * holdKm[1] of it the shown path leans toward its true offset from the moon
  * as the app shows it, fully so within holdKm[0], so a close flyby is shown
  * at its real distance even where the moon's surroundings are squeezed.
+ * A body the spacecraft went into orbit round may give arcMu, its GM
+ * (km³/s²): its tracks then follow the orbit between their samples and need
+ * only a sample or two a turn (see createTrack).
  * orbitMu: given, the flight carries on round its last orbit after the data
  * ends instead of coasting in a straight line (see createTrack).
  */
@@ -48,7 +65,10 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
   const order = Object.keys(encounterAt);
   const near = Object.keys(data.tracks)
     .filter((track) => track !== 'sun')
-    .map((track) => ({ body: bodyOf(track), ...encounterAt[bodyOf(track)], path: createTrack(data.tracks[track]) }))
+    .map((track) => {
+      const at = encounterAt[bodyOf(track)];
+      return { body: bodyOf(track), ...at, path: createTrack(data.tracks[track], { arcMu: at.arcMu }) };
+    })
     .sort((a, b) => order.indexOf(a.body) - order.indexOf(b.body));
   const bodies = [...new Map(near.map((e) => [e.body, e])).values()];
   const times = [...new Set([sun, ...near.map((e) => e.path)].flatMap((t) => t.times))].sort((a, b) => a - b);
@@ -109,6 +129,10 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
     speedKmS(jd) {
       return len(sun.state(Math.max(jd, launchJd + 1e-6)).v);
     },
+    /** Height above a body's surface (a giant planet's cloud tops), km, the body flattened as the app draws it. */
+    aboveKm(id, jd, planets = heliocentricPositions(jd)) {
+      return heightAbove(id, sub(positionKm(jd, planets), planets[id]), jd);
+    },
     /** The encounter planet the spacecraft is closest to, and how far (true km). */
     nearest(jd, planets = heliocentricPositions(jd)) {
       const p = positionKm(jd, planets);
@@ -124,13 +148,13 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
 }
 
 /**
- * An orbiter's track around its planet (rows as for createTrack), read within
- * the span it covers: its speed relative to the planet (km/s), how fast it
- * sweeps round the planet (radians per second), and whether a time is past
- * the track's start.
+ * An orbiter's track around its planet (rows and arcMu as for createTrack),
+ * read within the span it covers: its speed relative to the planet (km/s), how
+ * fast it sweeps round the planet (radians per second), and whether a time is
+ * past the track's start.
  */
-function createOrbitAround(rows) {
-  const track = createTrack(rows);
+function createOrbitAround(rows, arcMu) {
+  const track = createTrack(rows, { arcMu });
   const state = (jd) => track.state(Math.min(Math.max(jd, track.start + 1e-6), track.end - 1e-6));
   return {
     speedKmS: (jd) => len(state(jd).v),
@@ -141,7 +165,7 @@ function createOrbitAround(rows) {
 
 /**
  * The flight of a spacecraft that went into orbit round `planet` and made
- * close flybys of its `moons`: a flight (see createFlight) whose data also
+ * close flybys of its `moons` (none, at Mercury): a flight (see createFlight) whose data also
  * has events: { arrival: { jd }, end, [moon]: [{ jd }, …] }.
  */
 export function createOrbiter(data, encounterAt, { planet, moons }) {
@@ -154,10 +178,11 @@ export function createOrbiter(data, encounterAt, { planet, moons }) {
     endJd: events.end,
     /**
      * Its flight round the planet (see createOrbitAround). The track round the
-     * planet starts half a year before arrival: from there (`orbit.reached`)
-     * the clock paces by the sweep round the planet (see orbiterPace).
+     * planet starts well before arrival (half a year for Cassini and Juno, a
+     * month for MESSENGER): from there (`orbit.reached`) the clock paces by
+     * the sweep round the planet (see orbiterPace).
      */
-    orbit: createOrbitAround(data.tracks[planet]),
+    orbit: createOrbitAround(data.tracks[planet], encounterAt[planet].arcMu),
     /** How far (days) the nearest close flyby of a moon is from jd. */
     moonFlybyDays: (jd) => moonFlybys.reduce((best, x) => Math.min(best, Math.abs(x - jd)), Infinity),
   };
@@ -189,23 +214,26 @@ export const easedCap = (fromDays, days, speed) => Math.max(speed, ((Math.abs(fr
 /**
  * An orbiter's Auto pace: a function giving the clock speed (simulated seconds
  * per second) that makes its flight watchable. On the way out: slow through
- * each flyby, a month a second in between. In orbit (`orbiting`, see
- * createOrbiter) the clock runs to keep the sweep round the planet steady on
- * screen, a radian of it (`angularRate`) taking at most `secondsPerRadian`,
- * so a loop takes much the same time on screen however long it really takes,
- * and slows to `flybySpeed` for each close pass of a moon (`moonFlybyDays`,
- * how far in time the nearest is). `nearest` is the closest body the flight
+ * each flyby (ten minutes a second, an hour and six hours within the three
+ * distances `nearKm` of a body it passes), a month a second in between. In
+ * orbit (`orbiting`, see createOrbiter) the clock runs to keep the sweep round
+ * the planet steady on screen, a radian of it (`angularRate`) taking at most
+ * `secondsPerRadian`, so a loop takes much the same time on screen however
+ * long it really takes (and no faster than `orbitSpeed`, for orbits of hours:
+ * at a week a second one frame would step over most of a turn), and slows to
+ * `flybySpeed` for each close pass of a moon (`moonFlybyDays`, how far in
+ * time the nearest is). `nearest` is the closest body the flight
  * passes ({ id, distanceKm }); `slowTo`, if given, caps the speed (near a
  * milestone).
  */
-export function orbiterPace({ secondsPerRadian, flybySpeed }) {
+export function orbiterPace({ secondsPerRadian, flybySpeed, nearKm = [3e4, 4e5, 2e6], orbitSpeed = MONTH_S }) {
   return ({ nearest, orbiting = false, angularRate: rate = 0, moonFlybyDays = Infinity, slowTo = Infinity }) => {
     const { distanceKm } = nearest;
     let limit = MONTH_S;
-    if (orbiting) limit = Math.min(1 / (secondsPerRadian * rate), easedCap(moonFlybyDays, 0, flybySpeed));
-    else if (distanceKm < 3e4) limit = 600;
-    else if (distanceKm < 4e5) limit = 3600;
-    else if (distanceKm < 2e6) limit = 21600;
+    if (orbiting) limit = Math.min(orbitSpeed, 1 / (secondsPerRadian * rate), easedCap(moonFlybyDays, 0, flybySpeed));
+    else if (distanceKm < nearKm[0]) limit = 600;
+    else if (distanceKm < nearKm[1]) limit = 3600;
+    else if (distanceKm < nearKm[2]) limit = 21600;
     return nicestSpeed(Math.min(limit, slowTo, MONTH_S));
   };
 }

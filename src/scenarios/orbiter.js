@@ -4,9 +4,10 @@ import { lookKeepingInView } from '../camera/framing.js';
 import { jdFromDate } from '../astro/time.js';
 import { len, sub, unit } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
+import { smoothstep } from '../scale.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
+import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, formatThousands } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir, orbitPathWindow,
@@ -15,10 +16,10 @@ import {
 /**
  * Scenario: the flight of a spacecraft that went into orbit round a planet,
  * from launch to its end (or to today, if that comes first), along the
- * trajectory JPL publishes: the way out, then years of orbits past the
- * planet's moons. It can be followed from outside or ridden in first person.
- * `mission` is what sets one orbiter apart from another (see cassini.js and
- * juno.js):
+ * trajectory JPL publishes: the way out, then years of orbits, past the
+ * planet's moons if it has any. It can be followed from outside or ridden in first person.
+ * `mission` is what sets one orbiter apart from another (see cassini.js,
+ * juno.js and messenger.js):
  * - id, name, hotkey, color, dataUrl, modelUrl, and magnify, how many times
  *   larger than life it is drawn;
  * - planet, the one it orbits, and nearMoonKm, { [moon]: km }: the range
@@ -30,7 +31,16 @@ import {
  * - create(data), the flight (see createOrbiter), which also gives `passes`
  *   and `orbits(jd)`; paceSpeed (see orbiterPace); milestones(flight, nowJd);
  *   nextStop(events, jd);
- * - aboveKm(flight, jd, fromCentreKm): its height above the planet's clouds;
+ * - aboveKm(flight, jd, fromCentreKm): its height above the planet's clouds,
+ *   or above its `ground` if the mission names one ('surface', for a planet
+ *   that has no clouds);
+ * - faces: the body its model's +Y axis is kept toward: 'earth' unless given
+ *   (a dish), or 'sun' (a sunshade);
+ * - lost: true if the flight ends with the spacecraft destroyed, after which
+ *   it and its label are gone;
+ * - loopsFollowPlanet: true to draw its loops moved along with the planet, for
+ *   a planet that moves many times the width of the orbit in one turn (see
+ *   createFlightPath's `carried`); the way there joins them smoothly;
  * - passesAreStops: true if nextStop gives each pass closest to the planet,
  *   which is then announced as a close pass and not as a stop at the planet;
  * - orbitRows(flight, jd), if given: more rows to show while in orbit;
@@ -50,7 +60,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
   let cruiseEnd = 0; // the way out is drawn up to here
   let pathFrom = 0, pathTo = 0; // and in orbit, the stretch from here to here: the last loops and the next
   const planetDir = new THREE.Vector3(); // from the spacecraft, scene frame
-  const toEarth = new THREE.Vector3();
+  const toFaced = new THREE.Vector3();
   // The clock paces itself until the user picks a speed; it stops at the end of the flight, or on reaching today.
   const autoPace = createAutoPace({
     clock,
@@ -75,6 +85,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
     craft = addCraft({ scene, world, labels }, {
       id, name, color, model, magnify: mission.magnify, flight, untilJd: flight.endJd,
       shows: (jd) => jd < cruiseEnd || (jd >= pathFrom && jd <= pathTo),
+      carried: mission.loopsFollowPlanet ? { body: planet, weight: (jd) => smoothstep(cruiseEnd, flight.arrivalJd - 1, jd) } : null,
     });
   }
 
@@ -144,14 +155,19 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       hold.update();
       autoPace.update(jd);
 
-      // The dish faces Earth.
-      view.pointAt(toEarth.subVectors(world.views.get('earth').group.position, view.group.position));
+      // The dish faces Earth, or the sunshade the Sun.
+      view.pointAt(toFaced.subVectors(world.views.get(mission.faces ?? 'earth').group.position, view.group.position));
       // In orbit, following from outside, the camera turns with the spacecraft
       // as it swings round the planet, so the planet stays where it is in the picture.
       planetDir.copy(world.views.get(planet).group.position).sub(view.group.position).normalize();
       swing.update(planetDir, inOrbit(jd));
       // Riding on board, the model would only be in the way.
       view.mesh.visible = !cameraAboard(view, camera, controller);
+      if (mission.lost) {
+        const gone = jd > flight.endJd; // burned up or crashed: no label, and no model
+        view.hidden = gone;
+        if (gone) view.mesh.visible = false;
+      }
       mission.eachFrame?.(view, flight, jd);
       if (controller.firstPerson && facing === 'next' && stopBody() !== facedTarget) setFacing('next');
 
@@ -188,10 +204,10 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       if (inOrbit(jd)) {
         const dPlanet = len(sub(truePos, world.trueHeliocentricKm(planet)));
         rows.push(dPlanet < 3 * planetRadiusKm
-          ? [`Above ${planetName}'s clouds`, formatKm(mission.aboveKm(flight, jd, dPlanet))]
+          ? [`Above ${planetName}'s ${mission.ground ?? 'clouds'}`, formatKm(mission.aboveKm(flight, jd, dPlanet))]
           : [`From ${planetName}`, formatKm(dPlanet)]);
         rows.push(['Speed', `${flight.orbit.speedKmS(jd).toFixed(1)} km/s`]);
-        rows.push([`Orbits of ${planetName}`, String(flight.orbits(jd))]);
+        rows.push([`Orbits of ${planetName}`, formatThousands(flight.orbits(jd))]);
         rows.push(...(mission.orbitRows?.(flight, jd) ?? []));
         for (const [moon, nearKm] of Object.entries(mission.nearMoonKm)) {
           const d = len(sub(truePos, world.trueHeliocentricKm(moon)));

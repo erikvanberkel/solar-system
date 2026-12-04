@@ -2,10 +2,7 @@
 // spacecraft is, how fast the clock should run to make its years of long
 // orbits round Jupiter watchable, and the milestones along the way.
 import { createOrbiter, orbiterPace, keptFor, EARTH_DEPARTURE } from './flight.js';
-import { heliocentricPositions } from './ephemeris.js';
-import { bodyOrientation } from './rotation.js';
 import { dateFromJd } from './time.js';
-import { dot, len, sub } from './vec3.js';
 import { systemDistanceKm } from '../scale.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatThousands as thousands, formatHundreds as hundreds } from '../ui/format.js';
@@ -30,29 +27,11 @@ const ENCOUNTER_AT = {
   ...Object.fromEntries(MOONS.map((id) => [id, { blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5] }])),
 };
 
-/**
- * Height (km) above body `id` of a point at `rel` from its centre at time jd,
- * the body flattened along its pole as the app draws it: Jupiter is 4,600 km
- * narrower pole to pole than across the equator.
- */
-function heightAbove(id, rel, jd) {
-  const { equatorialRadiusKm: a, polarRadiusKm: b } = BODY_BY_ID[id];
-  const r = len(rel);
-  if (a === b) return r - a;
-  const s = dot(rel, bodyOrientation(id, jd).pole) / r; // sine of the latitude
-  return r - 1 / Math.sqrt((1 - s * s) / a ** 2 + (s * s) / b ** 2);
-}
-
 /** Juno's flight, from its JPL tracks (see createOrbiter). */
 export function createJuno(data) {
-  const flight = createOrbiter(data, ENCOUNTER_AT, { planet: 'jupiter', moons: MOONS });
   const { events } = data;
   return {
-    ...flight,
-    /** Height above a body's surface (Jupiter's cloud tops), km, the body flattened as the app draws it. */
-    aboveKm(id, jd, planets = heliocentricPositions(jd)) {
-      return heightAbove(id, sub(flight.positionKm(jd, planets), planets[id]), jd);
-    },
+    ...createOrbiter(data, ENCOUNTER_AT, { planet: 'jupiter', moons: MOONS }),
     /** Each pass closest to Jupiter, in order. */
     passes: events.perijoves,
     /** How many orbits it has finished by jd: the number NASA gives the last pass closest to Jupiter. */

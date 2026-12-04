@@ -88,10 +88,12 @@ export const plutoSystemDistanceKm = (r) => slowBeyond(r, PLUTO_SYSTEM.trueWithi
 /** A system true out to trueWithinKm, then growing ever more slowly: by slowKm for every e-fold. */
 const squeezed = (radiusKm, trueWithinKm, slowKm) => ({ radiusKm, shownKm: (r) => slowBeyond(r, trueWithinKm, slowKm) });
 
-// The planets whose moons have a scale of their own in the viewable scale.
-// Jupiter's, Uranus's and Neptune's moons reach millions of km out, so each of
-// these systems is true out past the moons that matter, then grows ever more slowly.
+// The planets whose surroundings have a scale of their own in the viewable
+// scale. Jupiter's, Uranus's and Neptune's moons reach millions of km out, so
+// each of these systems is true out past the moons that matter, then grows
+// ever more slowly. Mercury has no moons, but had a spacecraft in orbit.
 const SYSTEMS = {
+  mercury: squeezed(2439.7, 20000, 5000), // MESSENGER's whole orbit stays true
   saturn: { radiusKm: SATURN_RADIUS_KM, shownKm: saturnSystemDistanceKm },
   pluto: { radiusKm: PLUTO_RADIUS_KM, shownKm: plutoSystemDistanceKm },
   jupiter: squeezed(71492, 440000, 60000), // Io stays true
@@ -102,7 +104,7 @@ const SYSTEMS = {
 /**
  * How far from a planet's centre a point at true distance r (km) is shown in
  * the viewable scale, in that planet's own system scale; null for a planet with
- * none (its moons are shown at their true distance). It always grows with r.
+ * none (what is near it is shown at its true distance). It always grows with r.
  */
 export const systemDistanceKm = (planetId, r) => SYSTEMS[planetId]?.shownKm(r) ?? null;
 

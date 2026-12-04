@@ -13,6 +13,11 @@ it ships and move it to **Built**.
   planet. Added Titan, and a scale of its own for Saturn's system.
 - [x] **International Space Station** — where it is now, at its real size above Earth;
   orbital sunsets and sunrises, the view down from on board.
+- [x] **MESSENGER** — launch to the crash into Mercury on 30 April 2015: flybys of Earth,
+  Venus (twice) and Mercury (three times), then 4,105 orbits from March 2011, sinking to
+  25 km above the surface in 2014 and lower still at the end. The first scenario at
+  Mercury: added a scale of its own for Mercury's surroundings, and tracks that follow an
+  orbit between their samples, so four thousand orbits fit in a sample or two each.
 - [x] **New Horizons** — launch to today: Jupiter, the Pluto flyby of July 2015 (its closest
   pass, Charon, Pluto in front of the Sun) and Arrokoth. Added Pluto and Charon, and a
   scale of their own for Pluto's system.
@@ -29,13 +34,8 @@ it ships and move it to **Built**.
 
 ## Next up
 
-Assessed against what the app already has. In order of preference.
-
-- [ ] **MESSENGER** (August 2004) — launch to the crash into Mercury on 30 April 2015:
-  flybys of Earth (2005), Venus (2006, 2007) and Mercury (January 2008, October 2008,
-  September 2009), then four years in orbit from March 2011, dipping to about 200 km above
-  the surface. Horizons covers all of it. The first scenario at Mercury, which has no scale
-  of its own yet. Needs a model.
+Nothing is lined up: the next one comes from the ideas below, once it has been assessed
+against what the app already has.
 
 ## Ideas, not yet assessed
 
