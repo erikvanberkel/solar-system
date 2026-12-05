@@ -94,6 +94,7 @@ const squeezed = (radiusKm, trueWithinKm, slowKm) => ({ radiusKm, shownKm: (r) =
 // ever more slowly. Mercury has no moons, but had a spacecraft in orbit.
 const SYSTEMS = {
   mercury: squeezed(2439.7, 20000, 5000), // MESSENGER's whole orbit stays true
+  mars: squeezed(3396.2, 30000, 5000), // past Deimos; the rovers' places and Phobos and Deimos stay true
   saturn: { radiusKm: SATURN_RADIUS_KM, shownKm: saturnSystemDistanceKm },
   pluto: { radiusKm: PLUTO_RADIUS_KM, shownKm: plutoSystemDistanceKm },
   jupiter: squeezed(71492, 440000, 60000), // Io stays true

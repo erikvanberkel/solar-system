@@ -6,7 +6,8 @@ import {
   cameraDistanceAfterScaleStep, createScaleAnimator, mapNearEarth, mapNearPlanets, saturnSystemDistanceKm,
   plutoSystemDistanceKm, systemDistanceKm, mapMoon,
 } from '../src/scale.js';
-import { AU_KM, ELEMENTS, PLANET_IDS } from '../src/astro/ephemeris.js';
+import { AU_KM, ELEMENTS, PLANET_IDS, heliocentricPositions } from '../src/astro/ephemeris.js';
+import { moonOffsetKm } from '../src/astro/moons.js';
 
 const near = (a, b, rel = 1e-9) => Math.abs(a - b) <= rel * Math.abs(b);
 
@@ -228,7 +229,7 @@ test('each system is true close in and never shrinks farther out', () => {
     let last = 0;
     for (let r = 1e4; r <= far; r *= 1.07) { const s = systemDistanceKm(id, r); assert.ok(s > last); last = s; }
   }
-  assert.equal(systemDistanceKm('mars', 23457), null);
+  assert.equal(systemDistanceKm('venus', 23457), null);
   assert.equal(systemDistanceKm('earth', 384400), null);
 });
 
@@ -279,5 +280,29 @@ test('a far moon moves smoothly between the scales', () => {
     const d = Math.hypot(...m.map((x, k) => x - mapHeliocentric(pk, t)[k]));
     assert.ok(d > last, `distance grows at t = ${t}`);
     last = d;
+  }
+});
+
+test('Mars\'s system is true out past Deimos', () => {
+  for (const r of [100, 3396, 9376, 23463, 30000]) assert.equal(systemDistanceKm('mars', r), r);
+  let last = 30000;
+  for (const r of [31000, 100000, 1e6, 1e8]) {
+    const s = systemDistanceKm('mars', r);
+    assert.ok(s > last && s < r, `grows, below r, at ${r}`);
+    last = s;
+  }
+});
+
+test('Phobos and Deimos are shown where they were before Mars had a scale of its own', () => {
+  for (const jd of [2459000.5, 2461375.5]) {
+    const marsKm = heliocentricPositions(jd).mars;
+    for (const id of ['phobos', 'deimos']) {
+      const offset = moonOffsetKm(id, jd);
+      for (const t of [0, 0.3, 0.7, 1]) {
+        const shown = mapMoon('mars', marsKm, offset, t);
+        const old = mapHeliocentric(marsKm, t).map((x, k) => x + offset[k]);
+        assert.ok(Math.hypot(...shown.map((x, k) => x - old[k])) < 1, `${id} at t = ${t}`);
+      }
+    }
   }
 });
