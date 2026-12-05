@@ -21,6 +21,8 @@
     "fetch-new-horizons": "node scripts/fetch-new-horizons.mjs",
     "fetch-juno": "node scripts/fetch-juno.mjs",
     "fetch-messenger": "node scripts/fetch-messenger.mjs",
+    "fetch-curiosity": "node scripts/fetch-rover.mjs curiosity",
+    "fetch-perseverance": "node scripts/fetch-rover.mjs perseverance",
     "fetch-jwst": "node scripts/fetch-jwst.mjs",
     "fetch-artemis": "node scripts/fetch-artemis.mjs",
     "fetch-parker": "node scripts/fetch-parker.mjs",
