@@ -90,6 +90,23 @@ Scaled down, turned so longitude 0 is in the middle, and recoloured: the origina
 shows enhanced colour, so most of it is removed and the map brightened.
 Rebuild with `node scripts/fetch-enceladus-map.mjs`.
 
+## USGS maps of Gale and Jezero craters
+
+`ground/gale-patch-8k.jpg`, `ground/gale-patch-4k.jpg` and `ground/gale-ring.jpg`, and
+the same for `jezero`, are made from USGS Astrogeology's mosaics: the MSL Gale Merged
+Orthophoto Mosaic (25 cm, v3) for Gale; the Mars 2020 TRN HiRISE orthomosaic (25 cm)
+and CTX orthomosaic (6 m) for Jezero. The ground's heights (`data/ground/`) come from
+the MSL Gale Merged DEM (1 m, v3), the Mars 2020 TRN HiRISE DTM (1 m) and CTX DTM
+(20 m), and the Mars MGS MOLA – MEX HRSC Blended DEM Global (200 m, v2).
+
+Public domain (USGS). HiRISE: NASA/JPL/University of Arizona; CTX: NASA/JPL/Malin
+Space Science Systems; HRSC: ESA/DLR/FU Berlin.
+
+The grey mosaics are coloured with `8k_mars.jpg` (Solar System Scope, above) blurred
+to 20 km, so the ground matches the globe; beyond the mosaics the ring's picture is
+that map itself. Rebuild with `node scripts/build-crater-ground.mjs gale` (and
+`jezero`); the script names the dependencies it needs.
+
 ## three.js example textures
 
 `earth_normal_2048.jpg` and `earth_specular_2048.jpg` come from the three.js

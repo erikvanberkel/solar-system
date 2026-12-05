@@ -1,0 +1,31 @@
+{
+  "crater": "gale",
+  "patch": {
+    "latDeg": [-4.877, -4.54],
+    "lonDeg": [137.232, 137.57],
+    "cols": 1025,
+    "rows": 1025,
+    "picture": {
+      "hi": "ground/gale-patch-8k.jpg",
+      "lo": "ground/gale-patch-4k.jpg"
+    }
+  },
+  "ring": {
+    "centreDeg": [-5.4, 137.8],
+    "radiusKm": 102,
+    "easeKm": [90, 99],
+    "latDeg": [-7.1209, -3.6791],
+    "lonDeg": [136.0714, 139.5286],
+    "cols": 641,
+    "rows": 641,
+    "picture": "ground/gale-ring.jpg"
+  },
+  "heights": "ground/gale.bin",
+  "waypointOffsetM": -0.04,
+  "sources": [
+    "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Mars/MSL/MSL_Gale_DEM_Mosaic_1m_v3.tif",
+    "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/MSL_Gale_Orthophoto_Mosaic_25cm_v3.tif",
+    "https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/Mars/HRSC_MOLA_Blend/Mars_HRSC_MOLA_BlendDEM_Global_200mp_v2.tif",
+    "textures/8k/8k_mars.jpg (Solar System Scope, CC BY 4.0): colour"
+  ]
+}
