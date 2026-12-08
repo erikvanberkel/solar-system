@@ -3,6 +3,8 @@ import { NOISE_GLSL } from './shaders/noise.glsl.js';
 import { KM_PER_UNIT } from './units.js';
 import { createTextureSwitcher } from './textures.js';
 
+const SURFACE_MAX = '1.2'; // the surface's brightest, under the bloom threshold
+
 const SURFACE_VERTEX = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -60,7 +62,11 @@ void main() {
   float limb = 1.0 - 0.62 * (1.0 - pow(mu, 0.8));
   vec3 tint = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.97, 0.9), pow(mu, 0.45));
 
-  gl_FragColor = vec4(base * bright * limb * tint * 1.5, 1.0);
+  vec3 col = base * bright * limb * tint * 1.5;
+  // Held just under the brightness at which the picture starts to glow (see renderer.js):
+  // the glow round the Sun is the corona's, and none of it is smeared back over the surface.
+  float luma = dot(col, vec3(0.299, 0.587, 0.114));
+  gl_FragColor = vec4(col * min(1.0, ${SURFACE_MAX} / luma), 1.0);
 }
 `;
 
@@ -158,8 +164,13 @@ export function createSunView(body, store) {
       const distLocal = camera.position.distanceTo(group.position) / scale;
       const half = Math.max(6 * radius, 0.04 * distLocal);
       corona.scale.setScalar(half);
-      coronaMaterial.uniforms.sunFrac.value = radius / half;
-      corona.quaternion.copy(camera.quaternion);
+      // Seen from close by, the Sun's edge lies in front of its centre and looks wider
+      // than its radius there; the corona starts at the edge as seen.
+      const seen = radius / Math.sqrt(Math.max(1 - (radius / distLocal) ** 2, 0.01));
+      coronaMaterial.uniforms.sunFrac.value = seen / half;
+      // Square to the line of sight, not to the screen: with the Sun off to one side,
+      // a quad square to the screen would stand in front of the near edge of the disc.
+      corona.lookAt(camera.position);
     },
   };
 }

@@ -32,6 +32,7 @@ export function createRenderer(container, { maxPixelRatio = 2, smoothing = 4 } =
   const composer = new EffectComposer(renderer, target);
   const renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
   const size = new THREE.Vector2(container.clientWidth, container.clientHeight);
+  // Glows from a brightness of 1.25 up. The Sun's surface stays just under it (see sun.js).
   const bloomPass = new UnrealBloomPass(size, 0.9, 0.5, 1.25);
   composer.addPass(renderPass);
   composer.addPass(bloomPass);
