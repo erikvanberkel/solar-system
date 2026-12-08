@@ -25,6 +25,8 @@ export function createTextureStore(renderer, { maxTextureSize = Infinity } = {})
       tex.needsUpdate = true;
       tex.colorSpace = LINEAR.test(path) ? THREE.NoColorSpace : THREE.SRGBColorSpace;
       tex.anisotropy = anisotropy;
+      // The clouds drift round the globe, so their shadows are looked up across the map's edge.
+      if (/clouds/.test(path)) tex.wrapS = THREE.RepeatWrapping;
       cache.set(path, tex);
       pending.delete(path);
       return tex;

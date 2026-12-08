@@ -17,7 +17,9 @@ export function createRenderer(container, { maxPixelRatio = 2, smoothing = 4 } =
   const renderer = new THREE.WebGLRenderer({ antialias: false, logarithmicDepthBuffer: true });
   renderer.setPixelRatio(pixelRatio());
   renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Leaves colours as the maps give them, up to the brightest tenth; a filmic curve
+  // washes out a sunlit planet.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);

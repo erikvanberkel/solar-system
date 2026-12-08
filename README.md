@@ -437,8 +437,9 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - Axial tilts and rotation from the IAU rotation models: Earth's lit side matches the
   real time of day, Uranus rolls on its side, the Moon is tidally locked.
 - Animated Sun with granulation, limb darkening, corona and bloom.
-- Earth with terrain relief, glinting oceans, drifting clouds, city lights on the night
-  side and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
+- Earth with terrain relief, glinting oceans, drifting clouds that shade the ground
+  below them and veil the city lights of the night side, sunlight that reddens toward
+  the edge of night, and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
 - Saturn's rings with the planet's shadow across them and their shadow on the planet.
 - Io, from NASA's global colour map, on its 42-hour orbit (within 0.1° of JPL's
   positions on the dates tested, 1979–2027), at its true distance from Jupiter in both

@@ -45,7 +45,7 @@ const WRITTEN_OUT = [
       normal: tex('2k/earth_normal_2048.jpg'),
       specular: tex('2k/earth_specular_2048.jpg'),
     },
-    atmosphere: { color: '#5fa8ff', intensity: 1.2, thickness: 0.025 }, rings: null,
+    atmosphere: { color: '#5fa8ff', intensity: 1.2, thickness: 0.025, twilight: '#ff9a5c' }, rings: null,
     facts: { massEarths: 1, gravity: 9.81, rotationHours: 23.9345, orbitDays: 365.256, tiltDeg: 23.44, moons: moonCount('earth'), meanTempC: 15 },
     description: 'The only known world with liquid surface oceans and life. The lit side you see matches the real time of day.',
   },

@@ -64,6 +64,7 @@ const SHELL_FRAGMENT = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform vec3 color;
+uniform vec3 twilight;
 uniform float intensity;
 uniform float planetRadius;
 uniform float shellRadius;
@@ -81,16 +82,22 @@ void main() {
   vec3 n = normalize(closest);
   float lit = smoothstep(-0.35, 0.45, dot(n, sunDirLocal));
   float forward = pow(max(dot(dir, sunDirLocal), 0.0), 6.0) * 0.6;   // brighter looking toward the Sun
-  gl_FragColor = vec4(color * glow * (lit + forward * lit) * intensity, 1.0);
+  // Along the edge of night the light has come the long way through the air.
+  vec3 tint = mix(twilight, color, smoothstep(-0.12, 0.3, dot(n, sunDirLocal)));
+  gl_FragColor = vec4(tint * glow * (lit + forward * lit) * intensity, 1.0);
 }
 `;
 
-/** Additive glow shell around a planet; add it as a child of the planet mesh. */
-export function createAtmosphere({ radiusUnits, color, intensity, thickness }) {
+/**
+ * Additive glow shell around a planet; add it as a child of the planet mesh.
+ * `twilight`, if given, is its colour along the edge of night.
+ */
+export function createAtmosphere({ radiusUnits, color, intensity, thickness, twilight = color }) {
   const shellRadius = radiusUnits * (1 + thickness);
   const material = new THREE.ShaderMaterial({
     uniforms: {
       color: { value: new THREE.Color(color) },
+      twilight: { value: new THREE.Color(twilight) },
       intensity: { value: intensity },
       planetRadius: { value: radiusUnits },
       shellRadius: { value: shellRadius },

@@ -47,7 +47,8 @@ void main() {
   // Slow plasma flows distort the photosphere map.
   vec3 q = p * 3.0 + vec3(0.0, t * 0.015, t * 0.01);
   vec2 warp = vec2(snoise(q), snoise(q + 17.3)) * 0.003;
-  vec3 base = texture2D(map, vUv + warp).rgb;
+  // The map's contrast is eased, so its brightest patches do not burn out to white.
+  vec3 base = pow(texture2D(map, vUv + warp).rgb, vec3(0.8));
 
   // Granulation and larger convection cells, drifting over time.
   float cells = detail(p + vec3(t * 0.004), 12.0, 3);
@@ -59,7 +60,7 @@ void main() {
   float limb = 1.0 - 0.62 * (1.0 - pow(mu, 0.8));
   vec3 tint = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.97, 0.9), pow(mu, 0.45));
 
-  gl_FragColor = vec4(base * bright * limb * tint * 2.2, 1.0);
+  gl_FragColor = vec4(base * bright * limb * tint * 1.5, 1.0);
 }
 `;
 
@@ -131,7 +132,8 @@ export function createSunView(body, store) {
   corona.renderOrder = 1;
   group.add(corona);
 
-  const light = new THREE.PointLight(0xffffff, 4, 0, 0);
+  // At this strength a surface facing the Sun shows exactly the colour of its map.
+  const light = new THREE.PointLight(0xffffff, Math.PI, 0, 0);
   group.add(light);
 
   return {
