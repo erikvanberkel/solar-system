@@ -8,9 +8,6 @@ const CLOUD_DRIFT_DAYS = 40; // clouds turn once per 40 sim days relative to the
 const CLOUD_LIFT = 1.006; // the cloud layer's radius, in Earth radii (drawn some four times too high)
 const CLOUD_HEIGHT = (CLOUD_LIFT - 1).toFixed(4);
 const CLOUD_SHADOW = '0.55'; // share of the sunlight a full cloud keeps off the ground
-const GLINT = '0.6'; // the Sun's glint off the sea, as a share of a mirror-smooth sea's
-const GLINT_LIMB = '0.45'; // cosine of the angle off straight-down within which the glint shows in full
-const GLINT_MAX = '0.4'; // the brightest the glint gets, as a share of white
 const CLOUD_VEIL = '0.8'; // share of the city lights a full cloud hides
 // Sunlight reddens as the Sun sinks: `height` is the sine of its height above the horizon.
 const LOW_SUN_GLSL = 'mix(vec3(1.0, 0.45, 0.2), vec3(1.0), smoothstep(-0.05, 0.3, height))';
@@ -59,7 +56,7 @@ export function createEarthView(body, store) {
       )
       .replace(
         '#include <roughnessmap_fragment>',
-        '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.95, 0.42, texture2D(specMap, vMapUv).r);',
+        '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.95, 0.35, texture2D(specMap, vMapUv).r);',
       )
       .replace(
         '#include <emissivemap_fragment>',
@@ -86,14 +83,8 @@ export function createEarthView(body, store) {
           float shadow = 1.0 - ${CLOUD_SHADOW} * cloudAt(shadowUv);
           vec3 sunColour = ${LOW_SUN_GLSL};
           reflectedLight.directDiffuse *= shadow * sunColour;
-          // No glint off the sea through a cloud, and little from a Sun low over the water:
-          // a smooth globe would throw a glare far across the edge of night.
-          float glint = ${GLINT} * smoothstep(0.0, 0.3, height) * (1.0 - smoothstep(0.0, 0.6, cloudAt(vMapUv)));
-          // Nor from water seen edge-on at the limb, where a smooth sea would mirror the Sun whole:
-          // the real one is ruffled, and seen through a long slant of air.
-          float facing = dot(normalize(vNormal), normalize(vViewPosition));
-          glint *= smoothstep(0.0, ${GLINT_LIMB}, facing);
-          reflectedLight.directSpecular = min(reflectedLight.directSpecular * sunColour * glint, vec3(${GLINT_MAX}));
+          // No glint off the sea through a cloud.
+          reflectedLight.directSpecular *= sunColour * (1.0 - smoothstep(0.0, 0.6, cloudAt(vMapUv)));
         }`,
       );
   });
@@ -101,6 +92,7 @@ export function createEarthView(body, store) {
   const view = createPlanetView(body, store, { material });
 
   const cloudMaterial = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0.92, 0.92, 0.92),
     alphaMap: store.get(t.clouds.lo),
     transparent: true,
     depthWrite: false,

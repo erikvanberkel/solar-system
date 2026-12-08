@@ -3,8 +3,6 @@ import { NOISE_GLSL } from './shaders/noise.glsl.js';
 import { KM_PER_UNIT } from './units.js';
 import { createTextureSwitcher } from './textures.js';
 
-const SURFACE_MAX = '1.2'; // the surface's brightest, under the bloom threshold
-
 const SURFACE_VERTEX = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
@@ -49,8 +47,7 @@ void main() {
   // Slow plasma flows distort the photosphere map.
   vec3 q = p * 3.0 + vec3(0.0, t * 0.015, t * 0.01);
   vec2 warp = vec2(snoise(q), snoise(q + 17.3)) * 0.003;
-  // The map's contrast is eased, so its brightest patches do not burn out to white.
-  vec3 base = pow(texture2D(map, vUv + warp).rgb, vec3(0.8));
+  vec3 base = texture2D(map, vUv + warp).rgb;
 
   // Granulation and larger convection cells, drifting over time.
   float cells = detail(p + vec3(t * 0.004), 12.0, 3);
@@ -62,11 +59,7 @@ void main() {
   float limb = 1.0 - 0.62 * (1.0 - pow(mu, 0.8));
   vec3 tint = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.97, 0.9), pow(mu, 0.45));
 
-  vec3 col = base * bright * limb * tint * 1.5;
-  // Held just under the brightness at which the picture starts to glow (see renderer.js):
-  // the glow round the Sun is the corona's, and none of it is smeared back over the surface.
-  float luma = dot(col, vec3(0.299, 0.587, 0.114));
-  gl_FragColor = vec4(col * min(1.0, ${SURFACE_MAX} / luma), 1.0);
+  gl_FragColor = vec4(base * bright * limb * tint * 2.2, 1.0);
 }
 `;
 
@@ -138,8 +131,7 @@ export function createSunView(body, store) {
   corona.renderOrder = 1;
   group.add(corona);
 
-  // At this strength a surface facing the Sun shows exactly the colour of its map.
-  const light = new THREE.PointLight(0xffffff, Math.PI, 0, 0);
+  const light = new THREE.PointLight(0xffffff, 4, 0, 0);
   group.add(light);
 
   return {
