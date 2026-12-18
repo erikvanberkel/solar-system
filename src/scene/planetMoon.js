@@ -5,8 +5,8 @@ import { moonLight } from '../astro/moons.js';
 import { eclToScene } from '../astro/frames.js';
 
 /**
- * A moon of another planet: darkened when it passes through the planet's
- * shadow, its night side lit faintly by the planet, perhaps with something
+ * A moon of another planet: its night side lit faintly by the planet (the
+ * planet's shadow crosses it as on any body: see planet.js), perhaps with something
  * rising from it. `shine` is { color, strength }, the planet's light as a share
  * of the albedo under a full planet. `activity`, if given, is the plumes or
  * geysers: { mesh, update }, as from createPlumes; `strength(jd)`, if given,
@@ -30,12 +30,6 @@ export function createPlanetMoonView(body, store, { shine, activity = null, stre
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * planetShine * max(dot(normalize(vNormal), planetDirView), 0.0);`,
-      )
-      .replace(
-        '#include <lights_fragment_end>',
-        `#include <lights_fragment_end>
-        reflectedLight.directDiffuse *= sunlight;
-        reflectedLight.directSpecular *= sunlight;`,
       );
   });
 

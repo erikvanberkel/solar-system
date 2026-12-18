@@ -441,6 +441,14 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   below them and veil the city lights of the night side, sunlight that reddens toward
   the edge of night, and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
 - Saturn's rings with the planet's shadow across them and their shadow on the planet.
+- Shadows between a planet and its major moons, each point darkened by how much of the
+  Sun's disc is hidden from it: the Moon's shadow crossing Earth in a solar eclipse (set
+  the clock to 8 April 2024, 18:18 UTC), the Moon turning red in Earth's shadow (27 July
+  2018, 20:22 UTC; far brighter than in life), the black dots of Jupiter's moons on its
+  clouds, and the edge of a planet's shadow creeping over a moon. They are worked out
+  from where everything truly is, in either scale, so in the viewable scale, where the
+  Moon is drawn close to Earth, eclipses still come only when they really do. A moon's
+  shadow on another moon, or on Saturn's rings, is not drawn.
 - Io, from NASA's global colour map, on its 42-hour orbit (within 0.1° of JPL's
   positions on the dates tested, 1979–2027), at its true distance from Jupiter in both
   scales. The map is small (1440 × 720), soft up close and blurred over part of one

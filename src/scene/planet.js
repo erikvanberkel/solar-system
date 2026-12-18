@@ -3,12 +3,15 @@ import { KM_PER_UNIT } from './units.js';
 import { addRimHaze, createAtmosphere } from './atmosphere.js';
 import { createRings, applyRingShadow } from './rings.js';
 import { createTextureSwitcher } from './textures.js';
+import { addEclipses } from './eclipse.js';
+import { SHADOW_CASTERS } from '../astro/eclipse.js';
 
 /**
  * Generic textured body. `group` is positioned in the world each frame; `spin`
  * carries the IAU orientation (local +Y = pole, +X = prime meridian); the mesh
  * is flattened along the pole for oblate planets. Bodies with an atmosphere get
- * a glow shell and a lit-side rim haze.
+ * a glow shell and a lit-side rim haze. Its moons' shadows fall on it, or its
+ * planet's.
  */
 export function createPlanetView(body, store, { material } = {}) {
   const group = new THREE.Group();
@@ -49,6 +52,10 @@ export function createPlanetView(body, store, { material } = {}) {
     });
   }
 
+  // The shadows of its moons, or of its planet (world.js says where they are).
+  const casters = SHADOW_CASTERS[body.id] ?? [];
+  const eclipse = casters.length ? addEclipses(material, casters) : null;
+
   // Texture slots that can switch between the 2K and the high-resolution set.
   const slots = [{ set: body.textures.map, apply: (t) => { material.map = t; } }];
   if (rings) {
@@ -71,6 +78,8 @@ export function createPlanetView(body, store, { material } = {}) {
     material,
     pickables: [mesh],
     rings,
+    casters,
+    eclipse,
     /** Per-frame hooks added by specialised views (Earth, rings). */
     extras,
     slots,

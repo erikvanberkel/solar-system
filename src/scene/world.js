@@ -49,6 +49,7 @@ export function createWorld(scene, store, { makeView } = {}) {
   const bases = new Map();
   const objects = new Map(); // things that are not bodies: spacecraft
   const smallPlaces = new Map(); // small moons asked about since the last compute: { offsetKm, shownKm, trueKm }
+  const offsetsKm = new Map(); // each moon from its planet, true km, ecliptic
   const mappers = new Map(); // per planet, how its moons are shown (see moonMapper), until the next compute
   let helio = null;
   let jdNow = 0;
@@ -76,6 +77,33 @@ export function createWorld(scene, store, { makeView } = {}) {
   const vx = new THREE.Vector3(), vy = new THREE.Vector3(), vz = new THREE.Vector3();
   const sunPosUnits = new THREE.Vector3();
 
+  /**
+   * Tells each body where the bodies that can shadow it are. Shadows are worked
+   * out from where everything truly is, in either scale: in the viewable scale
+   * the Moon is drawn ten times closer to Earth, and its shadow would otherwise
+   * cross Earth every month.
+   */
+  function placeShadows() {
+    for (const [id, view] of views) {
+      if (!view.eclipse) continue;
+      const planet = BODY_BY_ID[id].parent === 'sun' ? id : BODY_BY_ID[id].parent;
+      const fromSun = helio[planet];
+      const sunKm = Math.hypot(fromSun[0], fromSun[1], fromSun[2]);
+      const u = view.eclipse;
+      u.eclipseSunDir.value.fromArray(eclToScene(fromSun)).multiplyScalar(-1 / sunKm);
+      u.eclipseSunSize.value = SUN_RADIUS_KM / sunKm;
+      view.casters.forEach((caster, i) => {
+        // A moon from its planet, or the planet from its moon.
+        const sign = caster.id === planet ? -1 : 1;
+        const offset = eclToScene(offsetsKm.get(sign > 0 ? caster.id : id));
+        const s = sign / KM_PER_UNIT;
+        u.eclipseBody.value[i].set(offset[0] * s, offset[1] * s, offset[2] * s, caster.radiusKm / KM_PER_UNIT);
+        const pole = bases.get(caster.id).y;
+        u.eclipsePole.value[i].set(pole[0], pole[1], pole[2], caster.flattening);
+      });
+    }
+  }
+
   const world = {
     views,
     t: 0,
@@ -93,7 +121,12 @@ export function createWorld(scene, store, { makeView } = {}) {
       }
       // Their planets keep their true size in both scales, and so do these orbits,
       // but for the systems with a scale of their own (see moonMapper).
-      for (const id of MOON_IDS) posKm.set(id, eclToScene(mapperFor(MOONS[id].planet)(moonOffsetKm(id, jd))));
+      for (const id of MOON_IDS) {
+        const offset = moonOffsetKm(id, jd);
+        offsetsKm.set(id, offset);
+        posKm.set(id, eclToScene(mapperFor(MOONS[id].planet)(offset)));
+      }
+      offsetsKm.set('moon', [0, 1, 2].map((k) => helio.moon[k] - helio.earth[k]));
       posKm.set('moon', eclToScene(mapMoonHeliocentric(helio.earth, helio.moon, t)));
       bases.set('moon', sceneBasis(moonOrientation([0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]))));
       for (const [id, object] of objects) posKm.set(id, object.compute(jd, t, helio));
@@ -173,6 +206,7 @@ export function createWorld(scene, store, { makeView } = {}) {
         view.spin.quaternion.setFromRotationMatrix(m4);
         if (id === 'sun') view.group.scale.setScalar(sunScale);
       }
+      placeShadows();
       sunPosUnits.copy(views.get('sun').group.position);
       camera.updateMatrixWorld();
       for (const view of views.values()) view.group.updateMatrixWorld(true);

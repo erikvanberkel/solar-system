@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createPlanetView } from './planet.js';
 import { addShaderPatch } from './atmosphere.js';
+import { addEclipses } from './eclipse.js';
 import { KM_PER_UNIT } from './units.js';
 import { J2000_JD } from '../astro/time.js';
 
@@ -112,6 +113,8 @@ export function createEarthView(body, store) {
         }`,
       );
   });
+  // The Moon's shadow darkens the clouds as it does the ground.
+  addEclipses(cloudMaterial, view.casters, view.eclipse);
   const cloudRadius = (body.equatorialRadiusKm / KM_PER_UNIT) * CLOUD_LIFT;
   const clouds = new THREE.Mesh(new THREE.SphereGeometry(cloudRadius, 128, 64), cloudMaterial);
   clouds.scale.y = view.mesh.scale.y;
