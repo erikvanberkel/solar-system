@@ -7,6 +7,12 @@ import { orbitPeriodDays } from '../astro/moonOrbits.js';
 const tex = (lo, hi) => (hi ? { lo, hi } : { lo });
 const moonCount = (planet) => MOON_CATALOG.filter((m) => m.planet === planet).length;
 
+// A body with a `normal` map has its ground's measured slopes drawn (see
+// scripts/fetch-relief-maps.mjs). The maps hold them four times steeper than
+// they are; `relief` scales that, so 0.5 draws the ground twice as steep as it
+// is, enough for craters and mountains to show from as far as the app looks.
+const RELIEF = 0.5;
+
 export const CATALOG_BY_ID = Object.fromEntries(MOON_CATALOG.map((m) => [m.id, m]));
 
 // The Sun, the planets, Pluto and six moons, written out in full.
@@ -22,7 +28,8 @@ const WRITTEN_OUT = [
   {
     id: 'mercury', name: 'Mercury', type: 'Terrestrial planet', parent: 'sun', hotkey: '1', color: '#b1a8a0',
     radiusKm: 2439.7, equatorialRadiusKm: 2440.5, polarRadiusKm: 2438.3, frameRadiusKm: 2440.5, frameFactor: 3.5,
-    textures: { map: tex('2k/2k_mercury.jpg', '8k/8k_mercury.jpg') },
+    textures: { map: tex('2k/2k_mercury.jpg', '8k/8k_mercury.jpg'), normal: tex('2k/2k_mercury_normal.jpg', '8k/4k_mercury_normal.jpg') },
+    relief: RELIEF,
     atmosphere: null, rings: null,
     facts: { massEarths: 0.0553, gravity: 3.7, rotationHours: 1407.6, orbitDays: 87.969, tiltDeg: 0.034, moons: moonCount('mercury'), meanTempC: 167 },
     description: 'The smallest planet and the closest to the Sun, scarred by ancient impacts. Its days swing from 430 °C to −180 °C at night.',
@@ -52,7 +59,8 @@ const WRITTEN_OUT = [
   {
     id: 'moon', name: 'Moon', type: 'Moon of Earth', parent: 'earth', hotkey: 'm', color: '#c8c8c8',
     radiusKm: 1737.4, equatorialRadiusKm: 1738.1, polarRadiusKm: 1736.0, frameRadiusKm: 1738.1, frameFactor: 3.5,
-    textures: { map: tex('2k/2k_moon.jpg', '8k/8k_moon.jpg') },
+    textures: { map: tex('2k/2k_moon.jpg', '8k/8k_moon.jpg'), normal: tex('2k/2k_moon_normal.jpg', '8k/4k_moon_normal.jpg') },
+    relief: RELIEF,
     atmosphere: null, rings: null,
     facts: { massEarths: 0.0123, gravity: 1.62, rotationHours: 655.72, orbitDays: 27.322, tiltDeg: 6.68, moons: 0, meanTempC: -20 },
     description: 'Tidally locked, it always shows Earth the same face. Its phase here matches the real sky for the shown date.',
@@ -60,7 +68,8 @@ const WRITTEN_OUT = [
   {
     id: 'mars', name: 'Mars', type: 'Terrestrial planet', parent: 'sun', hotkey: '4', color: '#d9734e',
     radiusKm: 3389.5, equatorialRadiusKm: 3396.2, polarRadiusKm: 3376.2, frameRadiusKm: 3396.2, frameFactor: 3.5,
-    textures: { map: tex('2k/2k_mars.jpg', '8k/8k_mars.jpg') },
+    textures: { map: tex('2k/2k_mars.jpg', '8k/8k_mars.jpg'), normal: tex('2k/2k_mars_normal.jpg', '8k/4k_mars_normal.jpg') },
+    relief: RELIEF,
     atmosphere: { color: '#d98c5f', intensity: 0.5, thickness: 0.012 }, rings: null,
     facts: { massEarths: 0.107, gravity: 3.71, rotationHours: 24.6229, orbitDays: 686.98, tiltDeg: 25.19, moons: moonCount('mars'), meanTempC: -65 },
     description: 'A cold desert world coloured by iron oxide dust, home to Olympus Mons and the Valles Marineris canyon. Its day is just 40 minutes longer than Earth\'s.',

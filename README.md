@@ -441,6 +441,10 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   below them and veil the city lights of the night side, sunlight that reddens toward
   the edge of night, and a blue atmosphere; hazy Venus, thin Martian atmosphere, flattened gas giants.
 - Saturn's rings with the planet's shadow across them and their shadow on the planet.
+- The relief of the Moon, Mars and Mercury, from their measured heights (LRO's and Mars
+  Global Surveyor's laser altimeters, and USGS's MESSENGER elevation model): crater
+  walls and mountains catch the light and fall dark along the edge of night. The ground
+  is drawn twice as steep as it is, and nothing casts a shadow beyond its own slope.
 - Shadows between a planet and its major moons, each point darkened by how much of the
   Sun's disc is hidden from it: the Moon's shadow crossing Earth in a solar eclipse (set
   the clock to 8 April 2024, 18:18 UTC), the Moon turning red in Earth's shadow (27 July
@@ -504,6 +508,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - `node scripts/fetch-pluto-maps.mjs` rebuilds Pluto's and Charon's maps from NASA's
   originals (Windows only).
 - `npm run fetch-moons` rebuilds `src/data/moonCatalog.js` from JPL and Wikipedia.
+- `npm run fetch-relief-maps` rebuilds the relief maps of the Moon, Mars and Mercury from
+  their elevation data (Windows only; Mercury's is a 530 MB download).
 - `npm run fetch-moon-maps` rebuilds the 15 moon maps from NASA 3D Resources
   (Windows only).
 - `node scripts/fetch-starlink.mjs` refreshes the Starlink snapshot.
@@ -581,6 +587,9 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
   NASA/JPL-Caltech/Space Science Institute/Lunar and Planetary Institute. Reference
   positions for these moons' orbits: NASA/JPL Horizons.
 - Earth normal and specular maps: three.js examples (NASA-derived).
+- Relief of the Moon: LRO LOLA gridded heights, NASA/GSFC/MIT. Of Mars: MGS MOLA gridded
+  heights, NASA/JPL/GSFC. Of Mercury: MESSENGER global elevation model, USGS Astrogeology
+  Science Center/NASA/JHUAPL/Carnegie Institution of Washington.
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
 - Starlink and ISS orbital data: [CelesTrak](https://celestrak.org). ISS model:
   "International Space Station (ISS) (B)" from NASA 3D Resources.

@@ -24,6 +24,8 @@ export function createPlanetView(body, store, { material } = {}) {
     map: store.get(body.textures.map.lo),
     roughness: 1,
     metalness: 0,
+    // The slope of the ground, where it has been measured.
+    ...(body.relief && { normalMap: store.get(body.textures.normal.lo), normalScale: new THREE.Vector2(body.relief, body.relief) }),
   });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 64), material);
   mesh.scale.y = body.polarRadiusKm / body.equatorialRadiusKm;
@@ -58,6 +60,7 @@ export function createPlanetView(body, store, { material } = {}) {
 
   // Texture slots that can switch between the 2K and the high-resolution set.
   const slots = [{ set: body.textures.map, apply: (t) => { material.map = t; } }];
+  if (body.relief) slots.push({ set: body.textures.normal, apply: (t) => { material.normalMap = t; } });
   if (rings) {
     slots.push({ set: body.rings.texture, apply: (t) => { rings.material.uniforms.ringMap.value = t; } });
     slots.push({ set: body.rings.texture, apply: (t) => { ringShadow.ringMap.value = t; } });

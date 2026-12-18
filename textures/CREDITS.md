@@ -119,3 +119,19 @@ MIT licensed, derived from NASA imagery.
 surface cannot be seen.
 
 Re-download the other maps, and remake Titan's, with `node scripts/fetch-textures.mjs`.
+
+## Relief maps of the Moon, Mars and Mercury
+
+`2k_moon_normal.jpg`, `4k_moon_normal.jpg`, `2k_mars_normal.jpg`, `4k_mars_normal.jpg`,
+`2k_mercury_normal.jpg` and `4k_mercury_normal.jpg` hold the slope of the ground, worked
+out from public elevation data:
+
+- Moon: Lunar Orbiter Laser Altimeter gridded heights, 16 points per degree
+  (`ldem_16.img`), NASA/GSFC/MIT, from the PDS Geosciences Node.
+- Mars: Mars Orbiter Laser Altimeter gridded heights, 16 points per degree
+  (`megt90n000eb.img`), NASA/JPL/GSFC, from the PDS Geosciences Node.
+- Mercury: "Mercury MESSENGER Global DEM 665m v2", USGS Astrogeology Science Center,
+  NASA/JHUAPL/Carnegie Institution of Washington.
+
+The slopes are stored four times steeper than they are. Rebuild with
+`node scripts/fetch-relief-maps.mjs`.
