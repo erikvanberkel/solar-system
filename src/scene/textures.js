@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+export { createTextureSwitcher } from './textureSwitcher.js';
 
 // Data maps are sampled as raw values; everything else is colour (sRGB).
 const LINEAR = /normal|specular|clouds/;
@@ -74,35 +75,3 @@ export function createTextureStore(renderer, { maxTextureSize = Infinity, ultra 
   return { loadAll, loadOne, get, release, upload, maxSize, ultra };
 }
 
-/**
- * Switches a body's texture slots between the 2K set and the high-resolution
- * set. Each slot is { set: { lo, hi? }, apply(texture) }. High-resolution maps
- * are swapped in only once all of them have loaded, and released when the
- * body goes back to 'lo'. Maps larger than the store's maxSize are skipped.
- */
-export function createTextureSwitcher(store, slots) {
-  let wanted = 'lo';
-  const fits = (path) => store.maxSize >= (path.includes('/16k_') ? 16384 : path.includes('/4k_') ? 4096 : 8192);
-  return async function setTextureSet(set) {
-    wanted = set;
-    const hiSlots = slots.map((s) => ({ ...s, path: [store.ultra && s.set.ultra, s.set.hi, s.set.medium].find((path) => path && fits(path)) }))
-      .filter((s) => s.path && fits(s.path));
-    if (hiSlots.length === 0) return;
-    if (set === 'hi') {
-      const textures = await Promise.all(hiSlots.map((s) => store.loadOne(s.path)));
-      // Upload one map per frame before swapping, then swap all at once.
-      for (const tex of new Set(textures)) {
-        if (wanted !== 'hi') break;
-        await store.upload(tex);
-      }
-      if (wanted !== 'hi') {
-        for (const s of hiSlots) store.release(s.path);
-        return;
-      }
-      hiSlots.forEach((s, i) => s.apply(textures[i]));
-    } else {
-      for (const s of hiSlots) s.apply(store.get(s.set.lo));
-      for (const s of hiSlots) store.release(s.path);
-    }
-  };
-}
