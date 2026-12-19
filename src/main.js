@@ -24,6 +24,8 @@ import { createMessengerScenario } from './scenarios/messenger.js';
 import { createNewHorizonsScenario } from './scenarios/newHorizons.js';
 import { createJunoScenario } from './scenarios/juno.js';
 import { createArtemisScenario } from './scenarios/artemis.js';
+import { createCuriosityScenario } from './scenarios/curiosity.js';
+import { createPerseveranceScenario } from './scenarios/perseverance.js';
 import { deviceLimits } from './device.js';
 import { showFailure } from './ui/failure.js';
 
@@ -111,7 +113,7 @@ async function main() {
     return lines;
   }
 
-  const deps = { scene, camera, world, clock, controller, labels };
+  const deps = { scene, camera, world, clock, controller, labels, store };
   const scenarios = createScenarioManager([
     // In order of launch.
     createVoyager2Scenario(deps), // August 1977
@@ -120,9 +122,11 @@ async function main() {
     createIssScenario(deps), // 1998
     createMessengerScenario(deps), // 2004
     createNewHorizonsScenario(deps), // 2006
-    createJunoScenario(deps), // 2011
+    createJunoScenario(deps), // August 2011
+    createCuriosityScenario(deps), // November 2011
     createParkerScenario(deps), // 2018
     createStarlinkScenario(deps), // 2019
+    createPerseveranceScenario(deps), // 2020
     createJwstScenario(deps), // December 2021
     createArtemisScenario(deps), // November 2022
   ]);

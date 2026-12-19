@@ -9,6 +9,7 @@ const HIDE_ABOVE_PX = 40;
 export const MOON_MIN_SEPARATION_PX = 28;
 
 const ORIGIN = new THREE.Vector3();
+const HORIZON_SHARE = 0.9998; // of the camera's distance from a body's centre: the ball that hides names from a camera down on its ground
 const ga = new THREE.Vector3(), gb = new THREE.Vector3();
 
 /** On-screen pixels between two points (scene units), in a view width × height pixels across. */
@@ -98,6 +99,11 @@ export function createLabels(container, world, { onPick, canvas }) {
       const h = container.clientHeight;
       const focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
       const focusPos = world.views.get(focusId)?.group.position;
+      // A focus standing on a body (a rover on Mars): the body hides the names behind it, and its own.
+      const ground = world.standsOn(focusId);
+      const groundPos = ground && world.views.get(ground).group.position;
+      // A ball just under the camera where the camera is down in a hollow of the body: its horizon is then a degree low at the most.
+      const groundRadius = ground && Math.min(world.radiusKm(ground) / KM_PER_UNIT, HORIZON_SHARE * camera.position.distanceTo(groundPos));
       for (const [id, obj] of labels) {
         if (world.views.get(id).hidden) {
           obj.visible = false;
@@ -108,6 +114,7 @@ export function createLabels(container, world, { onPick, canvas }) {
         const rpx = screenRadiusPx(world.radiusKm(id) / KM_PER_UNIT, dist, camera.fov, h);
         let show = fitTag(obj, rpx);
         if (show && id !== focusId) show = !hiddenBehind(pos, camera.position, ORIGIN, focusRadius); // the focus sits at the origin
+        if (show && ground && id !== focusId) show = id !== ground && !hiddenBehind(pos, camera.position, groundPos, groundRadius);
         // A moon's name gives way to its planet's when the two sit on top of each other.
         const parent = planetOf(world.views.get(id).body);
         if (show && parent) {

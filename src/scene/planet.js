@@ -85,6 +85,8 @@ export function createPlanetView(body, store, { material = surfaceMaterial(body,
     rings,
     casters,
     eclipse,
+    /** Its glow shell, if it has an atmosphere (see createAtmosphere). */
+    atmosphere,
     /** Per-frame hooks added by specialised views (Earth, rings). */
     extras,
     slots,

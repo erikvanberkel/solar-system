@@ -91,6 +91,8 @@ export function createDrive(drive, site) {
 
   return {
     waypoints,
+    /** The route's points (lat, lon pairs) and the distance along it at each, metres. */
+    route: { path, pathAlongM },
     landingJd: site.landingJd,
     endJd: waypoints[last][2],
     placeAt,

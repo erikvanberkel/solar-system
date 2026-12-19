@@ -132,7 +132,8 @@ export function createWorld(scene, store) {
      * focused, flown to and labelled like one. `object` is
      * { id, view, radiusKm, frameDistanceKm, compute(jd, t, planets) → scene-frame km,
      *   trueHeliocentricKm() }; its view orients itself in view.update. It may
-     * give arrivalDir(towardSun), where a flight to it should view it from.
+     * give arrivalDir(towardSun), where a flight to it should view it from, and
+     * standsOn(), the body it stands on, if any.
      */
     addObject(object) {
       objects.set(object.id, object);
@@ -150,6 +151,11 @@ export function createWorld(scene, store) {
       const place = smallPlace(id);
       place.shownKm ??= eclToScene(mapperFor(BODY_BY_ID[id].parent)(place.offsetKm));
       return place.shownKm;
+    },
+
+    /** The body an object stands on (a rover on Mars), or null. */
+    standsOn(id) {
+      return objects.get(id)?.standsOn?.() ?? null;
     },
 
     /** Where a flight to a body should view it from, if it has its own preference. */

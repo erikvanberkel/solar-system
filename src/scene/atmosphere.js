@@ -116,6 +116,11 @@ export function createAtmosphere({ radiusUnits, color, intensity, thickness, twi
   const tmp = new THREE.Vector3();
   return {
     mesh,
+    /** Dims the glow to a share of its strength (0 to 1): from down on the ground the sky is black. */
+    setStrength(share) {
+      material.uniforms.intensity.value = intensity * share;
+      mesh.visible = share > 0;
+    },
     /** parentMesh: the planet mesh (its local space is the shell's). */
     update(parentMesh, cameraWorld, sunWorld) {
       material.uniforms.camLocal.value.copy(parentMesh.worldToLocal(tmp.copy(cameraWorld)));
