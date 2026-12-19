@@ -19,16 +19,17 @@ export const surfaceMaterial = (body, store) => new THREE.MeshStandardMaterial({
  * carries the IAU orientation (local +Y = pole, +X = prime meridian); the mesh
  * is flattened along the pole for oblate planets. Bodies with an atmosphere get
  * a glow shell and a lit-side rim haze. Its moons' shadows fall on it, or its
- * planet's.
+ * planet's. `segments` is how finely the globe is divided, round and from pole
+ * to pole.
  */
-export function createPlanetView(body, store, { material = surfaceMaterial(body, store) } = {}) {
+export function createPlanetView(body, store, { material = surfaceMaterial(body, store), segments = [128, 64] } = {}) {
   const group = new THREE.Group();
   group.name = body.id;
   const spin = new THREE.Group();
   group.add(spin);
 
   const radius = body.equatorialRadiusKm / KM_PER_UNIT;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 64), material);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, ...segments), material);
   mesh.scale.y = body.polarRadiusKm / body.equatorialRadiusKm;
   mesh.scale.z = (body.sideRadiusKm ?? body.equatorialRadiusKm) / body.equatorialRadiusKm;
   mesh.userData.bodyId = body.id;

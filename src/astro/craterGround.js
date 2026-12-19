@@ -5,6 +5,7 @@
 // round the crater that eases down to the globe's level at its edge. Each grid's
 // nodes run from its box's north-west corner to its south-east corner, north row
 // first, the first and last nodes on the box's edges.
+import { bodyPointKm } from './marsFixed.js';
 
 const RAD = Math.PI / 180;
 /** Radius (km) of the sphere the maps are drawn on, and on which ground distances are measured. */
@@ -49,4 +50,60 @@ export function createGroundHeights(header, heights) {
     inPatch,
     inRing,
   };
+}
+
+/**
+ * Where a grid's nodes lie on the drawn Mars: three numbers a node, km in Mars's
+ * body frame from `centreKm` (so that they keep their precision as 32-bit
+ * numbers), north row first. `heightM(lat, lon)` is the ground's height there.
+ */
+export function gridPositions({ latDeg: [s, n], lonDeg: [w, e], cols, rows }, heightM, centreKm) {
+  const out = new Float32Array(3 * cols * rows);
+  let i = 0;
+  for (let r = 0; r < rows; r++) {
+    const lat = n - ((n - s) * r) / (rows - 1);
+    for (let c = 0; c < cols; c++) {
+      const lon = w + ((e - w) * c) / (cols - 1);
+      const p = bodyPointKm(lat, lon, heightM(lat, lon) / 1000);
+      out[i++] = p[0] - centreKm[0];
+      out[i++] = p[1] - centreKm[1];
+      out[i++] = p[2] - centreKm[2];
+    }
+  }
+  return out;
+}
+
+/** The triangles of a grid of nodes, two a cell, each wound so that it faces up from the ground. */
+export function gridTriangles(cols, rows) {
+  const out = new Uint32Array(6 * (cols - 1) * (rows - 1));
+  let i = 0;
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const nw = r * cols + c, sw = nw + cols;
+      out[i++] = nw; out[i++] = sw; out[i++] = nw + 1;
+      out[i++] = sw; out[i++] = sw + 1; out[i++] = nw + 1;
+    }
+  }
+  return out;
+}
+
+/** The nodes on a grid's edge, once round from its north-west corner by the east. */
+export function gridEdge(cols, rows) {
+  const out = [];
+  for (let c = 0; c < cols - 1; c++) out.push(c);
+  for (let r = 0; r < rows - 1; r++) out.push(r * cols + cols - 1);
+  for (let c = cols - 1; c > 0; c--) out.push((rows - 1) * cols + c);
+  for (let r = rows - 1; r > 0; r--) out.push(r * cols);
+  return out;
+}
+
+/** `count` places [lat, lon] evenly round the circle `radiusKm` over the ground from a centre [lat, lon]. */
+export function circleDeg([lat, lon], radiusKm, count) {
+  const p1 = lat * RAD, d = radiusKm / SPHERE_KM;
+  return Array.from({ length: count }, (_, k) => {
+    const b = (2 * Math.PI * k) / count;
+    const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+    const dl = Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+    return [p2 / RAD, lon + dl / RAD];
+  });
 }

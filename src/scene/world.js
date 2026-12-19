@@ -11,6 +11,7 @@ import { createPlanetMoonView } from './planetMoon.js';
 import { placeEclipses } from './eclipse.js';
 import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
+import { createMarsView } from './mars.js';
 import { createEnceladusView } from './enceladus.js';
 import { createIoView } from './io.js';
 import { createTritonView } from './triton.js';
@@ -21,7 +22,9 @@ import { KM_PER_UNIT } from './units.js';
 // Sine of the Sun's height below which a place on the ground is too dim to arrive over.
 const LOW_SUN = 0.25;
 
-const VIEW_FACTORIES = { sun: createSunView, earth: createEarthView, io: createIoView, enceladus: createEnceladusView, triton: createTritonView };
+const VIEW_FACTORIES = {
+  sun: createSunView, earth: createEarthView, mars: createMarsView, io: createIoView, enceladus: createEnceladusView, triton: createTritonView,
+};
 
 /** Any other moon of a planet: dark in the planet's shadow, faintly lit by it at night. */
 const createMoonView = (body, store) =>

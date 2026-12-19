@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createGroundHeights, distanceKm } from '../src/astro/craterGround.js';
+import { createGroundHeights, distanceKm, gridPositions, gridTriangles, gridEdge, circleDeg } from '../src/astro/craterGround.js';
+import { bodyPointKm } from '../src/astro/marsFixed.js';
+import { cross, dot, sub } from '../src/astro/vec3.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 const RAD = Math.PI / 180;
@@ -144,4 +146,41 @@ test("Jezero's floor is about 2.5 km down", () => {
   const { site } = JSON.parse(read('data/perseverance.json'));
   const landing = ground.heightM(site.latDeg, site.lonDeg);
   assert.ok(Math.abs(landing + 2570) < 100, `landing site at ${landing.toFixed(0)} m`);
+});
+
+test('grid positions: corners and centre land on bodyPointKm, relative to the centre', () => {
+  const grid = { latDeg: [-4.9, -4.5], lonDeg: [137.2, 137.6], cols: 5, rows: 3 };
+  const heightM = (lat, lon) => 1000 * (lat + 5) + 10 * (lon - 137);
+  const centreKm = bodyPointKm(-4.7, 137.4, 0.5);
+  const got = gridPositions(grid, heightM, centreKm);
+  assert.equal(got.length, 3 * 5 * 3);
+  const node = (r, c) => [...got.subarray(3 * (r * 5 + c), 3 * (r * 5 + c) + 3)];
+  const expected = (lat, lon) => bodyPointKm(lat, lon, heightM(lat, lon) / 1000).map((x, k) => x - centreKm[k]);
+  const close = (a, b) => a.forEach((x, k) => assert.ok(Math.abs(x - b[k]) < 1e-5, `${a} against ${b}`)); // Float32, km
+  close(node(0, 0), expected(-4.5, 137.2)); // north-west first
+  close(node(0, 4), expected(-4.5, 137.6));
+  close(node(2, 0), expected(-4.9, 137.2));
+  close(node(2, 4), expected(-4.9, 137.6));
+  close(node(1, 2), expected(-4.7, 137.4));
+});
+
+test('grid triangles face up, and the edge runs once round the grid', () => {
+  const grid = { latDeg: [18.3, 18.6], lonDeg: [77.2, 77.5], cols: 4, rows: 3 };
+  const pos = gridPositions(grid, () => 0, [0, 0, 0]);
+  const tri = gridTriangles(4, 3);
+  assert.equal(tri.length, 6 * 3 * 2);
+  const at = (i) => [pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]];
+  for (let t = 0; t < tri.length; t += 3) {
+    const [a, b, c] = [at(tri[t]), at(tri[t + 1]), at(tri[t + 2])];
+    const n = cross(sub(b, a), sub(c, a));
+    assert.ok(dot(n, a) > 0, 'the normal points away from the centre of Mars');
+  }
+  const edge = gridEdge(4, 3);
+  assert.deepEqual(edge, [0, 1, 2, 3, 7, 11, 10, 9, 8, 4]);
+});
+
+test('a circle of places lies at its radius from the centre', () => {
+  const ring = circleDeg([-5.4, 137.8], 102, 36);
+  assert.equal(ring.length, 36);
+  for (const [lat, lon] of ring) assert.ok(Math.abs(distanceKm(-5.4, 137.8, lat, lon) - 102) < 1e-6);
 });
