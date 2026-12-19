@@ -149,6 +149,7 @@ async function main() {
     const viewportWidthPx = view.renderer.domElement.clientWidth;
     const viewportHeightPx = view.renderer.domElement.clientHeight;
     clock.tick(dt);
+    scenarios.steerClock(clock);
     const focusRadiusBefore = world.radiusKm(controller.focusId);
     const extentBefore = world.extentKm();
     const tBefore = world.t;

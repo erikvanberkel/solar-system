@@ -1,6 +1,8 @@
 /**
  * Runs at most one scenario at a time. A scenario is
- * `{ id, start(): Promise, stop(), update(frame) }`; start may load data.
+ * `{ id, start(): Promise, stop(), update(frame) }`; start may load data. One
+ * with `steerClock(clock)` may set the clock right after it has ticked, before
+ * the world is worked out for the frame.
  */
 export function createScenarioManager(scenarios) {
   const byId = new Map(scenarios.map((s) => [s.id, s]));
@@ -42,6 +44,10 @@ export function createScenarioManager(scenarios) {
         starting = false;
       }
       changed();
+    },
+
+    steerClock(clock) {
+      active?.steerClock?.(clock);
     },
 
     update(frame) {

@@ -81,3 +81,15 @@ test('listeners hear about every change of the running scenario', async () => {
   await m.toggle('a');
   assert.deepEqual(seen, ['a', null]);
 });
+
+test('the manager hands steerClock to the running scenario only', async () => {
+  const log = [];
+  const steering = { ...fake('a', log), steerClock: (clock) => log.push(`steer a ${clock.jd}`) };
+  const m = createScenarioManager([steering, fake('b', log)]);
+  m.steerClock({ jd: 1 }); // none running
+  await m.toggle('b');
+  m.steerClock({ jd: 2 }); // one that does not steer
+  await m.toggle('a');
+  m.steerClock({ jd: 3 });
+  assert.deepEqual(log.filter((x) => x.startsWith('steer')), ['steer a 3']);
+});
