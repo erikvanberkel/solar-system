@@ -22,7 +22,7 @@ function lastAtOrBefore(arr, key, x) {
 
 /**
  * Builds a drive from the data's `drive` and `site = { latDeg, lonDeg, landingJd }`.
- * Returns { landingJd, endJd, placeAt(jd, { smooth }), odometerAt(jd), elevAt(jd), solAt(jd) }.
+ * Returns { waypoints, landingJd, endJd, placeAt(jd, { smooth }), odometerAt(jd), elevAt(jd), solAt(jd) }.
  */
 export function createDrive(drive, site) {
   const { waypoints, path, pathAlongM } = drive;
@@ -90,6 +90,7 @@ export function createDrive(drive, site) {
   const reached = (jd) => waypoints[Math.max(0, lastAtOrBefore(waypoints, endOf, jd))];
 
   return {
+    waypoints,
     landingJd: site.landingJd,
     endJd: waypoints[last][2],
     placeAt,
