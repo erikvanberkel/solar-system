@@ -24,10 +24,17 @@ it ships and move it to **Built**.
 - [x] **Juno** — launch to today: the Earth flyby, arrival at Jupiter, some ninety long
   orbits over its poles, and the flybys of Ganymede, Europa and twice Io. As flown up to
   23 November 2026 in the bundled copy, JPL's plan after that, to September 2028.
+- [x] **Curiosity** — launch to its latest drive: the flight to Mars, the landing in Gale
+  crater, and 39 km of its real route up Mount Sharp, sol by sol. The first scenario on a
+  planet's ground: added the craters' detailed ground set into Mars's globe, a scale of
+  its own for Mars, a camera that stands on the ground, and a clock a scenario can steer
+  (the light is held at mid-afternoon while it runs fast).
 - [x] **Parker Solar Probe** — launch to today, seven Venus flybys, the loops past the Sun
   down to 6.2 million km above its surface at 191 km/s.
 - [x] **Starlink** — the constellation around Earth; orbit groups can be switched on and off;
   trips show how a message travels by radio, laser and fibre.
+- [x] **Perseverance** — launch to its latest drive: the landing in Jezero crater, the
+  lake floor, the delta, and the climb over the crater's rim. Shares Curiosity's code.
 - [x] **Webb** — separation to L2, unfolding on its real timeline.
 - [x] **Artemis I** — Orion's as-flown path out past the Moon, half a lap of the distant
   retrograde orbit and home; a simple Orion model made for the app.

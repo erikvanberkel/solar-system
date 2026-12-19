@@ -42,8 +42,10 @@ to try this on a computer, or `?full` to lift the limit.
 | Start / stop the MESSENGER scenario | `Q` (for quicksilver) or **MESSENGER** in the list |
 | Start / stop the New Horizons scenario | `Z` or **New Horizons** in the list |
 | Start / stop the Juno scenario | `J` or **Juno** in the list |
+| Start / stop the Curiosity scenario | `U` or **Curiosity** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
 | Start / stop the Starlink scenario | `S` or **Starlink** in the list |
+| Start / stop the Perseverance scenario | `B` (for Octavia E. Butler Landing) or **Perseverance** in the list |
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
 | Start / stop the Artemis I scenario | `A` or **Artemis I** in the list |
 | Pause / play | `Space` |
@@ -330,6 +332,40 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     shown at its real distance from it. The model is NASA's, drawn 1,000 times its real
     size, its dish turned to Earth. `npm run fetch-juno` re-downloads the trajectory.
 
+- **Curiosity:** the Mars rover, from its launch on 26 November 2011 to its latest drive.
+  It flies to Mars along the trajectory JPL publishes, lands in Gale crater on
+  6 August 2012, and then drives its real route, sol by sol, from NASA's record of where
+  it has been: 39 km so far, a kilometre up the side of Mount Sharp.
+  - **The ground** of the crater is set into Mars's globe while the scenario runs: the
+    20 km round the drive from USGS's mosaics of HiRISE pictures and heights (a dot is
+    about 2.5 m, heights every 20 m), and the rest of the crater, out past its rim, more
+    coarsely. Zoom in from the whole planet to 30 m from the rover. Close up the ground
+    is soft: the picture has no more in it.
+  - **Milestones** in the card (launch, landing, Yellowknife Bay, the foot of Mount
+    Sharp, Murray Buttes, Vera Rubin Ridge, the clay and sulfate units, Gediz Vallis, the
+    boxwork, the latest drive) jump the clock there. The clock waits for the camera.
+  - **Follow** circles the rover with the ground level, turning with Mars, and never goes
+    under the ground. **On board** looks from the top of the mast: ahead, at the Sun or
+    at Earth. Far from Mars the camera is the usual one.
+  - **The rover's size** is real within 100 m. From farther off it is drawn larger, up to
+    200 times, so it can still be found; the card says how much. On the way to Mars it
+    is a cruise stage and shell made for the app, drawn 1,000 times larger like the other
+    spacecraft, and shrinks as it comes down.
+  - **Auto pace** runs a month a second on the way, ten seconds a second through the
+    seven minutes of the landing, and then a whole number of sols a second, more where
+    the rover stood still: the drive takes some three minutes. While the clock runs
+    faster than an hour a second on the ground, the date moves a sol at a time and **the
+    light is held at three in the afternoon** at the rover, so that day and night do not
+    flicker; the rover glides along its route. Slower than that, days and nights pass as
+    they do. Running the clock backwards drives the rover back.
+  - The card gives the sol, the local time at the rover, the distance driven, the height
+    and the climb since landing.
+  - What is adjusted: the last minutes of the descent are bent to end on the landing site
+    as the app draws it (the app's Mars is turned about a minute late, and its squashed
+    globe puts the map's latitudes a few km off), and the sky crane is not drawn. The
+    rover's height is the drawn ground's, which can differ by metres from NASA's record.
+    `node scripts/fetch-rover.mjs curiosity` brings the flight and the drive up to date.
+
 - **Parker Solar Probe:** the probe's flight from launch on 12 August 2018 to today,
   along the trajectory JPL publishes. Seven Venus flybys shrink its orbit step by step
   until it passes 6.2 million km above the Sun's surface every 88 days. Its path is drawn
@@ -383,6 +419,16 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   (1.4 × the distance, at two thirds of light speed). The 249 operating ground
   stations, at approximate sites, are in `data/ground-stations.json`
   (`npm run fetch-ground-stations`).
+
+- **Perseverance:** the rover that collects samples of Mars, from its launch on
+  30 July 2020 to its latest drive: the landing in Jezero crater on 18 February 2021,
+  across the old lake floor, up the river delta, and out over the crater's rim, 45 km so
+  far. It works like Curiosity, on the ground of Jezero (HiRISE and CTX mosaics, USGS).
+  - **Milestones:** launch, landing, Ingenuity's first flight (told, not drawn), the
+    first sample, the delta and the sample depot, Cheyava Falls, the crater rim, Witch
+    Hazel Hill, the latest drive.
+  - `node scripts/fetch-rover.mjs perseverance` brings the flight and the drive up to
+    date.
 
 - **Webb:** the James Webb Space Telescope from the moment it left its Ariane 5, 1,400 km
   above Earth on 25 December 2021, unfolding on its real timeline on the way to L2,
@@ -527,6 +573,10 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 - `node scripts/fetch-messenger.mjs` re-downloads MESSENGER's trajectory from JPL
   Horizons, every five minutes round Mercury, and keeps a sample or two an orbit
   (`scripts/lib/horizons.mjs` is the reading of Horizons it uses).
+- `node scripts/fetch-rover.mjs curiosity` (or `perseverance`) re-downloads a rover's
+  flight to Mars from JPL Horizons and its drives from NASA's map of the mission.
+  `node scripts/build-crater-ground.mjs gale` (or `jezero`) rebuilds the crater's ground
+  from USGS's mosaics (see `textures/CREDITS.md`).
 - `node scripts/fetch-jwst.mjs` re-downloads Webb's trajectory from JPL Horizons.
 - `node scripts/fetch-artemis.mjs` re-downloads Orion's Artemis I trajectory from JPL Horizons.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
@@ -542,6 +592,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   `models/new-horizons.*`, its textures as WebP.
 - `scripts/convert-juno-model.mjs` turned NASA's Juno model into `models/juno.*`, its
   textures as WebP.
+- `scripts/build-cruise-model.mjs` builds the cruise stage and shell that carry the
+  rovers to Mars (`models/cruise.*`) from their published dimensions.
 - `scripts/convert-messenger-model.mjs` turned NASA's MESSENGER model into
   `models/messenger.*`, its textures as WebP, turned so that its sunshade is on the
   axis the app points a spacecraft by.
@@ -566,6 +618,13 @@ three orbiters (`src/scenarios/orbiter.js`, with `cassini.js`, `juno.js` and `me
 The Voyagers, Cassini, Parker, New Horizons, Juno and MESSENGER share `src/astro/flight.js` (a
 flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
+The two rovers are one scenario given two missions (`src/scenarios/rover.js`, with
+`curiosity.js` and `perseverance.js`). Their logic is `src/astro/rover.js` (flight, landing
+and pace), `drive.js` (the route), `marsTime.js` (sols) and `craterGround.js` (the
+ground's heights); `src/scene/craterGround.js` sets the ground into Mars
+(`src/scene/mars.js` cuts the hole for it), `src/camera/surface.js` is the camera that
+stands on the ground, and `src/scenarios/lightHold.js` holds the afternoon light, through
+the one hook a scenario has on the clock (`steerClock`).
 
 ## Credits
 
@@ -614,6 +673,12 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 - MESSENGER trajectory: NASA/JPL Horizons. Milestones: NASA/Johns Hopkins APL/Carnegie
   Institution of Washington. Model: "MErcury Surface, Space ENvironment, GEochemistry, and
   Ranging (MESSENGER)" from NASA 3D Resources.
+- Curiosity and Perseverance: trajectories to Mars from NASA/JPL Horizons; drives
+  (waypoints and traverses) from NASA/JPL-Caltech's maps of the missions (MMGIS); sol
+  dates by the Mars24 algorithm (Allison & McEwen 2000, NASA GISS). Milestones:
+  NASA/JPL-Caltech. The ground of Gale and Jezero: USGS Astrogeology, from HiRISE
+  (NASA/JPL/University of Arizona) and CTX (NASA/JPL/MSSS); see `textures/CREDITS.md`.
+  The cruise stage and shell are made for the app.
 - Artemis I trajectory: NASA/JSC as-flown navigation data via NASA/JPL Horizons. Milestones:
   NASA. The Orion model is made for the app.
 - Titan's map is a plain haze made for the app: in visible light that is all there is to see.
