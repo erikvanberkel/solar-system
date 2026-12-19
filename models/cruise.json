@@ -1,0 +1,73 @@
+{
+ "source": "built by scripts/build-cruise-model.mjs from the published dimensions of the Mars Science Laboratory cruise stage and aeroshell",
+ "units": "metres; +Y toward the cruise stage, the heat shield below",
+ "radiusM": 2.49,
+ "vertexCount": 1430,
+ "indexCount": 4224,
+ "normalsOffset": 17160,
+ "indicesOffset": 21452,
+ "materials": [
+  {
+   "name": "heat shield",
+   "color": [
+    0.5,
+    0.36,
+    0.24
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "backshell",
+   "color": [
+    0.8,
+    0.8,
+    0.78
+   ],
+   "metalness": 0.2,
+   "roughness": 0.6
+  },
+  {
+   "name": "cruise stage",
+   "color": [
+    0.7,
+    0.7,
+    0.68
+   ],
+   "metalness": 0.4,
+   "roughness": 0.5
+  },
+  {
+   "name": "solar cells",
+   "color": [
+    0.08,
+    0.11,
+    0.26
+   ],
+   "metalness": 0.4,
+   "roughness": 0.35
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 1152,
+   "material": 0
+  },
+  {
+   "start": 1152,
+   "count": 1152,
+   "material": 1
+  },
+  {
+   "start": 2304,
+   "count": 1536,
+   "material": 2
+  },
+  {
+   "start": 3840,
+   "count": 384,
+   "material": 3
+  }
+ ]
+}
