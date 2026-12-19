@@ -1,5 +1,29 @@
 # Texture credits
 
+## Mars terrain normals, NASA MOLA
+
+`8k/4k_mars_normal_mola.jpg` and `8k/8k_mars_normal_mola.jpg` are derived
+from the 32-pixel-per-degree MGS MOLA MEGDR topography grid. Slopes are
+exaggerated four times in the map and scaled by the existing relief setting.
+Credit NASA/JPL/GSFC, [MOLA MEGDR](https://pds-geosciences.wustl.edu/missions/mgs/megdr.html).
+Rebuild with `python scripts/build-mars-normals.py` (NumPy and Pillow required).
+
+## Earth terrain normals, NOAA ETOPO1
+
+`2k/2k_earth_terrain_normal.jpg` and `8k/8k_earth_terrain_normal.jpg` are
+derived from NOAA's ETOPO1 Ice Surface grid. Ocean depths are flattened and
+land slopes are exaggerated 12 times for visibility. Credit C. Amante and
+B. W. Eakins, NOAA, 2009, [ETOPO1 Global Relief](https://www.ngdc.noaa.gov/mgg/global/relief/).
+Rebuild with `python scripts/build-earth-normals.py` (NumPy and Pillow required).
+
+## NASA CGI Moon Kit, LROC color
+
+`8k/8k_moon_lroc.jpg` and `16k/16k_moon_lroc.jpg` are derived from NASA's
+2025 LROC color map in the [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/).
+Credit NASA/Goddard Space Flight Center Scientific Visualization Studio and
+the LRO/LROC team. The source is converted to 8-bit JPEG and the 8K version
+is downsampled. Rebuild with `python scripts/fetch-lunar-color.py` (Pillow required).
+
 ## Solar System Scope — CC BY 4.0
 
 The `2k_*`, `4k_*` and `8k_*` maps of the Sun, planets, Moon and Saturn's rings

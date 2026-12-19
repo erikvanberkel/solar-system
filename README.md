@@ -9,6 +9,10 @@ smoothly into **true scale**.
 
 ## Running it
 
+For the optional 16K lunar color map, append `?ultra` to the local address.
+It requires a GPU with a 16384-pixel texture limit and substantial memory.
+The app falls back to the regular resolution when the device limit is lower.
+
 Browsers won't load the 3D code and textures from a double-clicked `index.html`, so
 the folder has to be served by a small local web server:
 
@@ -477,6 +481,11 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     `npm run fetch-artemis` re-downloads the trajectory.
 
 ## What's realistic
+
+At close range, solid bodies receive subtle procedural color grain. This detail
+is illustrative and does not represent measured terrain. It fades out as the
+ground becomes too small to resolve on screen. Existing relief maps remain based
+on the elevation sources listed in `textures/CREDITS.md`.
 
 - Planet positions from JPL's approximate planetary elements (accurate to well under a
   degree for 1800–2050), the Moon from a low-precision lunar theory.

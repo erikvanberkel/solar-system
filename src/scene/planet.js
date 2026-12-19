@@ -5,6 +5,7 @@ import { createRings, applyRingShadow } from './rings.js';
 import { createTextureSwitcher } from './textures.js';
 import { addEclipses } from './eclipse.js';
 import { SHADOW_CASTERS } from '../astro/eclipse.js';
+import { addSurfaceDetail } from './surfaceDetail.js';
 
 /** The lit surface of a body: its map, and the slope of its ground where that has been measured. */
 export const surfaceMaterial = (body, store) => new THREE.MeshStandardMaterial({
@@ -23,6 +24,7 @@ export const surfaceMaterial = (body, store) => new THREE.MeshStandardMaterial({
  * to pole.
  */
 export function createPlanetView(body, store, { material = surfaceMaterial(body, store), segments = [128, 64] } = {}) {
+  addSurfaceDetail(material, body);
   const group = new THREE.Group();
   group.name = body.id;
   const spin = new THREE.Group();

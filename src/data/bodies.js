@@ -51,7 +51,7 @@ const WRITTEN_OUT = [
       map: tex('2k/2k_earth_daymap.jpg', '8k/8k_earth_daymap.jpg'),
       night: tex('2k/2k_earth_nightmap.jpg', '8k/8k_earth_nightmap.jpg'),
       clouds: tex('2k/2k_earth_clouds.jpg', '8k/8k_earth_clouds.jpg'),
-      normal: tex('2k/earth_normal_2048.jpg'),
+      normal: tex('2k/2k_earth_terrain_normal.jpg', '8k/8k_earth_terrain_normal.jpg'),
       specular: tex('2k/earth_specular_2048.jpg'),
     },
     // shadowLight: what still reaches the middle of its shadow, as a share of full
@@ -64,7 +64,7 @@ const WRITTEN_OUT = [
   {
     id: 'moon', name: 'Moon', type: 'Moon of Earth', parent: 'earth', hotkey: 'm', color: '#c8c8c8',
     radiusKm: 1737.4, equatorialRadiusKm: 1738.1, polarRadiusKm: 1736.0, frameRadiusKm: 1738.1, frameFactor: 3.5,
-    textures: { map: tex('2k/2k_moon.jpg', '8k/8k_moon.jpg'), normal: tex('2k/2k_moon_normal.jpg', '8k/4k_moon_normal.jpg') },
+    textures: { map: { ...tex('2k/2k_moon.jpg', '8k/8k_moon_lroc.jpg'), ultra: '16k/16k_moon_lroc.jpg' }, normal: tex('2k/2k_moon_normal.jpg', '8k/4k_moon_normal.jpg') },
     relief: RELIEF,
     atmosphere: null, rings: null,
     facts: { massEarths: 0.0123, gravity: 1.62, rotationHours: 655.72, orbitDays: 27.322, tiltDeg: 6.68, moons: 0, meanTempC: -20 },
@@ -73,7 +73,7 @@ const WRITTEN_OUT = [
   {
     id: 'mars', name: 'Mars', type: 'Terrestrial planet', parent: 'sun', hotkey: '4', color: '#d9734e',
     radiusKm: 3389.5, equatorialRadiusKm: 3396.2, polarRadiusKm: 3376.2, frameRadiusKm: 3396.2, frameFactor: 3.5,
-    textures: { map: tex('2k/2k_mars.jpg', '8k/8k_mars.jpg'), normal: tex('2k/2k_mars_normal.jpg', '8k/4k_mars_normal.jpg') },
+    textures: { map: tex('2k/2k_mars.jpg', '8k/8k_mars.jpg'), normal: { ...tex('2k/2k_mars_normal.jpg', '8k/8k_mars_normal_mola.jpg'), medium: '8k/4k_mars_normal_mola.jpg' } },
     relief: RELIEF,
     atmosphere: { color: '#d98c5f', intensity: 0.5, thickness: 0.012 }, rings: null,
     facts: { massEarths: 0.107, gravity: 3.71, rotationHours: 24.6229, orbitDays: 686.98, tiltDeg: 25.19, moons: moonCount('mars'), meanTempC: -65 },

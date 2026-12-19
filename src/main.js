@@ -56,7 +56,7 @@ async function main() {
   const camera = new THREE.PerspectiveCamera(45, 1, 1e-6, 1e9);
   view.setScene(scene, camera);
 
-  const store = createTextureStore(view.renderer, limits);
+  const store = createTextureStore(view.renderer, { ...limits, ultra: new URLSearchParams(location.search).has('ultra') });
   await store.loadAll(initialTexturePaths(), showProgress);
   createStarfield(scene, store.get(MILKY_WAY_LO));
 
