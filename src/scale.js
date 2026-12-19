@@ -86,20 +86,20 @@ const PLUTO_SYSTEM = {
 export const plutoSystemDistanceKm = (r) => slowBeyond(r, PLUTO_SYSTEM.trueWithinKm, PLUTO_SYSTEM.slowKm);
 
 /** A system true out to trueWithinKm, then growing ever more slowly: by slowKm for every e-fold. */
-const squeezed = (radiusKm, trueWithinKm, slowKm) => ({ radiusKm, shownKm: (r) => slowBeyond(r, trueWithinKm, slowKm) });
+const squeezed = (trueWithinKm, slowKm) => (r) => slowBeyond(r, trueWithinKm, slowKm);
 
 // The planets whose surroundings have a scale of their own in the viewable
 // scale. Jupiter's, Uranus's and Neptune's moons reach millions of km out, so
 // each of these systems is true out past the moons that matter, then grows
 // ever more slowly. Mercury has no moons, but had a spacecraft in orbit.
 const SYSTEMS = {
-  mercury: squeezed(2439.7, 20000, 5000), // MESSENGER's whole orbit stays true
-  mars: squeezed(3396.2, 30000, 5000), // past Deimos; the rovers' places and Phobos and Deimos stay true
-  saturn: { radiusKm: SATURN_RADIUS_KM, shownKm: saturnSystemDistanceKm },
-  pluto: { radiusKm: PLUTO_RADIUS_KM, shownKm: plutoSystemDistanceKm },
-  jupiter: squeezed(71492, 440000, 60000), // Io stays true
-  uranus: squeezed(25559, 150000, 80000), // past Miranda
-  neptune: squeezed(24764, 370000, 50000), // Triton stays true
+  mercury: squeezed(20000, 5000), // MESSENGER's whole orbit stays true
+  mars: squeezed(30000, 5000), // past Deimos; the rovers' places and Phobos and Deimos stay true
+  saturn: saturnSystemDistanceKm,
+  pluto: plutoSystemDistanceKm,
+  jupiter: squeezed(440000, 60000), // Io stays true
+  uranus: squeezed(150000, 80000), // past Miranda
+  neptune: squeezed(370000, 50000), // Triton stays true
 };
 
 /**
@@ -107,12 +107,12 @@ const SYSTEMS = {
  * the viewable scale, in that planet's own system scale; null for a planet with
  * none (what is near it is shown at its true distance). It always grows with r.
  */
-export const systemDistanceKm = (planetId, r) => SYSTEMS[planetId]?.shownKm(r) ?? null;
+export const systemDistanceKm = (planetId, r) => SYSTEMS[planetId]?.(r) ?? null;
 
 /** A planet as an anchor for mapNearPlanets, given where it is (heliocentric km): its system's own scale; null if it has none. */
 function systemAnchor(planetId, posKm) {
-  const system = SYSTEMS[planetId];
-  return system ? { posKm, radiusKm: system.radiusKm, shownKm: system.shownKm } : null;
+  const shownKm = SYSTEMS[planetId];
+  return shownKm ? { posKm, shownKm } : null;
 }
 
 /**
@@ -124,7 +124,10 @@ function systemAnchor(planetId, posKm) {
  */
 export function moonMapper(planetId, planetKm, t) {
   const anchor = systemAnchor(planetId, planetKm);
-  if (anchor) return (offsetKm) => mapNearPlanets([0, 1, 2].map((k) => planetKm[k] + offsetKm[k]), t, [anchor]);
+  if (anchor) {
+    const map = nearPlanetsMapper(t, [anchor]);
+    return (offsetKm) => map([planetKm[0] + offsetKm[0], planetKm[1] + offsetKm[1], planetKm[2] + offsetKm[2]]);
+  }
   const shown = mapHeliocentric(planetKm, t);
   return (offsetKm) => [0, 1, 2].map((k) => shown[k] + offsetKm[k]);
 }
@@ -149,13 +152,28 @@ const CLEAR_FADE_KM = [1 * AU_KM, 6 * AU_KM]; // true distance over which a plan
  * An anchor may instead give `shownKm(r)`, its own distance from the centre
  * (as Saturn's system does: see saturnSystemDistanceKm).
  */
-export function mapNearPlanets(p, t, anchors) {
+export const mapNearPlanets = (p, t, anchors) => nearPlanetsMapper(t, anchors)(p);
+
+/**
+ * mapNearPlanets for many points at one scale and one set of anchors: where the
+ * planets themselves are shown is worked out once, not for every point.
+ */
+export function nearPlanetsMapper(t, anchors) {
+  if (t >= 1) return (p) => mapHeliocentric(p, t);
+  const places = anchors.map((a) => {
+    const planet0 = mapHeliocentric(a.posKm, 0);
+    return { a, planet0, planet: t <= 0 ? planet0 : mapHeliocentric(a.posKm, t) };
+  });
+  return (p) => mapNear(p, t, places);
+}
+
+/** One point of nearPlanetsMapper, below true scale; `places` are the anchors with where each is shown. */
+function mapNear(p, t, places) {
   const base = mapHeliocentric(p, t);
-  if (t >= 1) return base;
   const viewable = t <= 0 ? base : mapHeliocentric(p, 0);
   const shift = [0, 0, 0];
   let total = 0;
-  for (const a of anchors) {
+  for (const { a, planet0, planet } of places) {
     const rel = [p[0] - a.posKm[0], p[1] - a.posKm[1], p[2] - a.posKm[2]];
     const r = Math.hypot(rel[0], rel[1], rel[2]);
     if (r === 0 || r >= CLEAR_FADE_KM[1]) continue;
@@ -168,7 +186,6 @@ export function mapNearPlanets(p, t, anchors) {
     }
 
     // In the viewable scale: where the plain mapping puts the point relative to the planet.
-    const planet0 = mapHeliocentric(a.posKm, 0);
     const out = [viewable[0] - planet0[0], viewable[1] - planet0[1], viewable[2] - planet0[2]];
     const h = Math.hypot(out[0], out[1], out[2]);
     const ratio = h > 0 ? clear / h : Infinity;
@@ -181,7 +198,6 @@ export function mapNearPlanets(p, t, anchors) {
     const shown = lerpLog(shown0, r, t);
     for (let k = 0; k < 3; k++) dir[k] = (1 - t) * dir[k] + (t * rel[k]) / r;
     const dl = Math.hypot(dir[0], dir[1], dir[2]);
-    const planet = t <= 0 ? planet0 : mapHeliocentric(a.posKm, t);
     const strength = smoothstep(0, 0.25, ratio);
     const weight = Math.min(1e12, ratio * ratio) + 1e-12;
     for (let k = 0; k < 3; k++) shift[k] += weight * strength * (planet[k] + (dir[k] / dl) * shown - base[k]);

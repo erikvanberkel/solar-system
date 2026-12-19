@@ -1,7 +1,7 @@
 // MESSENGER's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make its four thousand
 // orbits of Mercury watchable, and the milestones along the way.
-import { createOrbiter, orbiterPace, keptFor, EARTH_DEPARTURE } from './flight.js';
+import { createOrbiter, orbiterPace, orbiterNextStop, EARTH_DEPARTURE } from './flight.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { jdFromUTC as utc } from './time.js';
 import { len, sub } from './vec3.js';
@@ -60,17 +60,12 @@ const STOP_LINGER_DAYS = 0.005; // a stop stays the next one this long after it 
  * there each planet it flies by in turn, then Mercury; in orbit, the next pass
  * closest to Mercury. Null once none is left.
  */
-export function nextStop(events, jd) {
-  return stopsOf(events).find((s) => s.jd + STOP_LINGER_DAYS > jd && s.jd < events.end) ?? null;
-}
-
-/** The flight's stops in order, worked out once for each set of events. */
-const stopsOf = keptFor((events) => [
+export const nextStop = orbiterNextStop((events) => [
   { body: 'earth', jd: events.earth.jd },
   ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
   ...events.mercury.map((f) => ({ body: 'mercury', jd: f.jd })),
   ...events.periapses.map((p) => ({ body: 'mercury', jd: p.jd })),
-]);
+], STOP_LINGER_DAYS);
 
 /**
  * Clock speed (simulated seconds per second) that makes the flight watchable

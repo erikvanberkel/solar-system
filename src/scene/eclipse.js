@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { addShaderPatch } from './atmosphere.js';
+import { KM_PER_UNIT } from './units.js';
+import { SUN_RADIUS_KM } from '../scale.js';
+import { eclToScene } from '../astro/frames.js';
 
 /**
  * The shadows other bodies cast on a material's surface: for every point, how
@@ -8,7 +11,8 @@ import { addShaderPatch } from './atmosphere.js';
  * `casters` are the bodies that can shadow this one (SHADOW_CASTERS). Returns
  * the uniforms: `eclipseBody` (per caster: its centre from this body's centre
  * in scene units, and its radius), `eclipsePole` (its pole, and its
- * flattening), `eclipseSunDir` and `eclipseSunSize`, to be set every frame.
+ * flattening), `eclipseSunDir` and `eclipseSunSize`, to be set every frame
+ * (placeEclipses).
  */
 export function addEclipses(material, casters, uniforms = createEclipseUniforms(casters)) {
   const n = casters.length;
@@ -59,7 +63,7 @@ export function addEclipses(material, casters, uniforms = createEclipseUniforms(
   return uniforms;
 }
 
-export function createEclipseUniforms(casters) {
+function createEclipseUniforms(casters) {
   return {
     eclipseBody: { value: casters.map(() => new THREE.Vector4(0, 0, 0, 0)) },
     eclipsePole: { value: casters.map(() => new THREE.Vector4(0, 1, 0, 0)) },
@@ -67,4 +71,23 @@ export function createEclipseUniforms(casters) {
     eclipseSunDir: { value: new THREE.Vector3(1, 0, 0) },
     eclipseSunSize: { value: 0.0046 },
   };
+}
+
+/**
+ * Sets a body's eclipse uniforms for this frame. `fromSun` is its planet from
+ * the Sun and `offsetOf(caster)` a caster's centre from the body's, both
+ * ecliptic km; `poleOf(caster)` the caster's pole, a unit vector along the
+ * scene's axes.
+ */
+export function placeEclipses(uniforms, casters, { fromSun, offsetOf, poleOf }) {
+  const sunKm = Math.hypot(fromSun[0], fromSun[1], fromSun[2]);
+  uniforms.eclipseSunDir.value.fromArray(eclToScene(fromSun)).multiplyScalar(-1 / sunKm);
+  uniforms.eclipseSunSize.value = SUN_RADIUS_KM / sunKm;
+  const s = 1 / KM_PER_UNIT;
+  casters.forEach((caster, i) => {
+    const offset = eclToScene(offsetOf(caster));
+    uniforms.eclipseBody.value[i].set(offset[0] * s, offset[1] * s, offset[2] * s, caster.radiusKm / KM_PER_UNIT);
+    const pole = poleOf(caster);
+    uniforms.eclipsePole.value[i].set(pole[0], pole[1], pole[2], caster.flattening);
+  });
 }

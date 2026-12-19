@@ -2,7 +2,7 @@
 // +Y the north pole, and 90°E on −Z, just as the drawn globe's texture lies. The
 // rotation comes from the same IAU model that turns the globe, so a point lands
 // exactly on its spot of the map.
-import { bodyOrientation } from './rotation.js';
+import { bodyOrientation, bodyToScene } from './rotation.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { cross, len } from './vec3.js';
 
@@ -51,5 +51,4 @@ export function bodyToEcliptic(v, jd) {
   return [0, 1, 2].map((k) => v[0] * meridian[k] + v[1] * pole[k] + v[2] * third[k]);
 }
 
-/** A body-frame vector (km) in scene coordinates, given the basis of Mars's spin group (as from sceneBasis). */
-export const bodyToScene = (v, basis) => [0, 1, 2].map((k) => v[0] * basis.x[k] + v[1] * basis.y[k] + v[2] * basis.z[k]);
+export { bodyToScene };

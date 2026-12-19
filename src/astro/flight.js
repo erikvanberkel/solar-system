@@ -11,7 +11,7 @@ import { BODY_BY_ID, planetOf } from '../data/bodies.js';
 import { dot, len, sub } from './vec3.js';
 
 /** Leaving Earth: the encounter (see createFlight) every flight that starts from Earth begins with. */
-export const EARTH_DEPARTURE = { radiusKm: 6378.1, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
+export const EARTH_DEPARTURE = { radiusKm: BODY_BY_ID.earth.equatorialRadiusKm, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
 
 /** A track has the name of the body it goes round, numbered when there are several (venus1, titan17). */
 const bodyOf = (track) => track.replace(/\d+$/, '');
@@ -197,6 +197,16 @@ export function keptFor(fn) {
   };
 }
 
+/**
+ * An orbiter's nextStop(events, jd): the first of its stops (`stops(events)`,
+ * in order, each { body, jd }) not yet passed and before the flight's end, or
+ * null. A stop stays the next one for `lingerDays` after it is passed.
+ */
+export function orbiterNextStop(stops, lingerDays) {
+  const stopsOf = keptFor(stops);
+  return (events, jd) => stopsOf(events).find((s) => s.jd + lingerDays > jd && s.jd < events.end) ?? null;
+}
+
 /** The latest milestone reached at time jd (a flyby counts from its lead-in), or null before launch. */
 export function currentMilestone(list, jd) {
   let current = null;
@@ -209,7 +219,7 @@ export function currentMilestone(list, jd) {
 const EASE_S = 0.1;
 
 /** A speed cap of `speed` within `days` of a moment, easing off outside: `fromDays` is how far from it the clock is. */
-export const easedCap = (fromDays, days, speed) => Math.max(speed, ((Math.abs(fromDays) - days) * 86400) / EASE_S);
+const easedCap = (fromDays, days, speed) => Math.max(speed, ((Math.abs(fromDays) - days) * 86400) / EASE_S);
 
 /**
  * An orbiter's Auto pace: a function giving the clock speed (simulated seconds
@@ -234,7 +244,7 @@ export function orbiterPace({ secondsPerRadian, flybySpeed, nearKm = [3e4, 4e5, 
     else if (distanceKm < nearKm[0]) limit = 600;
     else if (distanceKm < nearKm[1]) limit = 3600;
     else if (distanceKm < nearKm[2]) limit = 21600;
-    return nicestSpeed(Math.min(limit, slowTo, MONTH_S));
+    return nicestSpeed(Math.min(limit, slowTo));
   };
 }
 

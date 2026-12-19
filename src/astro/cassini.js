@@ -1,10 +1,11 @@
 // Cassini's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make thirteen years of
 // orbits watchable, and the milestones along the way.
-import { createOrbiter, orbiterPace, keptFor, EARTH_DEPARTURE } from './flight.js';
+import { createOrbiter, orbiterPace, orbiterNextStop, EARTH_DEPARTURE } from './flight.js';
 import { jdFromUTC as utc } from './time.js';
 import { formatThousands as thousands } from '../ui/format.js';
 import { saturnSystemDistanceKm, SATURN_RADIUS_KM } from '../scale.js';
+import { BODY_BY_ID } from '../data/bodies.js';
 
 export { SATURN_RADIUS_KM };
 
@@ -20,7 +21,7 @@ export { SATURN_RADIUS_KM };
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
   venus: { radiusKm: 6051.8, blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
-  jupiter: { radiusKm: 71492, blendKm: [1.5e7, 6e7], clearRadii: [1.3, 3] },
+  jupiter: { radiusKm: BODY_BY_ID.jupiter.equatorialRadiusKm, blendKm: [1.5e7, 6e7], clearRadii: [1.3, 3] },
   saturn: { radiusKm: SATURN_RADIUS_KM, blendKm: [2e7, 6e7], shownKm: saturnSystemDistanceKm },
   titan: { blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5] },
   enceladus: { blendKm: [5e3, 4e4], holdKm: [1e4, 5e4] },
@@ -47,19 +48,14 @@ const STOP_LINGER_DAYS = 0.5; // a stop stays the next one this long after it is
  * the next planet, Saturn itself until it arrives; in orbit, the next close
  * flyby of Titan or Enceladus. Null once none is left.
  */
-export function nextStop(events, jd) {
-  return stopsOf(events).find((s) => s.jd + STOP_LINGER_DAYS > jd && s.jd < events.end) ?? null;
-}
-
-/** The flight's stops in order, worked out once for each set of events. */
-const stopsOf = keptFor((events) => [
+export const nextStop = orbiterNextStop((events) => [
   ...events.venus.map((f) => ({ body: 'venus', jd: f.jd })),
   { body: 'earth', jd: events.earth.jd },
   { body: 'jupiter', jd: events.jupiter.jd },
   { body: 'saturn', jd: events.arrival.jd },
   ...events.titan.map((f) => ({ body: 'titan', jd: f.jd })),
   ...events.enceladus.map((f) => ({ body: 'enceladus', jd: f.jd })),
-].sort((a, b) => a.jd - b.jd));
+].sort((a, b) => a.jd - b.jd), STOP_LINGER_DAYS);
 
 // Around Saturn a loop takes about a second on screen, and a close pass of a moon runs at three hours a second.
 const orbiterSpeed = orbiterPace({ secondsPerRadian: 0.12, flybySpeed: 10800 });
@@ -109,7 +105,7 @@ export function milestones(events) {
     },
     {
       id: 'earth', label: 'Earth flyby', jd: events.earth.jd, jumpJd: events.earth.jd - LEAD_DAYS, slow: [0.05, 600],
-      text: `Swept ${up(events.earth, 6378.1)} km over the Pacific on 18 August 1999, at 19 km/s, and on out toward Jupiter. Its plutonium power source had made the pass a subject of public protest; NASA put the chance of it hitting Earth below one in a million.`,
+      text: `Swept ${up(events.earth, BODY_BY_ID.earth.equatorialRadiusKm)} km over the Pacific on 18 August 1999, at 19 km/s, and on out toward Jupiter. Its plutonium power source had made the pass a subject of public protest; NASA put the chance of it hitting Earth below one in a million.`,
     },
     {
       id: 'jupiter', label: 'Jupiter flyby', jd: events.jupiter.jd, jumpJd: events.jupiter.jd - 20, slow: [3, 86400],

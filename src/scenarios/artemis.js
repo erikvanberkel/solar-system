@@ -12,6 +12,7 @@ import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui
 import {
   createAutoPace, createCameraHold, createCameraSwing, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
+  drawnFact,
 } from './common.js';
 
 const ID = 'artemis1';
@@ -191,7 +192,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
           ['Launched', '16 Nov 2022 · SLS'],
           ['Crew', 'None · three mannequins'],
           ['Orion', '5 m across · 19 m with its wings'],
-          ['Drawn', `${MAGNIFY.toLocaleString('en-US')}× real size`],
+          drawnFact(MAGNIFY),
         ],
         controls,
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, BACKDROP[m.id])),

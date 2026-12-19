@@ -3,6 +3,7 @@
 // and the milestones along the way.
 import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { AU_KM } from './ephemeris.js';
+import { BODY_BY_ID } from '../data/bodies.js';
 import { dateFromJd, MONTH_S } from './time.js';
 import { formatThousands as thousands, formatHundreds as hundreds } from '../ui/format.js';
 import { plutoSystemDistanceKm, PLUTO_RADIUS_KM } from '../scale.js';
@@ -15,7 +16,7 @@ import { plutoSystemDistanceKm, PLUTO_RADIUS_KM } from '../scale.js';
  */
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
-  jupiter: { radiusKm: 71492, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
+  jupiter: { radiusKm: BODY_BY_ID.jupiter.equatorialRadiusKm, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
   pluto: { radiusKm: PLUTO_RADIUS_KM, blendKm: [5e6, 3e7], shownKm: plutoSystemDistanceKm },
 };
 

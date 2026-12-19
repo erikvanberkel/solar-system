@@ -63,18 +63,31 @@ export function orbitalElements(id, jd) {
   };
 }
 
-/** Point on the orbit at eccentric anomaly E, ecliptic km. */
-export function positionOnOrbit(el, E) {
+/**
+ * What every point of an orbit shares: its size and shape, and its two axes in
+ * the ecliptic frame. Worked out once for a line of many points (see pointOnOrbit).
+ */
+export function orbitFrame(el) {
   const { aKm: a, e, i, node: O, argPeri: w } = el;
-  const xp = a * (Math.cos(E) - e);
-  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
   const cw = Math.cos(w), sw = Math.sin(w), cO = Math.cos(O), sO = Math.sin(O), ci = Math.cos(i), si = Math.sin(i);
-  return [
-    (cw * cO - sw * sO * ci) * xp + (-sw * cO - cw * sO * ci) * yp,
-    (cw * sO + sw * cO * ci) * xp + (-sw * sO + cw * cO * ci) * yp,
-    sw * si * xp + cw * si * yp,
-  ];
+  return {
+    a,
+    b: a * Math.sqrt(1 - e * e),
+    e,
+    x: [cw * cO - sw * sO * ci, cw * sO + sw * cO * ci, sw * si],
+    y: [-sw * cO - cw * sO * ci, -sw * sO + cw * cO * ci, cw * si],
+  };
 }
+
+/** Point at eccentric anomaly E on an orbit given by its orbitFrame, ecliptic km. */
+export function pointOnOrbit({ a, b, e, x, y }, E) {
+  const xp = a * (Math.cos(E) - e);
+  const yp = b * Math.sin(E);
+  return [x[0] * xp + y[0] * yp, x[1] * xp + y[1] * yp, x[2] * xp + y[2] * yp];
+}
+
+/** Point on the orbit at eccentric anomaly E, ecliptic km. */
+export const positionOnOrbit = (el, E) => pointOnOrbit(orbitFrame(el), E);
 
 export function planetHeliocentric(id, jd) {
   const el = orbitalElements(id, jd);
@@ -137,18 +150,31 @@ export function heliocentricPositions(jd) {
   });
 }
 
+const anomalySteps = new Map(); // per number of steps: see orbitAnomalySteps
+
+/**
+ * How far round from the planet each of the n + 1 points of an orbit line is,
+ * as eccentric anomaly: from 0 to a full turn, densest at both ends. The same
+ * for every orbit and every frame, so kept.
+ */
+export function orbitAnomalySteps(n) {
+  let steps = anomalySteps.get(n);
+  if (!steps) {
+    steps = new Float64Array(n + 1);
+    for (let k = 0; k <= n; k++) {
+      const x = k / n;
+      steps[k] = 2 * Math.PI * (x - (0.9 * Math.sin(2 * Math.PI * x)) / (2 * Math.PI));
+    }
+    steps[0] = 0;
+    steps[n] = 2 * Math.PI;
+    anomalySteps.set(n, steps);
+  }
+  return steps;
+}
+
 /**
  * Eccentric anomalies for drawing an orbit line that starts and ends exactly
  * at the planet (E0) and is sampled densely near it, so the line visibly
  * passes through the planet even at true scale.
  */
-export function orbitAnomalies(E0, n) {
-  const out = new Float64Array(n + 1);
-  for (let k = 0; k <= n; k++) {
-    const x = k / n;
-    out[k] = E0 + 2 * Math.PI * (x - (0.9 * Math.sin(2 * Math.PI * x)) / (2 * Math.PI));
-  }
-  out[0] = E0;
-  out[n] = E0 + 2 * Math.PI;
-  return out;
-}
+export const orbitAnomalies = (E0, n) => orbitAnomalySteps(n).map((step) => E0 + step);

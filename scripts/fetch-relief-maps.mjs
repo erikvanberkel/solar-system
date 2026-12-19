@@ -13,15 +13,11 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encodeJpeg } from './lib/windows-image.mjs';
+import { RELIEF_MAP_STEEPER } from '../src/data/bodies.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, '.cache', 'relief');
 const PDS = 'https://pds-geosciences.wustl.edu';
-
-// The slopes are drawn this many times steeper than they are, or most of the
-// ground would be too gentle to store in eight bits. The app scales them back
-// (`relief` in src/data/bodies.js).
-export const STEEPER = 4;
 
 // Each grid runs from 90° N down, in rows of whole metres above the body's
 // mean sphere times `metres`. `firstLonE` is the longitude of its left edge;
@@ -182,8 +178,8 @@ function normalMapBmp({ data, width, height }, metres, radiusKm) {
     const up = Math.max(0, y - 1), down = Math.min(height - 1, y + 1);
     for (let x = 0; x < width; x++) {
       const e = data[y * width + ((x + reach) % width)], w = data[y * width + ((x - reach + width) % width)];
-      const dEast = (STEEPER * metres * (e - w)) / (2 * eastM);
-      const dNorth = (STEEPER * metres * (data[up * width + x] - data[down * width + x])) / ((down - up) * northM);
+      const dEast = (RELIEF_MAP_STEEPER * metres * (e - w)) / (2 * eastM);
+      const dNorth = (RELIEF_MAP_STEEPER * metres * (data[up * width + x] - data[down * width + x])) / ((down - up) * northM);
       const l = Math.hypot(dEast, dNorth, 1);
       const o = 54 + (height - 1 - y) * rowBytes + x * 3; // rows bottom-up, blue first
       bmp[o] = byte(1 / l);

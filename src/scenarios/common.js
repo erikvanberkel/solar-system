@@ -9,6 +9,7 @@ import { createSpacecraftView } from '../scene/spacecraft.js';
 import { createFlightPath } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { formatDateUTC } from '../ui/format.js';
+import { lookKeepingInView } from '../camera/framing.js';
 
 /**
  * The clock pacing itself: `speed()` gives the speed for the clock's time.
@@ -219,3 +220,16 @@ export function travelDir(shownKm, jd) {
   const step = 30 / 86400;
   return unit(sub(eclToScene(shownKm(jd + step)), eclToScene(shownKm(jd - step))));
 }
+
+/**
+ * For a craft's first-person view: a function giving the scene-frame direction
+ * from the craft `id` to the body `target`. Given `aheadDir` (the way the craft
+ * is flying), it turns toward the body only as far as keeps that way in view.
+ */
+export function lookToward({ world, camera }, id, target, aheadDir = null) {
+  const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(id)));
+  return aheadDir ? () => lookKeepingInView(aheadDir(), toTarget(), camera) : toTarget;
+}
+
+/** The card's fact saying how much larger than life a craft is drawn. */
+export const drawnFact = (magnify) => ['Drawn', `${magnify.toLocaleString('en-US')}× real size`];

@@ -70,7 +70,7 @@ const thinAround = (rows, relative, floorKm, maxAngleDeg) => pack(thinTrack(rows
 }));
 
 const isoDate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ');
-const DAY = 1, HOUR = 1 / 24, MINUTE = 1 / 1440;
+const HOUR = 1 / 24, MINUTE = 1 / 1440;
 const distance = (track) => (jd) => Math.hypot(...track.at(jd));
 const rows7 = (flat) => Array.from({ length: flat.length / 7 }, (_, i) => flat.slice(7 * i, 7 * i + 7));
 

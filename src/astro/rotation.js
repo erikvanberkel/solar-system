@@ -3,6 +3,7 @@
 // matches the real time of day.
 import { equToEcl, eclToScene } from './frames.js';
 import { J2000_JD } from './time.js';
+import { cross } from './vec3.js';
 
 const DEG = Math.PI / 180;
 
@@ -64,7 +65,7 @@ export function bodyOrientation(id, jd) {
   const a = ra * DEG, b = dec * DEG, w = (W % 360) * DEG;
   const P = [Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b)];
   const Q = [-Math.sin(a), Math.cos(a), 0]; // ascending node of the body equator on the ICRF equator
-  const PxQ = [P[1] * Q[2] - P[2] * Q[1], P[2] * Q[0] - P[0] * Q[2], P[0] * Q[1] - P[1] * Q[0]];
+  const PxQ = cross(P, Q);
   const cw = Math.cos(w), sw = Math.sin(w);
   const M = [Q[0] * cw + PxQ[0] * sw, Q[1] * cw + PxQ[1] * sw, Q[2] * cw + PxQ[2] * sw];
   return { pole: equToEcl(P), meridian: equToEcl(M) };
@@ -84,6 +85,8 @@ export function moonOrientation(moonGeoEcl) {
 export function sceneBasis({ pole, meridian }) {
   const y = eclToScene(pole);
   const x = eclToScene(meridian);
-  const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
-  return { x, y, z };
+  return { x, y, z: cross(x, y) };
 }
+
+/** A vector in a body's own frame, in scene coordinates, given the basis of its spin group (as from sceneBasis). */
+export const bodyToScene = (v, basis) => [0, 1, 2].map((k) => v[0] * basis.x[k] + v[1] * basis.y[k] + v[2] * basis.z[k]);

@@ -1,7 +1,7 @@
 // Juno's flight, placed in the app's solar system. Pure logic: where the
 // spacecraft is, how fast the clock should run to make its years of long
 // orbits round Jupiter watchable, and the milestones along the way.
-import { createOrbiter, orbiterPace, keptFor, EARTH_DEPARTURE } from './flight.js';
+import { createOrbiter, orbiterPace, orbiterNextStop, EARTH_DEPARTURE } from './flight.js';
 import { dateFromJd } from './time.js';
 import { systemDistanceKm } from '../scale.js';
 import { BODY_BY_ID } from '../data/bodies.js';
@@ -46,16 +46,11 @@ const STOP_LINGER_DAYS = 0.1; // a stop stays the next one this long after it is
  * then Jupiter; in orbit, the next pass closest to Jupiter or close flyby of
  * a moon, whichever comes first. Null once none is left.
  */
-export function nextStop(events, jd) {
-  return stopsOf(events).find((s) => s.jd + STOP_LINGER_DAYS > jd && s.jd < events.end) ?? null;
-}
-
-/** The flight's stops in order, worked out once for each set of events. */
-const stopsOf = keptFor((events) => [
+export const nextStop = orbiterNextStop((events) => [
   { body: 'earth', jd: events.earth.jd },
   ...events.perijoves.map((p) => ({ body: 'jupiter', jd: p.jd })),
   ...MOONS.flatMap((moon) => events[moon].map((f) => ({ body: moon, jd: f.jd }))),
-].sort((a, b) => a.jd - b.jd));
+].sort((a, b) => a.jd - b.jd), STOP_LINGER_DAYS);
 
 /**
  * Clock speed (simulated seconds per second) that makes the flight watchable

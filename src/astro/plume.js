@@ -47,19 +47,24 @@ export const MAX_FLIGHT_S = 3600;
  * gravity, km³/s².
  */
 export function flightSeconds(from, velocity, gm) {
-  const p = [...from];
-  const v = [...velocity];
-  const start = Math.hypot(...p);
+  // Plain numbers rather than arrays: this runs millions of times as the plumes are built.
+  let [px, py, pz] = from;
+  let [vx, vy, vz] = velocity;
+  const start = Math.sqrt(px * px + py * py + pz * pz);
   const STEP = 10;
-  const pull = () => {
-    const r = Math.hypot(...p);
-    for (let k = 0; k < 3; k++) v[k] -= ((gm * p[k]) / r ** 3) * (STEP / 2);
-  };
   for (let t = STEP; t <= MAX_FLIGHT_S; t += STEP) {
-    pull();
-    for (let k = 0; k < 3; k++) p[k] += v[k] * STEP;
-    pull();
-    if (Math.hypot(...p) < start) return t;
+    let r = Math.sqrt(px * px + py * py + pz * pz);
+    vx -= ((gm * px) / (r * r * r)) * (STEP / 2);
+    vy -= ((gm * py) / (r * r * r)) * (STEP / 2);
+    vz -= ((gm * pz) / (r * r * r)) * (STEP / 2);
+    px += vx * STEP;
+    py += vy * STEP;
+    pz += vz * STEP;
+    r = Math.sqrt(px * px + py * py + pz * pz);
+    vx -= ((gm * px) / (r * r * r)) * (STEP / 2);
+    vy -= ((gm * py) / (r * r * r)) * (STEP / 2);
+    vz -= ((gm * pz) / (r * r * r)) * (STEP / 2);
+    if (r < start) return t;
   }
   return MAX_FLIGHT_S;
 }

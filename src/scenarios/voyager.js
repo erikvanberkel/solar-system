@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { createVoyager, paceSpeed, milestones, nextStop } from '../astro/voyager.js';
 import { currentMilestone } from '../astro/flight.js';
-import { lookKeepingInView } from '../camera/framing.js';
 import { jdFromDate, dateFromJd } from '../astro/time.js';
-import { len, sub, unit } from '../astro/vec3.js';
+import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, addCraft, cameraAboard, setCraftVisible, viewControl, facingControl, backdropDir, travelDir,
+  lookToward, drawnFact,
 } from './common.js';
 
 /** What sets one Voyager's scenario apart from the other's (see voyager2.js). */
@@ -97,9 +97,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     if (kind === 'ahead') return aheadDir;
     const target = kind === 'earth' ? 'earth' : planetAhead();
     facedTarget = target;
-    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(id)));
-    if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
-    return toTarget;
+    return lookToward({ world, camera }, id, target, kind === 'next' ? aheadDir : null);
   }
 
   /** Turns the first-person view; with no planet left ahead, the next-stop view looks ahead. */
@@ -167,7 +165,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
           ['Launched', formatDateUTC(dateFromJd(voyager.launchJd))],
           ['Mass', '722 kg'],
           ['Dish', '3.7 m across'],
-          ['Drawn', `${MAGNIFY.toLocaleString('en-US')}× real size`],
+          drawnFact(MAGNIFY),
         ],
         controls,
         steps: list.map((m) => ({

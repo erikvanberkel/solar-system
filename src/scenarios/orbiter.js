@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { currentMilestone, milestoneSlow } from '../astro/flight.js';
-import { lookKeepingInView } from '../camera/framing.js';
 import { jdFromDate } from '../astro/time.js';
-import { len, sub, unit } from '../astro/vec3.js';
+import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { smoothstep } from '../scale.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
@@ -11,6 +10,7 @@ import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, fo
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir, orbitPathWindow,
+  lookToward, drawnFact,
 } from './common.js';
 
 /**
@@ -118,9 +118,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
     if (kind === 'ahead') return aheadDir;
     const target = kind === 'next' ? stopBody() : kind;
     facedTarget = target;
-    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(id)));
-    if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
-    return toTarget;
+    return lookToward({ world, camera }, id, target, kind === 'next' ? aheadDir : null);
   }
 
   function setFacing(kind) {
@@ -189,7 +187,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
         name,
         type: mission.type,
         color,
-        facts: [...mission.facts, ['Drawn', `${mission.magnify.toLocaleString('en-US')}× real size`]],
+        facts: [...mission.facts, drawnFact(mission.magnify)],
         controls,
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, mission.backdrop[m.id])),
         description: current ? current.text : mission.waiting,

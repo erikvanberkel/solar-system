@@ -6,6 +6,14 @@ import { createTextureSwitcher } from './textures.js';
 import { addEclipses } from './eclipse.js';
 import { SHADOW_CASTERS } from '../astro/eclipse.js';
 
+/** The lit surface of a body: its map, and the slope of its ground where that has been measured. */
+export const surfaceMaterial = (body, store) => new THREE.MeshStandardMaterial({
+  map: store.get(body.textures.map.lo),
+  roughness: 1,
+  metalness: 0,
+  ...(body.relief && { normalMap: store.get(body.textures.normal.lo), normalScale: new THREE.Vector2(body.relief, body.relief) }),
+});
+
 /**
  * Generic textured body. `group` is positioned in the world each frame; `spin`
  * carries the IAU orientation (local +Y = pole, +X = prime meridian); the mesh
@@ -13,20 +21,13 @@ import { SHADOW_CASTERS } from '../astro/eclipse.js';
  * a glow shell and a lit-side rim haze. Its moons' shadows fall on it, or its
  * planet's.
  */
-export function createPlanetView(body, store, { material } = {}) {
+export function createPlanetView(body, store, { material = surfaceMaterial(body, store) } = {}) {
   const group = new THREE.Group();
   group.name = body.id;
   const spin = new THREE.Group();
   group.add(spin);
 
   const radius = body.equatorialRadiusKm / KM_PER_UNIT;
-  material ??= new THREE.MeshStandardMaterial({
-    map: store.get(body.textures.map.lo),
-    roughness: 1,
-    metalness: 0,
-    // The slope of the ground, where it has been measured.
-    ...(body.relief && { normalMap: store.get(body.textures.normal.lo), normalScale: new THREE.Vector2(body.relief, body.relief) }),
-  });
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 64), material);
   mesh.scale.y = body.polarRadiusKm / body.equatorialRadiusKm;
   mesh.scale.z = (body.sideRadiusKm ?? body.equatorialRadiusKm) / body.equatorialRadiusKm;

@@ -13,7 +13,7 @@ import { createPathLine } from '../scene/pathLine.js';
 import { FINE_STEPS_DAYS } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { formatKm, formatElapsed, formatDateUTC } from '../ui/format.js';
-import { createAutoPace } from './common.js';
+import { createAutoPace, drawnFact } from './common.js';
 
 const ID = 'jwst';
 const L2_ID = 'l2';
@@ -280,7 +280,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
           ['Launched', '25 Dec 2021 · Ariane 5'],
           ['Mirror', '6.5 m · 18 segments'],
           ['Sunshield', '21 × 14 m · 5 layers'],
-          ['Drawn', `${MAGNIFY.toLocaleString('en-US')}× real size`],
+          drawnFact(MAGNIFY),
         ],
         controls: [
           {

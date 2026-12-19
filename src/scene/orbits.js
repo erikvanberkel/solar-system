@@ -1,20 +1,22 @@
 import * as THREE from 'three';
 import { BODY_BY_ID } from '../data/bodies.js';
 import {
-  AROUND_SUN_IDS, orbitalElements, positionOnOrbit, solveKepler, orbitAnomalies, moonGeocentric,
+  AROUND_SUN_IDS, orbitalElements, orbitFrame, pointOnOrbit, solveKepler, orbitAnomalySteps, moonGeocentric,
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
-import { mapHeliocentric, moonMapper, moonOffsetFactor } from '../scale.js';
+import { mapHeliocentric, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
 import { createSmoothLine } from './smoothLine.js';
 import { moonShows } from './inSystem.js';
 import { KM_PER_UNIT } from './units.js';
+import { dist, len } from '../astro/vec3.js';
 
 const N = 1024;
 const MOON_N = 256;
 const MOON_PERIOD_DAYS = 27.321661;
 const OPACITY = 0.45;
+const steps = orbitAnomalySteps(N);
 
 /**
  * Orbit lines, rebuilt every frame relative to the floating origin. Each line
@@ -50,8 +52,8 @@ export function createOrbits(scene, world) {
   }
 
   /** A moon's orbit round its shown planet, drawn as the moon itself is (see moonMapper). */
-  function writeMoonOrbit(entry, id, planet, jd, t, o) {
-    const shownKm = moonMapper(planet, world.trueHeliocentricKm(planet), t);
+  function writeMoonOrbit(entry, id, planet, jd, o) {
+    const shownKm = world.moonMapper(planet);
     const period = periodDays(id);
     for (let k = 0; k <= MOON_N; k++) write(entry, k, eclToScene(shownKm(moonOffsetKm(id, jd + (k * period) / MOON_N))), o);
     entry.line.commit(entry.count);
@@ -75,9 +77,8 @@ export function createOrbits(scene, world) {
         focusId,
         cameraDistanceKm,
         focusRadiusKm: world.radiusKm(focusId),
-        focusHelioDistanceKm: Math.hypot(f0[0], f0[1], f0[2]),
+        focusHelioDistanceKm: len(f0),
       };
-      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
       const factors = new Map();
       for (const id of lines.keys()) {
         const parent = BODY_BY_ID[id].parent;
@@ -95,8 +96,9 @@ export function createOrbits(scene, world) {
         if (!shown(id)) continue;
         const entry = lines.get(id);
         const el = orbitalElements(id, jd);
-        const Es = orbitAnomalies(solveKepler(el.M, el.e), N);
-        for (let k = 0; k <= N; k++) write(entry, k, eclToScene(mapHeliocentric(positionOnOrbit(el, Es[k]), t)), o);
+        const orbit = orbitFrame(el);
+        const E0 = solveKepler(el.M, el.e);
+        for (let k = 0; k <= N; k++) write(entry, k, eclToScene(mapHeliocentric(pointOnOrbit(orbit, E0 + steps[k]), t)), o);
         entry.line.commit(entry.count);
       }
 
@@ -112,7 +114,7 @@ export function createOrbits(scene, world) {
       }
 
       for (const id of MOON_IDS) {
-        if (shown(id)) writeMoonOrbit(lines.get(id), id, MOONS[id].planet, jd, t, o);
+        if (shown(id)) writeMoonOrbit(lines.get(id), id, MOONS[id].planet, jd, o);
       }
 
       for (const [id, entry] of lines) {
@@ -131,7 +133,7 @@ export function createOrbits(scene, world) {
           spare.id = id;
           spare.line.mesh.material.uniforms.color.value.set(BODY_BY_ID[id].color);
         }
-        writeMoonOrbit(spare, id, BODY_BY_ID[id].parent, jd, t, o);
+        writeMoonOrbit(spare, id, BODY_BY_ID[id].parent, jd, o);
         spare.line.setOpacity(OPACITY * k);
       });
     },

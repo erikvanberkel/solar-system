@@ -7,9 +7,18 @@ import { speedLabel, dateFromJd } from '../astro/time.js';
 import { plumeActivity } from '../astro/enceladus.js';
 import { MOONS, moonLight } from '../astro/moons.js';
 import { geysersInDaylight } from '../astro/triton.js';
+import { dist as distance } from '../astro/vec3.js';
 
 const $ = (id) => document.getElementById(id);
-const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** fn(value), run only when the value differs from the last one given: for writing to the page every frame. */
+const onChange = (fn) => {
+  let last;
+  return (value) => {
+    if (value === last) return;
+    last = value;
+    fn(value);
+  };
+};
 const num = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 4 }).replace('-', '−');
 /** The planet a moon circles, or null for anything else. */
 const planetOfMoon = (body) => BODY_BY_ID[planetOf(body)] ?? null;
@@ -285,13 +294,13 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
 
   // Keyboard
   const planetKeys = new Map(BODIES.filter((b) => b.hotkey).map((b) => [b.hotkey, b.id]));
-  const scenarioKeys = new Map(scenarios.list.filter((s) => s.hotkey).map((s) => [s.hotkey, s.id]));
+  const scenarioKeys = new Map(scenarios.list.filter((s) => s.hotkey).map((s) => [s.hotkey, s]));
   window.addEventListener('keydown', (e) => {
     if (isTyping(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (planetKeys.has(k)) controller.focus(planetKeys.get(k));
-    else if (scenarioKeys.has(k)) pickScenario(scenarios.list.find((s) => s.id === scenarioKeys.get(k)));
+    else if (scenarioKeys.has(k)) pickScenario(scenarioKeys.get(k));
     else if (k === '0') controller.overview();
     else if (k === ' ') clock.togglePause();
     else if (k === ',') clock.slower();
@@ -307,18 +316,33 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
   // The usage hint fades after a while.
   setTimeout(() => $('hint').classList.add('gone'), 12000);
 
+  // The bars, written to the page only when what they show changes.
+  const show = {
+    date: onChange((text) => { $('date').textContent = text; }),
+    speed: onChange((text) => { $('speed').textContent = text; }),
+    paused: onChange((paused) => {
+      $('speed').classList.toggle('paused', paused);
+      $('pause').classList.toggle('paused', paused);
+      $('pause').setAttribute('aria-label', paused ? 'Play' : 'Pause');
+    }),
+    scaleTarget: onChange((target) => {
+      $('scale-viewable').classList.toggle('active', target === 0);
+      $('scale-true').classList.toggle('active', target === 1);
+    }),
+    scaleAnimating: onChange((animating) => $('scale-true').parentElement.classList.toggle('animating', animating)),
+    labels: onChange((visible) => $('toggle-labels').setAttribute('aria-pressed', String(visible))),
+    orbits: onChange((visible) => $('toggle-orbits').setAttribute('aria-pressed', String(visible))),
+  };
+
   let lastLive = 0;
   function update() {
-    $('date').textContent = formatDateTimeUTC(dateFromJd(clock.jd));
-    $('speed').textContent = clock.paused ? 'Paused' : speedLabel(clock.speed);
-    $('speed').classList.toggle('paused', clock.paused);
-    $('pause').classList.toggle('paused', clock.paused);
-    $('pause').setAttribute('aria-label', clock.paused ? 'Play' : 'Pause');
-    $('scale-viewable').classList.toggle('active', scale.target === 0);
-    $('scale-true').classList.toggle('active', scale.target === 1);
-    $('scale-true').parentElement.classList.toggle('animating', scale.animating);
-    $('toggle-labels').setAttribute('aria-pressed', String(labels.visible));
-    $('toggle-orbits').setAttribute('aria-pressed', String(orbits.visible));
+    show.date(formatDateTimeUTC(dateFromJd(clock.jd)));
+    show.speed(clock.paused ? 'Paused' : speedLabel(clock.speed));
+    show.paused(clock.paused);
+    show.scaleTarget(scale.target);
+    show.scaleAnimating(scale.animating);
+    show.labels(labels.visible);
+    show.orbits(orbits.visible);
     const now = performance.now();
     if (now - lastLive > 250) {
       lastLive = now;

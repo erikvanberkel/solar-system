@@ -3,6 +3,7 @@
 // Earth's shadow. Pure logic.
 import { orbit, equatorOfDateInScene } from './satellites.js';
 import { earthFixedBasis } from './earthFixed.js';
+import { bodyToScene } from './rotation.js';
 import { earthHeliocentric } from './ephemeris.js';
 import { eclToScene } from './frames.js';
 import { BODY_BY_ID } from '../data/bodies.js';
@@ -49,7 +50,7 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
     const a = a0 * (revPerDay / n) ** (2 / 3);
     const cu = Math.cos(u), su = Math.sin(u), cn = Math.cos(node), sn = Math.sin(node);
     const e = [a * (cu * cn - su * cosI * sn), a * (cu * sn + su * cosI * cn), a * su * sinI];
-    return [0, 1, 2].map((k) => e[0] * frame.x[k] + e[1] * frame.y[k] + e[2] * frame.z[k]);
+    return bodyToScene(e, frame);
   }
 
   /** Unit vector from Earth toward the Sun at jd, scene frame. */

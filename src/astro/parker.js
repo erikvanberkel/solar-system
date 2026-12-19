@@ -4,11 +4,12 @@
 import { createFlight, keptFor, EARTH_DEPARTURE } from './flight.js';
 import { angularRate } from './trajectory.js';
 import { AU_KM } from './ephemeris.js';
+import { SUN_RADIUS_KM } from '../scale.js';
 import { jdFromUTC as utc, nicestSpeed } from './time.js';
 import { formatThousands as thousands } from '../ui/format.js';
 
 const SUN_GM = 1.32712440018e11; // km³/s²
-export const SOLAR_RADIUS_KM = 695700;
+export const SOLAR_RADIUS_KM = SUN_RADIUS_KM;
 const VENUS_RADIUS_KM = 6051.8;
 
 /**

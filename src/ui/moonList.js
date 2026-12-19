@@ -1,6 +1,7 @@
 // What the list of bodies shows, which planet in it is open and which row is
 // marked. No page here, so the tests can use it.
 import { BODIES, BODY_BY_ID, planetOf } from '../data/bodies.js';
+import { plural } from './format.js';
 
 /** The list's own rows: the Sun, the planets and Pluto, each with its number of moons. */
 export function listRows() {
@@ -42,8 +43,6 @@ export function markedRow({ focusId, open, moreOpen, shownByFilter }) {
   return { id: focusId, more: false };
 }
 
-const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 /** A planet's arrow, named for a screen reader: "292 moons of Saturn". */
 export const moonsLabel = (count, planetName) => `${plural(count, 'moon')} of ${planetName}`;
 
@@ -51,7 +50,7 @@ export const moonsLabel = (count, planetName) => `${plural(count, 'moon')} of ${
 export const moreText = (open, count) => `${open ? '−' : '+'} ${count} more`;
 
 /** That button, named for a screen reader: its words, and what they are of. */
-export const moreLabel = (open, count, planetName) => `${moreText(open, count)} moon${count === 1 ? '' : 's'} of ${planetName}`;
+export const moreLabel = (open, count, planetName) => `${moreText(open, count)} ${count === 1 ? 'moon' : 'moons'} of ${planetName}`;
 
 /** Letters and digits only, in lower case: "S/2019 S 41" becomes "s2019s41". */
 const bare = (text) => String(text ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');

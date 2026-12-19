@@ -1,22 +1,22 @@
 import * as THREE from 'three';
-import { BODIES, BODY_BY_ID } from '../data/bodies.js';
+import { BODIES, BODY_BY_ID, planetOf } from '../data/bodies.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
-import { bodyOrientation, moonOrientation, sceneBasis, IAU } from '../astro/rotation.js';
+import { bodyOrientation, bodyToScene, moonOrientation, sceneBasis, IAU } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric, moonMapper, mapMoonHeliocentric, sunRadiusKm, systemExtentKm, SUN_RADIUS_KM } from '../scale.js';
 import { MOONS, MOON_IDS, moonOffsetKm, lockedOrientation } from '../astro/moons.js';
 import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
 import { createPlanetMoonView } from './planetMoon.js';
+import { placeEclipses } from './eclipse.js';
 import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
 import { createEnceladusView } from './enceladus.js';
 import { createIoView } from './io.js';
 import { createTritonView } from './triton.js';
 import { bodyDirection } from '../astro/plume.js';
+import { dot, sub } from '../astro/vec3.js';
 import { KM_PER_UNIT } from './units.js';
-
-export { KM_PER_UNIT };
 
 // Sine of the Sun's height below which a place on the ground is too dim to arrive over.
 const LOW_SUN = 0.25;
@@ -36,10 +36,10 @@ const orientation = (id, jd) => (IAU[id] ? bodyOrientation(id, jd) : lockedOrien
  * All bodies, positioned from the ephemeris through the scale mapping, with a
  * floating origin: the focus point sits at the scene origin every frame.
  */
-export function createWorld(scene, store, { makeView } = {}) {
+export function createWorld(scene, store) {
   const views = new Map();
   for (const body of BODIES) {
-    const view = makeView?.(body, store) ?? viewFactory(body.id)(body, store);
+    const view = viewFactory(body.id)(body, store);
     views.set(body.id, view);
     scene.add(view.group);
   }
@@ -86,20 +86,11 @@ export function createWorld(scene, store, { makeView } = {}) {
   function placeShadows() {
     for (const [id, view] of views) {
       if (!view.eclipse) continue;
-      const planet = BODY_BY_ID[id].parent === 'sun' ? id : BODY_BY_ID[id].parent;
-      const fromSun = helio[planet];
-      const sunKm = Math.hypot(fromSun[0], fromSun[1], fromSun[2]);
-      const u = view.eclipse;
-      u.eclipseSunDir.value.fromArray(eclToScene(fromSun)).multiplyScalar(-1 / sunKm);
-      u.eclipseSunSize.value = SUN_RADIUS_KM / sunKm;
-      view.casters.forEach((caster, i) => {
+      placeEclipses(view.eclipse, view.casters, {
+        fromSun: helio[planetOf(BODY_BY_ID[id]) ?? id],
         // A moon from its planet, or the planet from its moon.
-        const sign = caster.id === planet ? -1 : 1;
-        const offset = eclToScene(offsetsKm.get(sign > 0 ? caster.id : id));
-        const s = sign / KM_PER_UNIT;
-        u.eclipseBody.value[i].set(offset[0] * s, offset[1] * s, offset[2] * s, caster.radiusKm / KM_PER_UNIT);
-        const pole = bases.get(caster.id).y;
-        u.eclipsePole.value[i].set(pole[0], pole[1], pole[2], caster.flattening);
+        offsetOf: (caster) => (caster.isMoon ? offsetsKm.get(caster.id) : offsetsKm.get(id).map((x) => -x)),
+        poleOf: (caster) => bases.get(caster.id).y,
       });
     }
   }
@@ -126,9 +117,10 @@ export function createWorld(scene, store, { makeView } = {}) {
         offsetsKm.set(id, offset);
         posKm.set(id, eclToScene(mapperFor(MOONS[id].planet)(offset)));
       }
-      offsetsKm.set('moon', [0, 1, 2].map((k) => helio.moon[k] - helio.earth[k]));
+      const moonFromEarth = sub(helio.moon, helio.earth);
+      offsetsKm.set('moon', moonFromEarth);
       posKm.set('moon', eclToScene(mapMoonHeliocentric(helio.earth, helio.moon, t)));
-      bases.set('moon', sceneBasis(moonOrientation([0, 1, 2].map((i) => helio.moon[i] - helio.earth[i]))));
+      bases.set('moon', sceneBasis(moonOrientation(moonFromEarth)));
       for (const [id, object] of objects) posKm.set(id, object.compute(jd, t, helio));
     },
 
@@ -145,6 +137,9 @@ export function createWorld(scene, store, { makeView } = {}) {
       posKm.set(object.id, object.compute(jdNow, world.t, helio));
     },
 
+    /** How a planet's moons are shown now: a moon's offset from it (km) to heliocentric ecliptic km (see moonMapper). */
+    moonMapper: mapperFor,
+
     /** Mapped position in the scene frame, km; a small moon's as its planet's other moons are shown (see moonMapper). */
     positionKm(id) {
       if (!BODY_BY_ID[id]?.small) return posKm.get(id);
@@ -157,13 +152,11 @@ export function createWorld(scene, store, { makeView } = {}) {
     arrivalDir(id, towardSun) {
       const view = BODY_BY_ID[id]?.arrival;
       if (!view) return null;
-      const { x, y, z } = bases.get(id);
-      if (!view.over) return arrivalFromSun(towardSun, y, view);
+      const basis = bases.get(id);
+      if (!view.over) return arrivalFromSun(towardSun, basis.y, view);
       // Straight over a place on the ground, unless it is dark there.
-      const d = bodyDirection(view.over.lat, view.over.lonE);
-      const dir = [0, 1, 2].map((k) => d[0] * x[k] + d[1] * y[k] + d[2] * z[k]);
-      const sunHeight = dir[0] * towardSun[0] + dir[1] * towardSun[1] + dir[2] * towardSun[2];
-      return sunHeight > LOW_SUN ? dir : null;
+      const dir = bodyToScene(bodyDirection(view.over.lat, view.over.lonE), basis);
+      return dot(dir, towardSun) > LOW_SUN ? dir : null;
     },
 
     /** Unmapped heliocentric position, ecliptic J2000 km (for real distances). */

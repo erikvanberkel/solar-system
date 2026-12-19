@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createPlanetView } from './planet.js';
+import { createPlanetView, surfaceMaterial } from './planet.js';
 import { addShaderPatch } from './atmosphere.js';
 import { moonLight } from '../astro/moons.js';
 import { eclToScene } from '../astro/frames.js';
@@ -13,7 +13,7 @@ import { eclToScene } from '../astro/frames.js';
  * says how hard they are blowing.
  */
 export function createPlanetMoonView(body, store, { shine, activity = null, strength = () => 1 }) {
-  const material = new THREE.MeshStandardMaterial({ map: store.get(body.textures.map.lo), roughness: 1, metalness: 0 });
+  const material = surfaceMaterial(body, store);
   const uniforms = {
     sunlight: { value: 1 },
     planetShine: { value: new THREE.Color(0, 0, 0) },

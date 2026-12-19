@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { createParker, paceSpeed, milestones, sunlightFactor, nextStop } from '../astro/parker.js';
 import { currentMilestone } from '../astro/flight.js';
-import { lookKeepingInView } from '../camera/framing.js';
 import { jdFromDate } from '../astro/time.js';
-import { len, sub, unit } from '../astro/vec3.js';
+import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
+  lookToward, drawnFact,
 } from './common.js';
 
 const ID = 'parker';
@@ -94,9 +94,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
     if (kind === 'ahead') return aheadDir;
     const target = kind === 'next' ? nextStop(parker.events, clock.jd).body : kind;
     facedTarget = target;
-    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(ID)));
-    if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
-    return toTarget;
+    return lookToward({ world, camera }, ID, target, kind === 'next' ? aheadDir : null);
   }
 
   function setFacing(kind) {
@@ -162,7 +160,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
           ['Launched', '12 Aug 2018 · Delta IV Heavy'],
           ['Mass', '685 kg'],
           ['Heat shield', '2.3 m · 11.4 cm thick'],
-          ['Drawn', `${MAGNIFY.toLocaleString('en-US')}× real size`],
+          drawnFact(MAGNIFY),
         ],
         controls,
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, BACKDROP[m.id])),

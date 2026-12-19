@@ -8,6 +8,7 @@ import { createSignalRouteView, ROUTE_COLORS } from '../scene/signalRoute.js';
 import { TRIPS } from './starlinkTrips.js';
 import { formatThousands as num } from '../ui/format.js';
 import { fetchJson } from '../fetchFile.js';
+import { BODY_BY_ID } from '../data/bodies.js';
 
 const DATA_URL = 'data/starlink.json';
 const STATIONS_URL = 'data/ground-stations.json';
@@ -25,7 +26,7 @@ const ROUTE_REFRESH_S = 0.5; // real seconds between route searches while the ol
 const SLOW_MOTION = 100; // a Send plays at one hundredth of the signal's speed
 const ARRIVAL_HOLD_S = 0.6;
 const TRIP_DIM = 0.45; // the swarm steps back while a trip is shown
-const TRIP_VIEW_DISTANCE_KM = 2.8 * 6378.1;
+const TRIP_VIEW_DISTANCE_KM = 2.8 * BODY_BY_ID.earth.equatorialRadiusKm;
 const MARK_LIFT_KM = 8; // markers sit just above the ground, clear of it in the depth test
 
 /**

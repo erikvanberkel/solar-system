@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { createNewHorizons, paceSpeed, milestones, nextStop } from '../astro/newHorizons.js';
 import { currentMilestone } from '../astro/flight.js';
-import { lookKeepingInView } from '../camera/framing.js';
 import { jdFromDate, jdFromUTC } from '../astro/time.js';
-import { len, sub, unit } from '../astro/vec3.js';
+import { len, sub } from '../astro/vec3.js';
 import { PLUTO_RADIUS_KM } from '../scale.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
@@ -12,6 +11,7 @@ import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown } f
 import {
   createAutoPace, createCameraHold, addCraft, cameraAboard, setCraftVisible,
   viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
+  lookToward, drawnFact,
 } from './common.js';
 
 const ID = 'newhorizons';
@@ -91,9 +91,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
     if (kind === 'ahead') return aheadDir;
     const target = kind === 'stop' || kind === 'next' ? nextStop(nh.events, clock.jd).body : kind;
     facedTarget = target;
-    const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(ID)));
-    if (kind === 'next') return () => lookKeepingInView(aheadDir(), toTarget(), camera);
-    return toTarget;
+    return lookToward({ world, camera }, ID, target, kind === 'next' ? aheadDir : null);
   }
 
   /** Pluto is the last stop: past it, it stays there to look back on, but there is nothing left to keep in view ahead. */
@@ -173,7 +171,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
           ['Launched', '19 Jan 2006 · Atlas V'],
           ['Mass', '478 kg'],
           ['Dish', '2.1 m across'],
-          ['Drawn', `${MAGNIFY.toLocaleString('en-US')}× real size`],
+          drawnFact(MAGNIFY),
         ],
         controls,
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, BACKDROP[m.id])),

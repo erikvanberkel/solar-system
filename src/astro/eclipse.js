@@ -2,22 +2,23 @@
 // Sun a body hides from a point. Pure logic; src/scene/eclipse.js does the same
 // sum for every point drawn.
 import { BODIES } from '../data/bodies.js';
-
-// Light that still reaches the middle of a shadow, as a share of full sunlight
-// in red, green and blue: Earth's air bends red light into its shadow, which is
-// what colours the Moon in a total eclipse (far brighter here than in life).
-const LIGHT_ROUND = { earth: [0.1, 0.024, 0.008] };
+import { smoothstep } from '../scale.js';
+import { cross, dot, len } from './vec3.js';
 
 const meanRadiusKm = (b) => Math.cbrt(b.equatorialRadiusKm * (b.sideRadiusKm ?? b.equatorialRadiusKm) * b.polarRadiusKm);
 
-/** A body as the caster of a shadow: its globe, flattened along its pole unless it is a moon. */
+/**
+ * A body as the caster of a shadow: its globe, flattened along its pole unless
+ * it is a moon, and the light its air bends into the middle of its shadow.
+ */
 function caster(body, isMoon) {
   const radiusKm = isMoon ? meanRadiusKm(body) : body.equatorialRadiusKm;
   return {
     id: body.id,
+    isMoon,
     radiusKm,
     flattening: isMoon ? 0 : body.equatorialRadiusKm / body.polarRadiusKm - 1,
-    lightRound: LIGHT_ROUND[body.id] ?? [0, 0, 0],
+    lightRound: body.atmosphere?.shadowLight ?? [0, 0, 0],
   };
 }
 
@@ -45,18 +46,14 @@ export const SHADOW_CASTERS = Object.fromEntries(
 export function sunCover(toCaster, radius, toSun, sunSize, pole = [0, 0, 1], flattening = 0) {
   // Stretch along the pole until the globe is a sphere.
   const round = (v) => {
-    const along = flattening * (v[0] * pole[0] + v[1] * pole[1] + v[2] * pole[2]);
+    const along = flattening * dot(v, pole);
     return [v[0] + along * pole[0], v[1] + along * pole[1], v[2] + along * pole[2]];
   };
   const d = round(toCaster);
   const s = round(toSun);
-  const sl = Math.hypot(s[0], s[1], s[2]);
-  const dist = Math.hypot(d[0], d[1], d[2]);
-  if ((d[0] * s[0] + d[1] * s[1] + d[2] * s[2]) <= 0 || dist === 0) return 0; // the globe is not on the Sun's side
+  const dist = len(d);
+  if (dot(d, s) <= 0 || dist === 0) return 0; // the globe is not on the Sun's side
   const size = radius / dist;
-  const sep = Math.hypot(d[1] * s[2] - d[2] * s[1], d[2] * s[0] - d[0] * s[2], d[0] * s[1] - d[1] * s[0]) / (dist * sl);
-  const lo = Math.abs(size - sunSize);
-  const hi = size + sunSize;
-  const u = Math.min(1, Math.max(0, (sep - lo) / (hi - lo)));
-  return Math.min(1, (size * size) / (sunSize * sunSize)) * (1 - u * u * (3 - 2 * u));
+  const sep = len(cross(d, s)) / (dist * len(s));
+  return Math.min(1, (size * size) / (sunSize * sunSize)) * (1 - smoothstep(Math.abs(size - sunSize), size + sunSize, sep));
 }

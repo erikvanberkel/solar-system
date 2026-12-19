@@ -48,20 +48,18 @@ export function formatLightTime(km) {
     const total = Math.round(s);
     return `${Math.floor(total / 60)} min ${total % 60} s`;
   }
-  const totalMin = Math.round(s / 60);
-  return `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
+  return hoursMinutes(Math.round(s / 60));
 }
+
+const hoursMinutes = (totalMin) => `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
+
+/** A count with its word: "1 day", "2 days". */
+export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Rotation period; negative means retrograde. */
 export function formatHours(h) {
   const a = Math.abs(h);
-  let text;
-  if (a < 48) {
-    const totalMin = Math.round(a * 60);
-    text = `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
-  } else {
-    text = `${(a / 24).toFixed(1)} days`;
-  }
+  const text = a < 48 ? hoursMinutes(Math.round(a * 60)) : `${(a / 24).toFixed(1)} days`;
   return h < 0 ? `${text} (retrograde)` : text;
 }
 
@@ -85,11 +83,7 @@ export function formatCountdown(days) {
 
 /** Elapsed time from a count of days: hours and minutes, then days, then years and days. */
 export function formatElapsed(days) {
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  if (days < 1) {
-    const totalMin = Math.round(days * 1440);
-    return `${Math.floor(totalMin / 60)} h ${totalMin % 60} min`;
-  }
+  if (days < 1) return hoursMinutes(Math.round(days * 1440));
   const years = Math.floor(days / 365.25);
   const rest = Math.floor(days - years * 365.25);
   return years === 0 ? plural(rest, 'day') : `${plural(years, 'year')} ${plural(rest, 'day')}`;

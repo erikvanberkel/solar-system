@@ -8,10 +8,12 @@ const tex = (lo, hi) => (hi ? { lo, hi } : { lo });
 const moonCount = (planet) => MOON_CATALOG.filter((m) => m.planet === planet).length;
 
 // A body with a `normal` map has its ground's measured slopes drawn (see
-// scripts/fetch-relief-maps.mjs). The maps hold them four times steeper than
-// they are; `relief` scales that, so 0.5 draws the ground twice as steep as it
+// scripts/fetch-relief-maps.mjs). The maps hold them RELIEF_MAP_STEEPER times
+// steeper than they are, or most of the ground would be too gentle to store in
+// eight bits; `relief` scales that, so the ground is drawn twice as steep as it
 // is, enough for craters and mountains to show from as far as the app looks.
-const RELIEF = 0.5;
+export const RELIEF_MAP_STEEPER = 4;
+const RELIEF = 2 / RELIEF_MAP_STEEPER;
 
 export const CATALOG_BY_ID = Object.fromEntries(MOON_CATALOG.map((m) => [m.id, m]));
 
@@ -52,7 +54,10 @@ const WRITTEN_OUT = [
       normal: tex('2k/earth_normal_2048.jpg'),
       specular: tex('2k/earth_specular_2048.jpg'),
     },
-    atmosphere: { color: '#5fa8ff', intensity: 1.2, thickness: 0.025, twilight: '#ff9a5c' }, rings: null,
+    // shadowLight: what still reaches the middle of its shadow, as a share of full
+    // sunlight in red, green and blue. Earth's air bends red light into its shadow,
+    // which is what colours the Moon in a total eclipse (far brighter here than in life).
+    atmosphere: { color: '#5fa8ff', intensity: 1.2, thickness: 0.025, twilight: '#ff9a5c', shadowLight: [0.1, 0.024, 0.008] }, rings: null,
     facts: { massEarths: 1, gravity: 9.81, rotationHours: 23.9345, orbitDays: 365.256, tiltDeg: 23.44, moons: moonCount('earth'), meanTempC: 15 },
     description: 'The only known world with liquid surface oceans and life. The lit side you see matches the real time of day.',
   },

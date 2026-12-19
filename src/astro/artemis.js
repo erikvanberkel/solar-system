@@ -6,6 +6,7 @@ import { heliocentricPositions } from './ephemeris.js';
 import { jdFromUTC as utc, nicestSpeed } from './time.js';
 import { mapHeliocentric, mapNearEarth, moonOffsetFactor, smoothstep } from '../scale.js';
 import { len } from './vec3.js';
+import { BODY_BY_ID } from '../data/bodies.js';
 import { formatThousands as thousands } from '../ui/format.js';
 
 const ln = Math.log;
@@ -125,7 +126,7 @@ export function milestones(events) {
     },
     {
       id: 'farthest', label: 'Farthest from Earth', jd: events.farthest.jd, jumpJd: events.farthest.jd - 0.1, slow: [0.05, 3600],
-      text: `On 28 November it reached ${thousands(events.farthest.distanceKm - 6378.1)} km from Earth, farther than any spacecraft built to carry people had gone, beating Apollo 13's record of 1970.`,
+      text: `On 28 November it reached ${thousands(events.farthest.distanceKm - BODY_BY_ID.earth.equatorialRadiusKm)} km from Earth, farther than any spacecraft built to carry people had gone, beating Apollo 13's record of 1970.`,
     },
     {
       id: 'leaveDro', label: 'Leaving the orbit', jd: DRO_OUT_JD, jumpJd: DRO_OUT_JD - 0.03, slow: [0.03, 600],
