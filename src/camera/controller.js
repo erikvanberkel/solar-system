@@ -44,17 +44,39 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   const tmpQuat = new THREE.Quaternion();
   const lookMatrix = new THREE.Matrix4();
   const ZERO = new THREE.Vector3();
-  const UP = new THREE.Vector3(0, 1, 0);
+  const SCENE_UP = new THREE.Vector3(0, 1, 0);
+  // The camera's up: scene +Y, unless something standing on a planet sets its own (setUp).
+  const up = new THREE.Vector3(0, 1, 0);
+  const fromUp = new THREE.Quaternion(); // turns that up onto scene +Y
+  const toUp = new THREE.Quaternion();
+  const lookDirUp = new THREE.Vector3();
 
   /** Sets fpForward and fpQuat: the look target's direction plus the user's drag offsets. */
   function firstPersonOrientation() {
-    const d = fp.lookDir();
-    const az = Math.atan2(d[0], d[2]) + fp.yaw;
-    const el0 = Math.asin(Math.max(-1, Math.min(1, d[1])));
+    // Worked out with the camera's up as +Y, then turned back.
+    const d = lookDirUp.fromArray(fp.lookDir()).applyQuaternion(fromUp);
+    const az = Math.atan2(d.x, d.z) + fp.yaw;
+    const el0 = Math.asin(Math.max(-1, Math.min(1, d.y)));
     const el = Math.max(-MAX_ELEVATION, Math.min(MAX_ELEVATION, el0 + fp.pitch));
     fp.pitch = el - el0;
-    fpForward.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
-    fpQuat.setFromRotationMatrix(lookMatrix.lookAt(ZERO, fpForward, UP));
+    fpForward.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).applyQuaternion(toUp);
+    fpQuat.setFromRotationMatrix(lookMatrix.lookAt(ZERO, fpForward, up));
+  }
+
+  /**
+   * Sets the camera's up (a unit vector, scene frame): the local vertical, for
+   * a camera standing on a planet. Orbiting, flights and the first-person view
+   * all keep to it until it is set back to [0, 1, 0].
+   */
+  function setUp(dir) {
+    if (up.x === dir[0] && up.y === dir[1] && up.z === dir[2]) return;
+    up.fromArray(dir);
+    camera.up.copy(up);
+    fromUp.setFromUnitVectors(up, SCENE_UP);
+    toUp.copy(fromUp).invert();
+    // OrbitControls keeps these two from the up it was made with.
+    controls._quat.copy(fromUp);
+    controls._quatInverse.copy(toUp);
   }
 
   /**
@@ -97,7 +119,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   function leaveFirstPersonNow() {
     firstPersonOrientation();
     camera.position.copy(fpForward).multiplyScalar(-world.frameDistanceKm(focusId) / KM_PER_UNIT);
-    camera.up.set(0, 1, 0);
+    camera.up.copy(up);
     camera.lookAt(0, 0, 0);
     fp = null;
   }
@@ -122,7 +144,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     camera.position.copy(fp.orbitPos).multiplyScalar(1 - e);
     camera.quaternion.copy(fp.orbitQuat).slerp(fpQuat, e);
     if (fp.target === 0 && fp.blend === 0) {
-      camera.up.set(0, 1, 0);
+      camera.up.copy(up);
       camera.lookAt(0, 0, 0);
       fp = null;
       setLimits();
@@ -141,7 +163,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
 
   function placeCamera(dir, dKm) {
     camera.position.set(dir[0], dir[1], dir[2]).multiplyScalar(dKm / KM_PER_UNIT);
-    camera.up.set(0, 1, 0);
+    camera.up.copy(up);
     camera.lookAt(0, 0, 0);
   }
 
@@ -219,7 +241,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
         (p[1] - originKm[1]) / KM_PER_UNIT,
         (p[2] - originKm[2]) / KM_PER_UNIT,
       );
-      camera.up.set(0, 1, 0);
+      camera.up.copy(up);
       camera.lookAt(0, 0, 0);
       if (s.done) {
         flight = null;
@@ -329,5 +351,6 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     },
     setFirstPerson,
     setLook,
+    setUp,
   };
 }

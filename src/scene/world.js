@@ -131,7 +131,8 @@ export function createWorld(scene, store) {
      * Adds something that is not a body, such as a spacecraft, so it can be
      * focused, flown to and labelled like one. `object` is
      * { id, view, radiusKm, frameDistanceKm, compute(jd, t, planets) → scene-frame km,
-     *   trueHeliocentricKm() }; its view orients itself in view.update.
+     *   trueHeliocentricKm() }; its view orients itself in view.update. It may
+     * give arrivalDir(towardSun), where a flight to it should view it from.
      */
     addObject(object) {
       objects.set(object.id, object);
@@ -153,6 +154,7 @@ export function createWorld(scene, store) {
 
     /** Where a flight to a body should view it from, if it has its own preference. */
     arrivalDir(id, towardSun) {
+      if (objects.has(id)) return objects.get(id).arrivalDir?.(towardSun) ?? null;
       const view = BODY_BY_ID[id]?.arrival;
       if (!view) return null;
       const basis = bases.get(id);

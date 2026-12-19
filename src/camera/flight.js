@@ -99,6 +99,8 @@ export function sampleFlight(flight, targetPosKm) {
   };
 }
 
+const CRATER_DEPTH = 0.98; // a target this share of a body's radius from its centre, or more, is on its ground
+
 /**
  * Moves a camera position (km) out of any sphere it is inside, to `factor`
  * times that sphere's radius, along the line from the sphere's centre.
@@ -106,6 +108,8 @@ export function sampleFlight(flight, targetPosKm) {
  * Given the flight's target (km), a sphere the target skims, nearer than
  * `factor` radii, keeps the camera out only to the target's own distance, so
  * a space station or a spacecraft diving past a planet can still be reached.
+ * So can a target a little under the sphere: the floor of a crater sunk into
+ * a planet's globe.
  */
 export function pushOutside(pointKm, spheres, factor = 1.1, targetKm = null) {
   let p = [...pointKm];
@@ -114,9 +118,9 @@ export function pushOutside(pointKm, spheres, factor = 1.1, targetKm = null) {
     const d = lenOf(v);
     let min = radiusKm * factor;
     if (targetKm) {
-      // A target skimming the body (outside it, within the margin) is reached at its own height.
+      // A target skimming the body (within the margin, or just under its surface) is reached at its own height.
       const t = lenOf([targetKm[0] - c[0], targetKm[1] - c[1], targetKm[2] - c[2]]);
-      if (t > radiusKm) min = Math.min(min, t);
+      if (t > CRATER_DEPTH * radiusKm) min = Math.min(min, t);
     }
     if (d >= min) continue;
     const u = d > 1e-9 ? [v[0] / d, v[1] / d, v[2] / d] : [0, 1, 0];
