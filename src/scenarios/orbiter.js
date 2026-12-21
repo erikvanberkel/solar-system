@@ -61,7 +61,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
   let pathFrom = 0, pathTo = 0; // and in orbit, the stretch from here to here: the last loops and the next
   const planetDir = new THREE.Vector3(); // from the spacecraft, scene frame
   const toFaced = new THREE.Vector3();
-  // The clock paces itself until the user picks a speed; it stops at the end of the flight, or on reaching today.
+  // The clock paces itself (the speed buttons then set how fast); it stops at the end of the flight, or on reaching today.
   const autoPace = createAutoPace({
     clock,
     speed: () => mission.paceSpeed({
@@ -72,6 +72,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       slowTo: milestoneSlow(list, clock.jd),
     }),
     endJd: () => Math.min(jdFromDate(new Date()), flight.endJd),
+    steps: () => list,
   });
   const hold = createCameraHold({ clock, controller });
   const swing = createCameraSwing({ camera, controller, id });
@@ -143,6 +144,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
     },
 
     stop() {
+      autoPace.stop();
       setCraftVisible(craft.view, craft.path.line, false);
       hold.release();
       if (controller.focusId === id) controller.focus(planet);
@@ -175,7 +177,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.on, inOrbit(clock.jd)].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.key, inOrbit(clock.jd)].join('|');
     },
 
     card() {

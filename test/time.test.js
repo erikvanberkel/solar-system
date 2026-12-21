@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   jdFromDate, dateFromJd, centuriesSinceJ2000, SPEED_LADDER, stepSpeed, speedLabel, createClock,
-  J2000_JD, MAX_FRAME_DT, DEFAULT_SPEED,
+  J2000_JD, MAX_FRAME_DT, DEFAULT_SPEED, MONTH_S, YEAR_S,
 } from '../src/astro/time.js';
 
 test('jd round trip', () => {
@@ -68,4 +68,25 @@ test('speeds off the ladder get a plain label of their own', () => {
   assert.equal(speedLabel(7200), '2 hours/s');
   assert.equal(speedLabel(172800), '2 days/s');
   assert.equal(speedLabel(60), '1 min/s');
+});
+
+test('a pacer takes the speed buttons', () => {
+  const c = createClock({ jd: 2451545, speed: 3600 });
+  const steps = [];
+  c.pacer = { step: (dir) => steps.push(dir) };
+  c.faster();
+  c.slower();
+  assert.deepEqual(steps, [1, -1]);
+  assert.equal(c.speed, 3600);
+  c.pacer = null;
+  c.faster();
+  assert.equal(c.speed, 21600);
+});
+
+test('speeds off the ladder are named in months and years too', () => {
+  assert.equal(speedLabel(4 * 604800), '4 weeks/s');
+  assert.equal(speedLabel(2 * MONTH_S), '2 months/s');
+  assert.equal(speedLabel(1.5 * MONTH_S), '1.5 months/s');
+  assert.equal(speedLabel(4 * YEAR_S), '4 years/s');
+  assert.equal(speedLabel(-16 * YEAR_S), '−16 years/s');
 });

@@ -11,53 +11,7 @@ import { KM_PER_UNIT } from '../scene/units.js';
 import { formatDateUTC } from '../ui/format.js';
 import { lookKeepingInView } from '../camera/framing.js';
 
-/**
- * The clock pacing itself: `speed()` gives the speed for the clock's time.
- * It lets go once the user picks a speed of their own, and stops the clock on
- * reaching `endJd()`.
- */
-export function createAutoPace({ clock, speed, endJd }) {
-  let on = false;
-  let set = 0; // the speed it last gave the clock
-  const pace = () => {
-    set = speed();
-    clock.speed = set;
-  };
-  const toggle = () => {
-    on = !on;
-    if (on) {
-      clock.paused = false;
-      pace();
-    }
-  };
-  return {
-    get on() {
-      return on;
-    },
-    /** Takes the clock, as a jump to a step does. */
-    start() {
-      on = true;
-      pace();
-    },
-    update(jd) {
-      if (!on || clock.paused) return;
-      if (clock.speed !== set) {
-        on = false;
-        return;
-      }
-      const end = endJd();
-      if (jd >= end) {
-        clock.jd = end;
-        clock.paused = true;
-        on = false;
-      } else {
-        pace();
-      }
-    },
-    /** The card's Clock control. */
-    control: () => ({ label: 'Clock', options: [{ label: 'Auto pace', active: on, select: toggle }] }),
-  };
-}
+export { createAutoPace } from './autoPace.js';
 
 /**
  * Holds the clock while the camera flies to a new view, where the story would

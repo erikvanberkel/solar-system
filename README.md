@@ -53,7 +53,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Start / stop the Webb scenario | `W` or **Webb** in the list |
 | Start / stop the Artemis I scenario | `A` or **Artemis I** in the list |
 | Pause / play | `Space` |
-| Slower / faster (past zero runs time backwards) | `,` / `.` |
+| Slower / faster (past zero runs time backwards; with a scenario's **Auto pace** on, half or twice its pace) | `,` / `.` |
 | Jump to the current date and time | **Now** |
 | Viewable ↔ true scale | `T` or the **Viewable / True scale** switch |
 | Labels / orbit lines | `L` / `O` |
@@ -182,8 +182,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   **Follow**, **On board** and **Next stop** views, the same model, the same drawn path.
   - **Milestones** in the card (launch, the four flybys, interstellar space in 2018,
     today) jump the clock to that moment.
-  - **Auto pace** slows for each flyby and runs at a month a second between the outer
-    planets: about 20 minutes from launch to today.
+  - **Auto pace** slows for each flyby and runs at four months a second between the
+    outer planets: about eight minutes from launch to today.
 
   True scale shows the passes at their real distances from each planet's centre:
   721,000 km at Jupiter, 161,000 km at Saturn, 107,000 km at Uranus and 29,200 km at
@@ -208,7 +208,12 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     to its edge; once Saturn is behind, it falls back to straight ahead. The card
     counts down to the next planet.
   - **Auto pace** runs the clock slowly through a flyby and fast across the empty
-    stretches, and stops on reaching today. Changing the speed yourself turns it off.
+    stretches, and stops on reaching today: about four and a half minutes from launch.
+    In every scenario that has it, the clock runs four times as fast between the card's
+    milestones as at them, slowing a second ahead of each. While it is on, the speed
+    buttons halve and double its pace, from an eighth to sixteen times, and the card
+    shows by how much (**Auto pace ×2**); click **Auto pace** to turn it off and pick
+    the clock's speed yourself.
   - The spacecraft is NASA's model, drawn 1,000 times its real size (it is a 3.7 m
     dish), with the dish kept pointing at Earth.
 
@@ -235,9 +240,10 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     the **Next stop**: the next planet on the way out, then the next close flyby of
     Titan or Enceladus. The card counts down to it and, in orbit, counts the orbits and
     Titan flybys.
-  - **Auto pace** runs the clock so that a loop round Saturn takes a second or two,
-    however long it really took, and slows down for each close moon flyby and each
-    milestone: about 18 minutes from launch to the end.
+  - **Auto pace** runs the clock so that a loop round Saturn takes a second or two at
+    a milestone and a quarter of that between them, however long it really took, and
+    slows down for each close moon flyby and each milestone: about eight minutes from
+    launch to the end.
   - Around Saturn only the last two loops and the next are drawn; thirteen years of them
     would be a ball of wool.
   - The spacecraft is NASA's model, drawn 1,000 times its real size, its dish turned to
@@ -281,8 +287,9 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     then the next pass closest to Mercury. The card counts the orbits and gives the
     height above the surface, measured as NASA does from Mercury's mean radius.
   - **Auto pace** slows for each flyby and runs an orbit in a little over half a second
-    (a day a second at the most): the four years in orbit take some forty minutes, so the
-    milestones are the quicker way through.
+    at a milestone (a day a second at the most) and four times as fast between them: the
+    four years in orbit take some eleven minutes, so the milestones are the quicker way
+    through.
   - Around Mercury only the last two loops and the next are drawn.
   - Mercury's surroundings have a scale of their own in the viewable scale, true out to
     20,000 km, past the far end of the orbit, so the flybys and the orbit are shown as
@@ -300,8 +307,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     the closest pass over Pluto, Charon, Pluto in front of the Sun, Arrokoth, today) jump
     the clock there. The clock waits for the camera to arrive.
   - **Auto pace** runs at two minutes a second through the flyby (a minute and a half
-    from the picture of the heart to the Sun going behind Pluto) and a month a second
-    through the empty years, and stops on reaching today.
+    from the picture of the heart to the Sun going behind Pluto) and four months a
+    second through the empty years, and stops on reaching today.
   - Pluto's system has a scale of its own in the viewable scale: true out to 60,000 km,
     past Charon's orbit and the whole flyby, then squeezed (`plutoSystemDistanceKm` in
     `src/scale.js`). So in either scale the spacecraft passes 12,500 km over Pluto at
@@ -326,9 +333,10 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     moon flyby. The card counts the orbits as NASA numbers the passes, and gives the
     height above the clouds of a planet flattened as the app draws it: the later passes
     come over the far north, where Jupiter is 4,600 km narrower than at the equator.
-  - **Auto pace** runs the clock so that an orbit takes a second or two, however long
-    it really took (53 days at first, 33 now), and slows down for each moon flyby and
-    milestone: about six minutes from launch to today.
+  - **Auto pace** runs the clock so that an orbit takes a second or two at a milestone
+    and a quarter of that between them, however long it really took (53 days at first,
+    33 now), and slows down for each moon flyby and milestone: about four minutes from
+    launch to today.
   - Around Jupiter only the last two loops and the next are drawn.
   - Jupiter's system has a scale of its own in the viewable scale (true out past Io's
     orbit, then squeezed); close to Ganymede, Europa or Io the path is the real path
@@ -355,13 +363,14 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     200 times, so it can still be found; the card says how much. On the way to Mars it
     is a cruise stage and shell made for the app, drawn 1,000 times larger like the other
     spacecraft, and shrinks as it comes down.
-  - **Auto pace** runs a month a second on the way, ten seconds a second through the
-    seven minutes of the landing, and then a whole number of sols a second, more where
-    the rover stood still: the drive takes some three minutes. While the clock runs
-    faster than an hour a second on the ground, the date moves a sol at a time and **the
-    light is held at three in the afternoon** at the rover, so that day and night do not
-    flicker; the rover glides along its route. Slower than that, days and nights pass as
-    they do. Running the clock backwards drives the rover back.
+  - **Auto pace** runs up to four months a second on the way, ten seconds a second
+    through the seven minutes of the landing, and then a whole number of sols a second,
+    more where the rover stood still and between the card's steps: the drive takes a
+    minute or two. While the clock runs faster than an hour a second on the ground, the
+    date moves a sol at a time and **the light is held at three in the afternoon** at
+    the rover, so that day and night do not flicker; the rover glides along its route.
+    Slower than that, days and nights pass as they do. Running the clock backwards
+    drives the rover back.
   - The card gives the sol, the local time at the rover, the distance driven, the height
     and the climb since landing.
   - What is adjusted: the last minutes of the descent are bent to end on the landing site
@@ -382,9 +391,9 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
     the Sun, Earth or straight ahead, or **Next stop**: ahead, turned just enough to
     keep the next Venus flyby or pass by the Sun in the picture. The card counts down
     to it.
-  - **Auto pace** runs the clock so that every loop round the Sun takes about 20
-    seconds, half of it in the dive past the Sun, and slows down for the Venus flybys:
-    about 13 minutes from launch to today. Changing the speed yourself turns it off.
+  - **Auto pace** runs the clock so that a loop round the Sun takes about 20 seconds at
+    a milestone and 5 between them, half of it in the dive past the Sun, and slows down
+    for the Venus flybys: about four and a half minutes from launch to today.
   - The live readout includes how many times stronger the sunlight is than at Earth
     (about 475 times at the closest) and how many passes it has made.
   - The probe is NASA's model, drawn 1,000 times its real size, heat shield to the Sun.
@@ -467,7 +476,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   farthest, and back past the Moon to the top of the atmosphere.
   - **Milestones** in the card (on to the Moon, the outbound flyby, into the distant
     orbit, farthest from Earth, leaving the orbit, the return flyby, home) jump the clock
-    there. **Auto pace** plays the 25 days in about three minutes, slowing past the Moon,
+    there. **Auto pace** plays the 25 days in about two and a half minutes, slowing past the Moon,
     near Earth and for each burn, and stops where the path ends.
   - **Follow** circles Orion and turns with it round whichever of Earth and the Moon is
     nearer. **On board** faces the Moon, Earth or ahead.

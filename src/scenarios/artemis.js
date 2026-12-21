@@ -59,7 +59,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
   let swingBody = null; // the body the following camera turns with
   const bodyDir = new THREE.Vector3(); // from the spacecraft, scene frame
   const ahead = new THREE.Vector3();
-  // The clock paces itself until the user picks a speed; it stops where the path ends.
+  // The clock paces itself (the speed buttons then set how fast); it stops where the path ends.
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed({
@@ -68,6 +68,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
       slowTo: milestoneSlow(list, clock.jd),
     }),
     endJd: () => orion.endJd,
+    steps: () => list,
   });
   const hold = createCameraHold({ clock, controller });
   const swing = createCameraSwing({ camera, controller, id: ID });
@@ -149,6 +150,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
     },
 
     stop() {
+      autoPace.stop();
       setCraftVisible(view, path.line, false);
       hold.release();
       if (controller.focusId === ID) controller.focus('earth');
@@ -176,7 +178,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.on].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.key].join('|');
     },
 
     card() {

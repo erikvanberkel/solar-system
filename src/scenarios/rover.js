@@ -99,6 +99,8 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
       slowTo: milestoneSlow(list, driveJd()),
     }),
     endJd: () => Math.min(jdFromDate(new Date()), rover.endJd),
+    steps: () => list,
+    jd: () => driveJd(),
   });
   const cameraHold = createCameraHold({ clock, controller });
 
@@ -275,6 +277,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
 
     stop() {
       running = false;
+      autoPace.stop();
       setCraftVisible(view, path.line, false);
       cameraHold.release();
       surface.release();
@@ -324,7 +327,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, driveJd())?.id, controller.firstPerson, facing, autoPace.on, onGround(clock.jd)].join('|');
+      return [currentMilestone(list, driveJd())?.id, controller.firstPerson, facing, autoPace.key, onGround(clock.jd)].join('|');
     },
 
     card() {

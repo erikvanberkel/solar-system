@@ -66,7 +66,7 @@ export function speedLabel(speed) {
   const abs = Math.abs(speed);
   let label = LABELS.get(abs);
   if (!label) {
-    const units = [[604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'min'], [1, 's']];
+    const units = [[YEAR_S, 'year'], [MONTH_S, 'month'], [604800, 'week'], [86400, 'day'], [3600, 'hour'], [60, 'min'], [1, 's']];
     const [size, unit] = units.find(([u]) => abs >= u) ?? units[units.length - 1];
     const n = Number((abs / size).toPrecision(2));
     label = unit === 's' || unit === 'min' ? `${n} ${unit}/s` : `${n} ${unit}${n === 1 ? '' : 's'}/s`;
@@ -79,6 +79,8 @@ export function createClock({ jd, speed = DEFAULT_SPEED }) {
     jd,
     speed,
     paused: false,
+    /** Whoever paces the clock (a scenario's Auto pace), as `{ step(dir) }`: while set, the speed buttons go to it. */
+    pacer: null,
     tick(realDt) {
       if (!this.paused) this.jd += (this.speed * Math.min(realDt, MAX_FRAME_DT)) / 86400;
       return this.jd;
@@ -87,10 +89,12 @@ export function createClock({ jd, speed = DEFAULT_SPEED }) {
       this.paused = !this.paused;
     },
     faster() {
-      this.speed = stepSpeed(this.speed, 1);
+      if (this.pacer) this.pacer.step(1);
+      else this.speed = stepSpeed(this.speed, 1);
     },
     slower() {
-      this.speed = stepSpeed(this.speed, -1);
+      if (this.pacer) this.pacer.step(-1);
+      else this.speed = stepSpeed(this.speed, -1);
     },
     setNow(date = new Date()) {
       this.jd = jdFromDate(date);

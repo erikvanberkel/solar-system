@@ -49,11 +49,12 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
   let facing = 'stop';
   let facedTarget = null;
   const toEarth = new THREE.Vector3();
-  // The clock paces itself until the user picks a speed; it stops on reaching today.
+  // The clock paces itself (the speed buttons then set how fast); it stops on reaching today.
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed({ nearestKm: nh.nearest(clock.jd, craft.planets).distanceKm, sunDistanceKm: len(craft.truePos) }),
     endJd: () => jdFromDate(new Date()),
+    steps: () => list,
   });
   const hold = createCameraHold({ clock, controller });
 
@@ -123,6 +124,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
     },
 
     stop() {
+      autoPace.stop();
       setCraftVisible(craft.view, craft.path.line, false);
       hold.release();
       if (controller.focusId === ID) controller.focus('earth');
@@ -145,7 +147,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, nextStop(nh.events, clock.jd).body, pastLastStop(clock.jd), autoPace.on].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, nextStop(nh.events, clock.jd).body, pastLastStop(clock.jd), autoPace.key].join('|');
     },
 
     card() {

@@ -79,11 +79,12 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
   let journeyRatio = 0; // camera distance in the journey view, as a fraction of journeyDistanceKm()
   let lastT = 0;
   const journey = () => controller.focusId === L2_ID;
-  // The clock paces itself until the user picks a speed; it stops on reaching today, or the end of the data.
+  // The clock paces itself (the speed buttons then set how fast); it stops on reaching today, or the end of the data.
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed(clock.jd),
     endJd: () => Math.min(jdFromDate(new Date()), track.end),
+    steps: () => STEPS,
   });
   const holder = new THREE.Group(); // the model's metres, magnified, in scene units
   holder.scale.setScalar(MAGNIFY / 1000 / KM_PER_UNIT);
@@ -255,6 +256,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
     },
 
     stop() {
+      autoPace.stop();
       setVisible(false);
       if (controller.focusId === ID || controller.focusId === L2_ID) controller.focus('earth');
     },
@@ -275,7 +277,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
     },
 
     cardKey() {
-      return [currentStep(clock.jd), journey(), autoPace.on, activeMotion(clock.jd)?.key ?? ''].join('|');
+      return [currentStep(clock.jd), journey(), autoPace.key, activeMotion(clock.jd)?.key ?? ''].join('|');
     },
 
     card() {

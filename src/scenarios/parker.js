@@ -50,11 +50,12 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
   let facing = 'sun';
   let facedTarget = null;
   const sunDir = new THREE.Vector3(); // from the probe, scene frame
-  // The clock paces itself until the user picks a speed; it stops on reaching today.
+  // The clock paces itself (the speed buttons then set how fast); it stops on reaching today.
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed({ angularRate: parker.angularRate(clock.jd), nearestKm: parker.nearest(clock.jd, craft.planets).distanceKm }),
     endJd: () => jdFromDate(new Date()),
+    steps: () => list,
   });
   const hold = createCameraHold({ clock, controller });
   const swing = createCameraSwing({ camera, controller, id: ID });
@@ -119,6 +120,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
     },
 
     stop() {
+      autoPace.stop();
       setCraftVisible(craft.view, craft.path.line, false);
       hold.release();
       if (controller.focusId === ID) controller.focus('earth');
@@ -144,7 +146,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.on].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.key].join('|');
     },
 
     card() {

@@ -49,7 +49,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   let facing = 'planet';
   let facedTarget = null;
   const toEarth = new THREE.Vector3();
-  // The clock paces itself until the user picks a speed; it stops on reaching today.
+  // The clock paces itself (the speed buttons then set how fast); it stops on reaching today.
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed({
@@ -58,6 +58,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       flybyAhead: nextStop(voyager.events, clock.jd) !== null,
     }),
     endJd: () => jdFromDate(new Date()),
+    steps: () => list,
   });
 
   async function load() {
@@ -123,6 +124,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     },
 
     stop() {
+      autoPace.stop();
       setCraftVisible(craft.view, craft.path.line, false);
       if (controller.focusId === id) controller.focus('earth');
     },
@@ -139,7 +141,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, planetAhead(), autoPace.on].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, planetAhead(), autoPace.key].join('|');
     },
 
     card() {
