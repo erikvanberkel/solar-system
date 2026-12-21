@@ -4,6 +4,22 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
+// three.js stores a depth of log2(1 + w), w being the distance in scene units.
+// With a unit of 1000 km that is all but linear near the camera, in steps of
+// about a metre: the parts of a rover seen from beside it cut through each
+// other. Stored here instead is log2(w), counted from DEPTH_FLOOR (a tenth of
+// a metre, nearer than the camera draws anything), which resolves a few
+// millionths of the distance at every range. logDepthBufFC is three.js's own
+// 2 / log2(far + 1).
+const DEPTH_FLOOR_LOG2 = Math.log2(1e-7).toFixed(4);
+THREE.ShaderChunk.logdepthbuf_vertex = `#ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+	vFragDepth = gl_Position.w;
+	vIsPerspective = float( isPerspectiveMatrix( projectionMatrix ) );
+#endif`;
+THREE.ShaderChunk.logdepthbuf_fragment = `#if defined( USE_LOGARITHMIC_DEPTH_BUFFER )
+	gl_FragDepth = vIsPerspective == 0.0 ? gl_FragCoord.z : clamp( ( log2( vFragDepth ) - ( ${DEPTH_FLOOR_LOG2} ) ) / ( 2.0 / logDepthBufFC - ( ${DEPTH_FLOOR_LOG2} ) ), 0.0, 1.0 );
+#endif`;
+
 /**
  * WebGL renderer with a logarithmic depth buffer (needed for the huge range
  * from just above a planet's surface to the whole system) and an HDR bloom
