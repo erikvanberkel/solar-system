@@ -10,8 +10,8 @@ const CLOUD_LIFT = 1.006; // the cloud layer's radius, in Earth radii (drawn som
 const CLOUD_HEIGHT = (CLOUD_LIFT - 1).toFixed(4);
 const CLOUD_SHADOW = '0.55'; // share of the sunlight a full cloud keeps off the ground
 const CLOUD_VEIL = '0.8'; // share of the city lights a full cloud hides
-// Sunlight reddens as the Sun sinks: `height` is the sine of its height above the horizon.
-const LOW_SUN_GLSL = 'mix(vec3(1.0, 0.45, 0.2), vec3(1.0), smoothstep(-0.05, 0.3, height))';
+// Sunlight reddens as the Sun sinks below some 10°: `height` is the sine of its height above the horizon.
+const LOW_SUN_GLSL = 'mix(vec3(1.0, 0.45, 0.2), vec3(1.0), smoothstep(-0.05, 0.17, height))';
 
 /**
  * Earth: day map, terrain normals, glinting oceans, city lights at night, and clouds

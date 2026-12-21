@@ -82,22 +82,24 @@ void main() {
   vec3 n = normalize(closest);
   float lit = smoothstep(-0.35, 0.45, dot(n, sunDirLocal));
   float forward = pow(max(dot(dir, sunDirLocal), 0.0), 6.0) * 0.6;   // brighter looking toward the Sun
-  // Along the edge of night the light has come the long way through the air.
-  vec3 tint = mix(twilight, color, smoothstep(-0.12, 0.3, dot(n, sunDirLocal)));
+  // Along the edge of night the light has come the long way through the air: only where the Sun is within 6° of the horizon.
+  vec3 tint = mix(twilight, color, smoothstep(-0.1, 0.1, dot(n, sunDirLocal)));
   gl_FragColor = vec4(tint * glow * (lit + forward * lit) * intensity, 1.0);
 }
 `;
 
+const TWILIGHT_STRENGTH = 0.5; // the edge-of-night colour's brightness, as a share of what its colour alone would give
+
 /**
  * Additive glow shell around a planet; add it as a child of the planet mesh.
- * `twilight`, if given, is its colour along the edge of night.
+ * `twilight`, if given, is its colour along the edge of night, drawn fainter than the day's glow.
  */
-export function createAtmosphere({ radiusUnits, color, intensity, thickness, twilight = color }) {
+export function createAtmosphere({ radiusUnits, color, intensity, thickness, twilight = null }) {
   const shellRadius = radiusUnits * (1 + thickness);
   const material = new THREE.ShaderMaterial({
     uniforms: {
       color: { value: new THREE.Color(color) },
-      twilight: { value: new THREE.Color(twilight) },
+      twilight: { value: twilight ? new THREE.Color(twilight).multiplyScalar(TWILIGHT_STRENGTH) : new THREE.Color(color) },
       intensity: { value: intensity },
       planetRadius: { value: radiusUnits },
       shellRadius: { value: shellRadius },
