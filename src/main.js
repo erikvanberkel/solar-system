@@ -3,6 +3,7 @@ import { createRenderer } from './scene/renderer.js';
 import { createStarfield, setStarfieldTexture } from './scene/starfield.js';
 import { createTextureStore } from './scene/textures.js';
 import { createWorld } from './scene/world.js';
+import { createModelShadows } from './scene/modelShadow.js';
 import { BODIES, BODY_BY_ID } from './data/bodies.js';
 import { createClock, jdFromDate, MAX_FRAME_DT } from './astro/time.js';
 import { createCameraController } from './camera/controller.js';
@@ -61,6 +62,8 @@ async function main() {
   createStarfield(scene, store.get(MILKY_WAY_LO));
 
   const world = createWorld(scene, store);
+  // A device short of memory gets a coarser picture of a model's shadow.
+  const modelShadows = createModelShadows(view.renderer, { size: store.maxSize >= 8192 ? 2048 : 1024 });
   const clock = createClock({ jd: jdFromDate(new Date()) });
 
   world.compute(clock.jd, 0);
@@ -197,6 +200,7 @@ async function main() {
       extra: smallMoonOrbits(),
     });
     labels.update(camera, controller.focusId);
+    modelShadows.update({ scene, camera, views: world.views, sunPosUnits: world.views.get('sun').group.position, heightPx: viewportHeightPx });
     view.render();
     labels.render(scene, camera);
     ui.update();

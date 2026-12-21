@@ -95,6 +95,14 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
     holder.add(rig.root);
     view = createMarkerView(ID, 'Webb', COLOR);
     view.group.add(holder);
+    // Its shadow on itself: a sphere round the unfolded telescope, from the point the model turns about.
+    const [lo, hi] = model.bounds;
+    view.modelLight = model.light;
+    view.shadowCaster = {
+      root: holder,
+      centre: new THREE.Vector3(...[0, 1, 2].map((k) => (lo[k] + hi[k]) / 2 - model.origin[k])),
+      radius: model.radiusM,
+    };
     const radiusKm = (model.radiusM * MAGNIFY) / 1000;
 
     samples = track.times.map((jd) => {

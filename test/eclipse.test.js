@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SHADOW_CASTERS, sunCover } from '../src/astro/eclipse.js';
+import { GLOBES, SHADOW_CASTERS, sunCover, sunlightPast } from '../src/astro/eclipse.js';
 import { heliocentricPositions } from '../src/astro/ephemeris.js';
 import { jdFromDate } from '../src/astro/time.js';
 import { sub, unit, len } from './helpers.js';
@@ -68,4 +68,56 @@ test('the Moon is in Earth\'s shadow during the lunar eclipse of 27 July 2018, a
   };
   assert.equal(cover('2018-07-27T20:22:00Z'), 1);
   assert.equal(cover('2018-08-03T20:22:00Z'), 0);
+});
+
+const globe = (id, toKm) => ({ ...GLOBES.find((g) => g.id === id), toKm, pole: [0, 0, 1] });
+
+test('the globes that can shade a spacecraft are the planets and their major moons', () => {
+  const ids = GLOBES.map((g) => g.id);
+  for (const id of ['mercury', 'earth', 'moon', 'mars', 'titan']) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes('sun'));
+});
+
+test('sunlightPast: all of the light with no globe before the Sun', () => {
+  const toSun = [1.5e8, 0, 0];
+  assert.deepEqual(sunlightPast(toSun, []), [1, 1, 1]);
+  // Earth behind the craft, and Earth beside the line to the Sun.
+  assert.deepEqual(sunlightPast(toSun, [globe('earth', [-6800, 0, 0])]), [1, 1, 1]);
+  assert.deepEqual(sunlightPast(toSun, [globe('earth', [6800, 9000, 0])]), [1, 1, 1]);
+});
+
+test('sunlightPast: behind Earth only the light its air bends round is left', () => {
+  const light = sunlightPast([1.5e8, 0, 0], [globe('earth', [6800, 0, 0])]);
+  assert.deepEqual(light, [0.1, 0.024, 0.008]);
+});
+
+test('sunlightPast: a rover is in the dark at night and in full light by day', () => {
+  const mars = (toKm) => sunlightPast([2.2e8, 0, 0], [globe('mars', toKm)]);
+  assert.deepEqual(mars([3389.502, 0, 0]), [0, 0, 0]); // Mars between the rover and the Sun: midnight
+  assert.deepEqual(mars([-3389.502, 0, 0]), [1, 1, 1]); // noon
+  const afternoon = [-0.5, 0.866, 0].map((x) => x * 3389.502);
+  assert.deepEqual(mars(afternoon), [1, 1, 1]);
+});
+
+test('sunlightPast: part of the light at the edge of a shadow, and globes in a row darken together', () => {
+  const edge = sunlightPast([1.5e8, 0, 0], [globe('moon', [50000, 1737.4, 0])]);
+  assert.ok(edge[0] > 0.3 && edge[0] < 0.7, `${edge}`);
+  assert.equal(edge[0], edge[1]);
+  const both = sunlightPast([1.5e8, 0, 0], [globe('moon', [50000, 1737.4, 0]), globe('moon', [60000, 1737.4, 0])]);
+  assert.ok(both[0] < edge[0]);
+});
+
+test('sunlightPast: on the ground the light goes as the Sun sets, half of it with half the Sun down', () => {
+  const R = 3389.5;
+  // The Sun `deg` above the horizon of a rover standing on Mars, or a little below its mean level.
+  const light = (deg, depthKm = 0) => {
+    const a = (deg * Math.PI) / 180;
+    return sunlightPast([2.2e8 * Math.sin(a), 2.2e8 * Math.cos(a), 0], [globe('mars', [-(R - depthKm), 0, 0])])[0];
+  };
+  for (const depthKm of [0, 4]) {
+    assert.equal(light(1, depthKm), 1);
+    assert.ok(Math.abs(light(0, depthKm) - 0.5) < 0.02, `at the horizon: ${light(0, depthKm)}`);
+    assert.ok(light(0.1, depthKm) > light(0, depthKm) && light(0, depthKm) > light(-0.1, depthKm));
+    assert.equal(light(-1, depthKm), 0);
+  }
 });

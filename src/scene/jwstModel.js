@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadModelBuffers } from './spacecraft.js';
+import { addModelLight, createModelLight } from './modelShadow.js';
 
 // Hinges and slides of NASA's JWST model, in the model's own frame (metres,
 // deployed; +Y away from the Sun, +X along the line of sight). Each entry
@@ -32,12 +33,13 @@ const SMSS_MIRROR = [8.3, 6.75]; // where the upper strut meets the secondary mi
 
 const DEG = Math.PI / 180;
 
-/** The model's parts as three.js meshes sharing one set of buffers. */
+/** The model's parts as three.js meshes sharing one set of buffers, lit by one `light` (see createModelLight). */
 export async function loadJwstModel(baseUrl) {
   const { header, position, normal, index } = await loadModelBuffers(baseUrl);
+  const light = createModelLight();
   const materials = header.materials.map((m) => {
     const color = new THREE.Color(m.color[0], m.color[1], m.color[2]);
-    return new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshStandardMaterial({
       color,
       metalness: m.metalness,
       roughness: m.roughness,
@@ -45,6 +47,8 @@ export async function loadJwstModel(baseUrl) {
       emissive: color.clone().multiplyScalar(0.12),
       side: THREE.DoubleSide,
     });
+    addModelLight(material, light);
+    return material;
   });
   const parts = new Map();
   for (const part of header.parts) {
@@ -59,7 +63,7 @@ export async function loadJwstModel(baseUrl) {
     parts.set(part.name, mesh);
   }
   const [lo, hi] = header.bounds;
-  return { parts, origin: header.origin, radiusM: 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) };
+  return { parts, origin: header.origin, bounds: header.bounds, light, radiusM: 0.5 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) };
 }
 
 /**

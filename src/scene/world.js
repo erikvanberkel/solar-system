@@ -9,6 +9,7 @@ import { arrivalFromSun } from '../camera/flight.js';
 import { createPlanetView } from './planet.js';
 import { createPlanetMoonView } from './planetMoon.js';
 import { placeEclipses } from './eclipse.js';
+import { GLOBES, sunlightPast } from '../astro/eclipse.js';
 import { createSunView } from './sun.js';
 import { createEarthView } from './earth.js';
 import { createMarsView } from './mars.js';
@@ -21,6 +22,7 @@ import { KM_PER_UNIT } from './units.js';
 
 // Sine of the Sun's height below which a place on the ground is too dim to arrive over.
 const LOW_SUN = 0.25;
+const ZERO = [0, 0, 0];
 
 const VIEW_FACTORIES = {
   sun: createSunView, earth: createEarthView, mars: createMarsView, io: createIoView, enceladus: createEnceladusView, triton: createTritonView,
@@ -98,6 +100,25 @@ export function createWorld(scene, store) {
     }
   }
 
+  const globes = GLOBES.map((g) => ({ ...g, toKm: [0, 0, 0], pole: [0, 1, 0] }));
+
+  /** Dims each spacecraft by the planets and moons that stand between it and the Sun, where they truly are. */
+  function shadeObjects() {
+    for (const object of objects.values()) {
+      const light = object.view.modelLight;
+      if (!light || object.lightsItself) continue;
+      const at = object.trueHeliocentricKm();
+      for (const g of globes) {
+        // A moon is placed from its planet.
+        const from = g.isMoon ? sub(helio[BODY_BY_ID[g.id].parent], at) : sub(helio[g.id], at);
+        const off = g.isMoon ? offsetsKm.get(g.id) : ZERO;
+        g.toKm = eclToScene([from[0] + off[0], from[1] + off[1], from[2] + off[2]]);
+        g.pole = bases.get(g.id).y;
+      }
+      light.modelSunlight.value.fromArray(sunlightPast(eclToScene([-at[0], -at[1], -at[2]]), globes));
+    }
+  }
+
   const world = {
     views,
     t: 0,
@@ -131,7 +152,9 @@ export function createWorld(scene, store) {
      * Adds something that is not a body, such as a spacecraft, so it can be
      * focused, flown to and labelled like one. `object` is
      * { id, view, radiusKm, frameDistanceKm, compute(jd, t, planets) → scene-frame km,
-     *   trueHeliocentricKm() }; its view orients itself in view.update. It may
+     *   trueHeliocentricKm() }; its view orients itself in view.update. A view
+     * with a `modelLight` (see createModelLight) is dimmed behind planets and moons,
+     * unless the object says it `lightsItself`. It may
      * give arrivalDir(towardSun), where a flight to it should view it from, and
      * standsOn(), the body it stands on, if any.
      */
@@ -211,6 +234,7 @@ export function createWorld(scene, store) {
         if (id === 'sun') view.group.scale.setScalar(sunScale);
       }
       placeShadows();
+      shadeObjects();
       sunPosUnits.copy(views.get('sun').group.position);
       camera.updateMatrixWorld();
       for (const view of views.values()) view.group.updateMatrixWorld(true);

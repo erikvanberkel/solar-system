@@ -508,6 +508,14 @@ on the elevation sources listed in `textures/CREDITS.md`.
   from where everything truly is, in either scale, so in the viewable scale, where the
   Moon is drawn close to Earth, eclipses still come only when they really do. A moon's
   shadow on another moon, or on Saturn's rings, is not drawn.
+- Shadows on spacecraft. A model shades itself: Webb's telescope lies in the dark
+  behind its sunshield, the back of Voyager and Cassini behind their dishes, a rover's
+  deck under its mast. On Mars the rover's shadow lies on the ground beside it, lit a
+  little by the sky, also when you ride on board. A craft goes dark where a planet or a
+  major moon stands between it and the Sun, worked out from where everything truly is:
+  Cassini in Saturn's shadow (15 September 2006, 08:00 to 22:00 UTC), a rover at night.
+  Only the model largest on screen has its own shadow worked out, and rings shade no
+  spacecraft.
 - Io, from NASA's global colour map, on its 42-hour orbit (within 0.1° of JPL's
   positions on the dates tested, 1979–2027), at its true distance from Jupiter in both
   scales. The map is small (1440 × 720), soft up close and blurred over part of one

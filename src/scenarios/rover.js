@@ -12,6 +12,7 @@ import { createFlightPath } from '../scene/flightPath.js';
 import { createRoverView } from '../scene/roverView.js';
 import { createSmoothLine } from '../scene/smoothLine.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
+import { createModelLight } from '../scene/modelShadow.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, formatThousands } from '../ui/format.js';
 import {
@@ -67,6 +68,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
   let path = null; // the flight to Mars
   let route = null; // the drive, a line in the ground's group
   let ground = null; // the crater's ground, while the scenario runs
+  const light = createModelLight(); // one light for the rover, the craft that flew it and the ground it stands on
   let heightM = () => 0; // its height at a latitude and longitude, kept once it has been read
   let hold = null; // the light at the rover
   let list = [];
@@ -142,7 +144,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
 
   async function load() {
     const [data, model, cruiseModel] = await Promise.all([
-      fetchJson(mission.dataUrl), loadSpacecraftModel(mission.modelUrl), loadSpacecraftModel('models/cruise'),
+      fetchJson(mission.dataUrl), loadSpacecraftModel(mission.modelUrl, light), loadSpacecraftModel('models/cruise', light),
     ]);
     rover = createRover(data, { groundM: (lat, lon) => heightM(lat, lon), mastM });
     hold = createLightHold({ site: rover.site });
@@ -182,7 +184,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
 
   /** Sets the crater's ground into Mars. Done at every start: the ground is let go of when the scenario stops. */
   async function layGround() {
-    const laid = await fetchCraterGround(store, mission.crater);
+    const laid = await fetchCraterGround(store, mission.crater, light);
     await laid.load();
     ground = laid;
     heightM = laid.heightM;

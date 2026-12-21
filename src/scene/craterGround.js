@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addShaderPatch } from './atmosphere.js';
+import { addModelLight } from './modelShadow.js';
 import { KM_PER_UNIT } from './units.js';
 import { fetchJson, fetchOk } from '../fetchFile.js';
 import { capFor, bodyPointKm } from '../astro/marsFixed.js';
@@ -58,6 +59,9 @@ function skirtGeometry(points, centreKm, dropKm) {
   return geometry;
 }
 
+// The share of the sunlight that Mars's dusty sky still sheds into a shadow on the ground.
+const SKYLIGHT = 0.3;
+
 /** A grid with every other row and column left out. */
 const halved = (grid) => ({ ...grid, cols: (grid.cols + 1) / 2, rows: (grid.rows + 1) / 2 });
 
@@ -72,8 +76,10 @@ const halved = (grid) => ({ ...grid, cols: (grid.cols + 1) / 2, rows: (grid.rows
  *  - `patchCentreKm`: the group's place in Mars's body frame;
  *  - `release()`: frees the meshes and the pictures.
  * A device short of memory gets the smaller picture and every other height.
+ * `light`, if given, is the light of the rover that stands on the patch (see
+ * createModelLight): its shadow falls on the ground.
  */
-export function createCraterGround({ store, header, heights }) {
+export function createCraterGround({ store, header, heights, light = null }) {
   const { patch, ring } = header;
   const ground = createGroundHeights(header, heights);
   const ringHeightM = gridSampler(ring, heights, patch.cols * patch.rows);
@@ -109,6 +115,7 @@ export function createCraterGround({ store, header, heights }) {
     // The patch, and a skirt round its edge.
     const patchGrid = small ? halved(patch) : patch;
     const patchMaterial = new THREE.MeshStandardMaterial({ map: patchMap, roughness: 1, metalness: 0 });
+    if (light) addModelLight(patchMaterial, light, { sunlight: false, skylight: SKYLIGHT });
     const patchGeometry = gridGeometry(patchGrid, ground.heightM, patchCentreKm);
     mesh(patchGeometry, patchMaterial);
     mesh(skirtGeometry(edgePoints(patchGrid, patchGeometry), patchCentreKm, PATCH_SKIRT_KM), patchMaterial);
@@ -165,9 +172,9 @@ export function createCraterGround({ store, header, heights }) {
   };
 }
 
-/** The bundled ground of a crater ('gale', 'jezero'), read and ready to load. */
-export async function fetchCraterGround(store, crater) {
+/** The bundled ground of a crater ('gale', 'jezero'), read and ready to load; `light` as for createCraterGround. */
+export async function fetchCraterGround(store, crater, light = null) {
   const header = await fetchJson(`data/ground/${crater}.json`);
   const bytes = await (await fetchOk(`data/${header.heights}`)).arrayBuffer();
-  return createCraterGround({ store, header, heights: new Int16Array(bytes) });
+  return createCraterGround({ store, header, heights: new Int16Array(bytes), light });
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
+import { addModelLight, createModelLight } from './modelShadow.js';
 import { fetchJson, fetchOk } from '../fetchFile.js';
 
 function loadTexture(url) {
@@ -37,8 +38,10 @@ export async function loadModelBuffers(baseUrl) {
  * Loads a spacecraft model (see loadModelBuffers), with a material per group.
  * A material may name a texture file beside the model.
  * `parts` names sets of materials that can be hidden together (Cassini's Huygens probe).
+ * `light` is the light its materials are lit by (see createModelLight): its own,
+ * unless it is to share one with another model. `sphere` holds the model, in its metres.
  */
-export async function loadSpacecraftModel(baseUrl) {
+export async function loadSpacecraftModel(baseUrl, light = createModelLight()) {
   const { header, position, normal, uv, index } = await loadModelBuffers(baseUrl);
   const folder = baseUrl.slice(0, baseUrl.lastIndexOf('/') + 1);
   const maps = await Promise.all(header.materials.map((m) => (m.map ? loadTexture(folder + m.map) : null)));
@@ -51,7 +54,7 @@ export async function loadSpacecraftModel(baseUrl) {
   const materials = header.materials.map((m, i) => {
     // Darkened a little: at full strength the sunlit side is bright enough to trip the Sun's bloom.
     const color = new THREE.Color(m.color[0], m.color[1], m.color[2]).multiplyScalar(0.68);
-    return new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshStandardMaterial({
       color,
       map: maps[i],
       metalness: m.metalness,
@@ -60,8 +63,12 @@ export async function loadSpacecraftModel(baseUrl) {
       emissive: color.clone().multiplyScalar(0.035),
       side: THREE.DoubleSide,
     });
+    addModelLight(material, light);
+    return material;
   });
-  return { mesh: new THREE.Mesh(geometry, materials), radiusM: header.radiusM, parts: header.parts ?? {} };
+  geometry.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geometry, materials);
+  return { mesh, radiusM: header.radiusM, parts: header.parts ?? {}, light, sphere: geometry.boundingSphere };
 }
 
 /**
@@ -86,6 +93,8 @@ export function createSpacecraftView({ id, name, color, model, magnify }) {
     body: { name, color },
     group,
     mesh: model.mesh,
+    modelLight: model.light,
+    shadowCaster: { root: model.mesh, centre: model.sphere.center, radius: model.sphere.radius },
     pickables: [],
     /** Hidden objects get no label. */
     hidden: true,

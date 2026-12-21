@@ -68,6 +68,8 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
         return [0, 1, 2].map((k) => earth[k] + geoKm[k]);
       },
       trueHeliocentricKm: () => truePos,
+      // In Earth's shadow it dims by its own sum (update, below), which knows its orbit's sunsets to the second.
+      lightsItself: true,
     });
     labels.add(ID, view);
   }

@@ -11,7 +11,8 @@ const METRE = 1 / 1000 / KM_PER_UNIT; // one metre in scene units
  * its 'ground' phase it shows the rover (`model`: origin where its wheels meet
  * the ground, +Y up, +Z forward, metres). The view's place is then the top of
  * the rover's mast, `mastM` above the ground: the rover hangs that far below
- * it, and grows from the ground up when it is drawn larger than life.
+ * it, and grows from the ground up when it is drawn larger than life. The two
+ * models are lit by one light (`model.light`, see createModelLight).
  */
 export function createRoverView({ id, name, color, model, cruiseModel, mastM }) {
   const group = new THREE.Group();
@@ -34,6 +35,8 @@ export function createRoverView({ id, name, color, model, cruiseModel, mastM }) 
   const y = new THREE.Vector3(), x = new THREE.Vector3(), z = new THREE.Vector3();
   const basis = new THREE.Matrix4();
   const NORTH = new THREE.Vector3(0, 1, 0);
+  const casterOf = (m) => ({ root: m.mesh, centre: m.sphere.center, radius: m.sphere.radius });
+  const casters = { cruise: casterOf(cruiseModel), ground: casterOf(model) };
 
   return {
     id,
@@ -41,6 +44,10 @@ export function createRoverView({ id, name, color, model, cruiseModel, mastM }) 
     group,
     get mesh() {
       return phase === 'cruise' ? cruiseModel.mesh : model.mesh;
+    },
+    modelLight: model.light,
+    get shadowCaster() {
+      return casters[phase];
     },
     pickables: [],
     /** Hidden objects get no label. */
