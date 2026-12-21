@@ -1,5 +1,8 @@
+import * as THREE from 'three';
 import { createPathLine } from './pathLine.js';
+import { createPathRefiner } from './pathRefine.js';
 import { turnDeg, piecesFor } from './pathCorners.js';
+import { KM_PER_UNIT } from './units.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { mapHeliocentric } from '../scale.js';
@@ -11,6 +14,11 @@ for (let k = 0; k <= 21; k++) FINE_STEPS_DAYS.push(2 ** k / 86400, -(2 ** k) / 8
 FINE_STEPS_DAYS.sort((a, b) => a - b);
 const MAX_GAPS = 8;
 const MAX_EXTRA = 16384; // points a frame may add where the path turns sharply
+const MAX_REFINED = 4096; // points a frame may add where the line as seen still shows corners
+const NEW_PER_FRAME = 300; // of those, how many may be worked out afresh in one frame: the rest are kept from earlier frames
+const KEPT_MAX = 20000;
+
+const viewProjection = new THREE.Matrix4();
 
 /**
  * A flight's whole path (see createFlight) drawn through the system: bright
@@ -18,7 +26,10 @@ const MAX_EXTRA = 16384; // points a frame may add where the path turns sharply
  * mapped when first drawn at a scale and kept until the scale changes; the
  * points around now are worked out every frame. Where the path turns sharply
  * at a sample, the stretches either side of it get points in between, so a
- * tight pass looks like a curve and not like corners. Where the bodies the
+ * tight pass looks like a curve and not like corners. How sharp a bend looks
+ * also depends on the view (a camera following the spacecraft sees its path
+ * almost end-on), so each frame the line gets more points wherever it strays
+ * visibly from the curve as the camera sees it (see createPathRefiner). Where the bodies the
  * flight passes (`flight.bodyIds`) were at each sample does not change with
  * the scale, so it is kept, and a change of scale only maps the samples again.
  * `shows(sampleJd, jd)`, if
@@ -42,7 +53,13 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
   const between = new Array(n); // the points between samples i and i + 1, as displayed at scale betweenT[i]
   const betweenT = new Float64Array(n).fill(-1);
   const planetsAt = new Array(n); // where the flight's bodies were at sample i, once asked for
-  const path = createPathLine({ color, capacity: n + MAX_EXTRA + FINE_STEPS_DAYS.length + 2 * MAX_GAPS });
+  const room = n + MAX_EXTRA + FINE_STEPS_DAYS.length + MAX_REFINED;
+  const path = createPathLine({ color, capacity: room + 2 * MAX_GAPS });
+  const refiner = createPathRefiner(room);
+  // The points added for the view, by their times: as displayed at scale refinedT, like `shown`.
+  const refined = new Map();
+  let refinedT = -1;
+  const unitsOut = [0, 0, 0];
 
   function samplePlanets(i) {
     if (!planetsAt[i]) {
@@ -86,30 +103,38 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
 
   return {
     line: path.line,
-    /** Redraws the path for time jd at scale t; nowKm is where the spacecraft is drawn (scene-frame km). */
-    draw(jd, t, originKm, nowKm) {
+    /**
+     * Redraws the path for time jd at scale t; nowKm is where the spacecraft
+     * is drawn (scene-frame km). `seenBy` is { camera, widthPx, heightPx }:
+     * the camera and the size of its picture, for which the line is smoothed.
+     */
+    draw(jd, t, originKm, nowKm, seenBy = null) {
       const times = flight.times;
       const bodyNow = carried ? eclToScene(mapHeliocentric(heliocentricPositions(jd)[carried.body], t)) : null;
+      /** A point kept less `w` of where the carrying body was, put back by where the body is now: scene units from the origin. */
+      const units = (km, w) => {
+        for (let k = 0; k < 3; k++) unitsOut[k] = (km[k] + (w > 0 ? w * bodyNow[k] : 0) - originKm[k]) / KM_PER_UNIT;
+        return unitsOut;
+      };
       let skipped = false;
-      /** Adds a point kept less `w` of where the carrying body was: put back by where the body is now. */
-      const add = (km, w, aheadDays) => {
-        if (skipped) path.gap();
+      const add = (km, w, pointJd) => {
+        const at = units(km, w);
+        refiner.add(pointJd, at[0], at[1], at[2], skipped);
         skipped = false;
-        path.push(w > 0 ? [km[0] + w * bodyNow[0], km[1] + w * bodyNow[1], km[2] + w * bodyNow[2]] : km, originKm, aheadDays);
       };
       const consider = (i) => {
-        if (shows(times[i], jd)) add(sample(i, t), sampleWeight[i], times[i] - jd);
+        if (shows(times[i], jd)) add(sample(i, t), sampleWeight[i], times[i]);
         else skipped = true;
       };
-      path.begin();
+      refiner.begin();
       let f = 0;
       // The points around now that come before limitJd.
       const fineBefore = (limitJd) => {
         for (; f < FINE_STEPS_DAYS.length && jd + FINE_STEPS_DAYS[f] <= limitJd; f++) {
           const offset = FINE_STEPS_DAYS[f];
           const w = weight(jd + offset);
-          if (offset === 0) add(nowKm, 0, 0);
-          else if (shows(jd + offset, jd)) add(pointAt(jd + offset, t, heliocentricPositions(jd + offset), w), w, offset);
+          if (offset === 0) add(nowKm, 0, jd);
+          else if (shows(jd + offset, jd)) add(pointAt(jd + offset, t, heliocentricPositions(jd + offset), w), w, jd + offset);
           else skipped = true;
         }
       };
@@ -123,10 +148,40 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
         extra += points.length;
         for (const p of points) {
           fineBefore(p.jd);
-          add(p.km, p.w, p.jd - jd);
+          add(p.km, p.w, p.jd);
         }
       }
       fineBefore(Infinity);
+
+      if (seenBy) {
+        if (refinedT !== t || refined.size > KEPT_MAX) refined.clear();
+        refinedT = t;
+        let fresh = 0;
+        seenBy.camera.updateMatrixWorld();
+        viewProjection.multiplyMatrices(seenBy.camera.projectionMatrix, seenBy.camera.matrixWorldInverse);
+        refiner.refine({
+          matrix: viewProjection.elements,
+          width: seenBy.widthPx,
+          height: seenBy.heightPx,
+          pointAt(pointJd) {
+            let kept = refined.get(pointJd);
+            if (!kept) {
+              if (fresh >= NEW_PER_FRAME) return null;
+              fresh++;
+              const w = weight(pointJd);
+              kept = { km: pointAt(pointJd, t, heliocentricPositions(pointJd), w), w };
+              refined.set(pointJd, kept);
+            }
+            return units(kept.km, kept.w);
+          },
+        });
+      }
+
+      path.begin();
+      refiner.each((pointJd, x, y, z, breakBefore) => {
+        if (breakBefore) path.gap();
+        path.pushUnits(x, y, z, pointJd - jd);
+      });
       path.end();
     },
   };

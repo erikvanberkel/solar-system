@@ -148,7 +148,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       if (controller.focusId === id) controller.focus(planet);
     },
 
-    update({ jd }) {
+    update({ jd, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
       const { view, path } = craft;
       hold.update();
       autoPace.update(jd);
@@ -170,7 +170,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       if (controller.firstPerson && facing === 'next' && stopBody() !== facedTarget) setFacing('next');
 
       [pathFrom, pathTo] = orbitPathWindow(flight.passes, jd, cruiseEnd, flight.endJd);
-      path.draw(jd, world.t, controller.originKm, world.positionKm(id));
+      path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

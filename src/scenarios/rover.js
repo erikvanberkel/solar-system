@@ -288,7 +288,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
       if (running) hold.steer(clockToSteer);
     },
 
-    update({ jd, dt }) {
+    update({ jd, dt, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
       cameraHold.update();
       autoPace.update(driveJd());
       const landed = onGround(jd);
@@ -317,7 +317,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
       mars().atmosphere?.setStrength(landed ? t : 1);
 
       path.line.visible = !landed;
-      if (!landed) path.draw(jd, world.t, controller.originKm, world.positionKm(id));
+      if (!landed) path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

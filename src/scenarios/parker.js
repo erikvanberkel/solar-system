@@ -124,7 +124,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       if (controller.focusId === ID) controller.focus('earth');
     },
 
-    update({ jd }) {
+    update({ jd, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
       const { view, path } = craft;
       hold.update();
       autoPace.update(jd);
@@ -139,7 +139,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       // On to the next stop: turn to it smoothly rather than jump.
       if (controller.firstPerson && facing === 'next' && nextStop(parker.events, jd).body !== facedTarget) setFacing('next');
 
-      path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
+      path.draw(jd, world.t, controller.originKm, world.positionKm(ID), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

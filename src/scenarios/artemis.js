@@ -154,7 +154,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
       if (controller.focusId === ID) controller.focus('earth');
     },
 
-    update({ jd }) {
+    update({ jd, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
       hold.update();
       autoPace.update(jd);
 
@@ -171,7 +171,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
       swing.update(bodyDir);
       view.mesh.visible = !cameraAboard(view, camera, controller);
 
-      path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
+      path.draw(jd, world.t, controller.originKm, world.positionKm(ID), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

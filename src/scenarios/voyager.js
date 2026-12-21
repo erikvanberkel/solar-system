@@ -127,14 +127,14 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       if (controller.focusId === id) controller.focus('earth');
     },
 
-    update({ jd }) {
+    update({ jd, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
       const { view, path } = craft;
       autoPace.update(jd);
       view.pointAt(toEarth.subVectors(world.views.get('earth').group.position, view.group.position));
       view.mesh.visible = !cameraAboard(view, camera, controller);
       if (controller.firstPerson && (facing === 'planet' || facing === 'next') && planetAhead() !== facedTarget) setFacing(facing);
 
-      path.draw(jd, world.t, controller.originKm, world.positionKm(id));
+      path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

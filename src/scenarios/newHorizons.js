@@ -128,7 +128,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
       if (controller.focusId === ID) controller.focus('earth');
     },
 
-    update({ jd }) {
+    update({ jd, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
       const { view, path } = craft;
       hold.update();
       autoPace.update(jd);
@@ -140,7 +140,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
       const stopChanged = (facing === 'stop' || facing === 'next') && nextStop(nh.events, jd).body !== facedTarget;
       if (controller.firstPerson && (stopChanged || (facing === 'next' && pastLastStop(jd)))) setFacing(facing);
 
-      path.draw(jd, world.t, controller.originKm, world.positionKm(ID));
+      path.draw(jd, world.t, controller.originKm, world.positionKm(ID), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

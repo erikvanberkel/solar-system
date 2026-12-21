@@ -31,6 +31,18 @@ export function createPathLine({ color, capacity }) {
     shown[count] = on;
     count++;
   }
+  /** Adds a point given in scene units from the floating origin, and its time relative to now. */
+  function pushUnits(x, y, z, aheadDays) {
+    if (count + (broken ? 3 : 1) > capacity) return;
+    if (broken) {
+      // The last point again and this one, both unshown: the segment between them is not drawn.
+      const k = 3 * (count - 1);
+      put(positions[k], positions[k + 1], positions[k + 2], ahead[count - 1], 0);
+      put(x, y, z, aheadDays, 0);
+      broken = false;
+    }
+    put(x, y, z, aheadDays, 1);
+  }
   return {
     line,
     /** Starts a new frame's worth of points. */
@@ -44,19 +56,9 @@ export function createPathLine({ color, capacity }) {
     },
     /** Adds a point: scene-frame km, the floating origin in km, and its time relative to now. */
     push(pKm, originKm, aheadDays) {
-      if (count + (broken ? 3 : 1) > capacity) return;
-      const x = (pKm[0] - originKm[0]) / KM_PER_UNIT;
-      const y = (pKm[1] - originKm[1]) / KM_PER_UNIT;
-      const z = (pKm[2] - originKm[2]) / KM_PER_UNIT;
-      if (broken) {
-        // The last point again and this one, both unshown: the segment between them is not drawn.
-        const k = 3 * (count - 1);
-        put(positions[k], positions[k + 1], positions[k + 2], ahead[count - 1], 0);
-        put(x, y, z, aheadDays, 0);
-        broken = false;
-      }
-      put(x, y, z, aheadDays, 1);
+      pushUnits((pKm[0] - originKm[0]) / KM_PER_UNIT, (pKm[1] - originKm[1]) / KM_PER_UNIT, (pKm[2] - originKm[2]) / KM_PER_UNIT, aheadDays);
     },
+    pushUnits,
     end() {
       smooth.commit(count);
     },
