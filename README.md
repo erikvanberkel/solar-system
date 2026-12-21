@@ -603,6 +603,9 @@ on the elevation sources listed in `textures/CREDITS.md`.
   textures as WebP.
 - `scripts/build-cruise-model.mjs` builds the cruise stage and shell that carry the
   rovers to Mars (`models/cruise.*`) from their published dimensions.
+- `scripts/convert-rover-model.mjs` turned NASA's models of the two rovers into
+  `models/curiosity.*` and `models/perseverance.*`, their textures as WebP: each stood
+  on its wheels at the origin and thinned to about 2 MB, Perseverance with its mast raised.
 - `scripts/convert-messenger-model.mjs` turned NASA's MESSENGER model into
   `models/messenger.*`, its textures as WebP, turned so that its sunshade is on the
   axis the app points a spacecraft by.
@@ -687,7 +690,8 @@ the one hook a scenario has on the clock (`steerClock`).
   dates by the Mars24 algorithm (Allison & McEwen 2000, NASA GISS). Milestones:
   NASA/JPL-Caltech. The ground of Gale and Jezero: USGS Astrogeology, from HiRISE
   (NASA/JPL/University of Arizona) and CTX (NASA/JPL/MSSS); see `textures/CREDITS.md`.
-  The cruise stage and shell are made for the app.
+  Models: "Curiosity Rover 3D Model" (NASA/JPL-Caltech, mars.nasa.gov) and "Mars 2020
+  Perseverance Rover" from NASA 3D Resources. The cruise stage and shell are made for the app.
 - Artemis I trajectory: NASA/JSC as-flown navigation data via NASA/JPL Horizons. Milestones:
   NASA. The Orion model is made for the app.
 - Titan's map is a plain haze made for the app: in visible light that is all there is to see.

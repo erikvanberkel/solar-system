@@ -1,0 +1,141 @@
+{
+ "source": "NASA/JPL-Caltech, \"Curiosity Rover 3D Model\" (mars.nasa.gov)",
+ "units": "metres; the origin where the wheels meet the ground, +Y up, +Z forward",
+ "radiusM": 3.05,
+ "vertexCount": 59798,
+ "indexCount": 153759,
+ "normalsOffset": 717576,
+ "uvsOffset": 896972,
+ "indicesOffset": 1375356,
+ "materials": [
+  {
+   "name": "wheels",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0.5,
+   "roughness": 0.5,
+   "map": "curiosity-tex-03.webp"
+  },
+  {
+   "name": "tex_02",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "curiosity-tex-02.webp"
+  },
+  {
+   "name": "tex_01",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "curiosity-tex-01.webp"
+  },
+  {
+   "name": "parts_AO",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0.5,
+   "roughness": 0.75,
+   "map": "curiosity-parts-ao.webp"
+  },
+  {
+   "name": "tex_03",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0.5,
+   "roughness": 0.7,
+   "map": "curiosity-tex-03.webp"
+  },
+  {
+   "name": "tex_05",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.5,
+   "map": "curiosity-tex-05.webp"
+  },
+  {
+   "name": "tex_04",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0.5,
+   "roughness": 0.75,
+   "map": "curiosity-tex-04.webp"
+  },
+  {
+   "name": "internals",
+   "color": [
+    0.8041,
+    0.7515,
+    0.6061
+   ],
+   "metalness": 0,
+   "roughness": 0.5
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 34416,
+   "material": 0
+  },
+  {
+   "start": 34416,
+   "count": 23379,
+   "material": 1
+  },
+  {
+   "start": 57795,
+   "count": 18336,
+   "material": 2
+  },
+  {
+   "start": 76131,
+   "count": 8811,
+   "material": 3
+  },
+  {
+   "start": 84942,
+   "count": 26454,
+   "material": 4
+  },
+  {
+   "start": 111396,
+   "count": 6426,
+   "material": 5
+  },
+  {
+   "start": 117822,
+   "count": 34287,
+   "material": 6
+  },
+  {
+   "start": 152109,
+   "count": 1650,
+   "material": 7
+  }
+ ]
+}
