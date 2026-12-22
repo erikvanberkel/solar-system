@@ -28,7 +28,8 @@ from the internet.
 
 Tablets and phones would run out of memory on the largest maps, so there they stop at
 4096 pixels, which leaves Earth, the Moon, Mercury, Mars and a few others on their
-small maps, and the picture is drawn a little less finely. Add `?lite` to the address
+small maps, and the picture is drawn a little less finely. Every body starts on a
+still smaller map there, and gets a sharper one when you fly to it. Add `?lite` to the address
 to try this on a computer, or `?full` to lift the limit.
 
 ## Controls

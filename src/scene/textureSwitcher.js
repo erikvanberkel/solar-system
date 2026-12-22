@@ -1,10 +1,14 @@
+/** Added to a start map's path: that map at its full size, where the start maps are shrunk. */
+export const FULL_SIZE = '#full';
+
 /** Select the largest available map supported by the device. */
 function bestPath(set, store) {
-  return [store.ultra && set.ultra, set.hi, set.medium].find((path) => {
+  const larger = [store.ultra && set.ultra, set.hi, set.medium].find((path) => {
     if (!path) return false;
     const width = path.includes('/16k_') ? 16384 : path.includes('/4k_') ? 4096 : 8192;
     return store.maxSize >= width;
   });
+  return larger ?? (store.shrinks ? set.lo + FULL_SIZE : undefined);
 }
 
 /** Switch slots together, keeping only one load or release operation in flight. */

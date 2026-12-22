@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { createRenderer } from './scene/renderer.js';
-import { createStarfield, setStarfieldTexture } from './scene/starfield.js';
+import { createStarfield } from './scene/starfield.js';
 import { createTextureStore } from './scene/textures.js';
+import { FULL_SIZE } from './scene/textureSwitcher.js';
 import { createWorld } from './scene/world.js';
 import { createModelShadows } from './scene/modelShadow.js';
 import { BODIES, BODY_BY_ID } from './data/bodies.js';
@@ -31,7 +32,7 @@ import { createPerseveranceScenario } from './scenarios/perseverance.js';
 import { deviceLimits } from './device.js';
 import { showFailure } from './ui/failure.js';
 
-const MILKY_WAY_LO = '2k/2k_starmap.jpg';
+const MILKY_WAY_LO = '2k/2k_starmap.jpg' + FULL_SIZE;
 const MILKY_WAY_HI = '8k/8k_starmap.jpg';
 
 function initialTexturePaths() {
@@ -60,7 +61,8 @@ async function main() {
 
   const store = createTextureStore(view.renderer, { ...limits, ultra: new URLSearchParams(location.search).has('ultra') });
   await store.loadAll(initialTexturePaths(), showProgress);
-  createStarfield(scene, store.get(MILKY_WAY_LO));
+  const starfield = createStarfield(scene, view.renderer, store);
+  starfield.show(MILKY_WAY_LO);
 
   const world = createWorld(scene, store);
   // A device short of memory gets a coarser picture of a model's shadow.
@@ -144,7 +146,7 @@ async function main() {
 
   document.getElementById('loading').classList.add('done');
   if (store.maxSize >= 8192) {
-    store.loadOne(MILKY_WAY_HI).then((tex) => setStarfieldTexture(scene, tex)).catch(() => {});
+    store.loadOne(MILKY_WAY_HI).then(() => starfield.show(MILKY_WAY_HI)).catch(() => {});
   }
   window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, smallMoons, scale, toggleScale, ui, scenarios, links };
 

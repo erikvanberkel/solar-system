@@ -8,6 +8,7 @@ import {
   createGroundHeights, gridSampler, gridPositions, gridTriangles, gridEdge, circleDeg, distanceKm,
 } from '../astro/craterGround.js';
 
+const SMALL_PICTURE_PX = 2048; // the ground pictures, on a device short of memory
 const PATCH_SKIRT_KM = 0.05; // hangs from the patch's edge, over any crack between it and the ring
 const RING_SKIRT_KM = 0.2; // hangs from the ring's edge, over the globe's sag between its corners
 const RING_EDGE_POINTS = 720;
@@ -110,7 +111,8 @@ export function createCraterGround({ store, header, heights, light = null }) {
   }
 
   async function load() {
-    const [patchMap, ringMap] = await Promise.all([store.loadOne(patchPicture), store.loadOne(ring.picture)]);
+    const size = small ? { width: SMALL_PICTURE_PX } : {};
+    const [patchMap, ringMap] = await Promise.all([store.loadOne(patchPicture, size), store.loadOne(ring.picture, size)]);
 
     // The patch, and a skirt round its edge.
     const patchGrid = small ? halved(patch) : patch;

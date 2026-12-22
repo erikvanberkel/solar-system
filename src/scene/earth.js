@@ -124,6 +124,7 @@ export function createEarthView(body, store) {
   view.cloudMaterial = cloudMaterial;
   view.uniforms = uniforms;
   view.slots.push({ set: t.normal, apply: (tex) => { material.normalMap = tex; } });
+  view.slots.push({ set: t.specular, apply: (tex) => { uniforms.specMap.value = tex; } });
   view.slots.push({ set: t.night, apply: (tex) => { uniforms.nightMap.value = tex; } });
   view.slots.push({ set: t.clouds, apply: (tex) => { cloudMaterial.alphaMap = tex; uniforms.cloudMap.value = tex; } });
 

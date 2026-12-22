@@ -5,14 +5,26 @@ import { SKY_TILT_X_RAD } from '../astro/frames.js';
 const INTENSITY = 0.55;
 
 /** The Milky Way and the stars at infinity, as they really lie around the planets. */
-export function createStarfield(scene, texture) {
-  setStarfieldTexture(scene, texture);
+export function createStarfield(scene, renderer, store) {
+  let sky = null;
   scene.backgroundIntensity = INTENSITY;
   scene.backgroundRotation.set(SKY_TILT_X_RAD, 0, 0);
-}
 
-export function setStarfieldTexture(scene, texture) {
-  texture.mapping = THREE.EquirectangularReflectionMapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  scene.background = texture;
+  return {
+    /**
+     * Shows a loaded star map. The sky is drawn from a cube made of it. three.js
+     * would make that cube itself, but would keep the map as well, and a depth
+     * buffer for each of the cube's sides: more than the cube takes.
+     */
+    show(path) {
+      const map = store.get(path);
+      const cube = new THREE.WebGLCubeRenderTarget(map.image.height, { depthBuffer: false });
+      map.mapping = THREE.EquirectangularReflectionMapping;
+      cube.fromEquirectangularTexture(renderer, map);
+      scene.background = cube.texture;
+      sky?.dispose();
+      sky = cube;
+      store.release(path);
+    },
+  };
 }
