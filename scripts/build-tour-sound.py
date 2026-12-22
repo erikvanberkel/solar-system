@@ -6,8 +6,8 @@ sounds/voyager1-tour.json, which says what is spoken when (a test compares it wi
     env/Scripts/python scripts/build-tour-sound.py <folder>
 
 The folder keeps the voice model and NASA's recordings; what is missing there is
-downloaded (about 360 MB). The narrator is the voice "bm_george" of Kokoro-82M, a
-free text-to-speech model that runs on this computer. The launch is NASA's recording
+downloaded (about 360 MB). The narrator is a blend of two voices of Kokoro-82M, a free
+text-to-speech model that runs on this computer. The launch is NASA's recording
 of a space shuttle and of an Atlas V; the swell under it is made here. Needs Node.js too,
 for the captions (scripts/tour-lines.mjs). Run it again whenever a caption changes.
 """
@@ -30,7 +30,12 @@ SOURCES = {
     'shuttle.mp3': NASA + '590189main_ringtone_131_launchNats.mp3',
     'atlas.mp3': NASA + '590329main_ringtone_SDO_launchNats.mp3',
 }
-VOICE, LANGUAGE, SPEED = 'bm_george', 'en-gb', 0.92
+# A calm older man, as in a nature film: slow, warm and close by.
+VOICES = {'bm_george': 0.5, 'bm_lewis': 0.5}  # how much of each
+LANGUAGE = 'en-gb'
+SPEED = 0.82
+PITCH = 0.98
+REST = 0.45  # the silence at a … in a line
 AFTER_CAPTION = 0.3  # the voice starts this long after its caption shows
 PAUSE = 0.15  # and is done at least this long before the next caption, or the shot's end
 
@@ -130,24 +135,44 @@ def swell(t, rng):
     return wet * 0.085 / np.sqrt((wet[4 * R:14 * R] ** 2).mean())
 
 
+def warm(x):
+    """A voice close to the microphone, in a small quiet room."""
+    n = 2 * len(x) + R
+    f = np.fft.rfftfreq(n, 1 / R)
+    m = R // 2
+    room = np.random.default_rng(3).standard_normal(m) * np.exp(-9 * np.arange(m) / R)
+    room *= 0.05 / np.sqrt((room ** 2).sum())
+    room[0] += 1
+    return np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(room, n) * (1 + 0.45 / (1 + (f / 230) ** 4)), n)[:len(x)]
+
+
+def say(kokoro, style, text):
+    """One phrase, at rate R, without the silence round it."""
+    sound = kokoro.tokenizer.phonemize(text, LANGUAGE)
+    for wrong, right in SOUNDS.items():
+        sound = sound.replace(wrong, right)
+    if '--sounds' in sys.argv:
+        print(sound)
+    x, rate = kokoro.create(sound, voice=style, speed=SPEED / PITCH, is_phonemes=True)
+    loud = np.flatnonzero(np.abs(x) > 1e-3)
+    x = x[loud[0]:loud[-1] + 1]
+    step = PITCH * rate / R
+    return np.interp(np.arange(int(len(x) / step)) * step, np.arange(len(x)), x)
+
+
 def narrate(folder, script):
     """The spoken lines laid in time, and when each starts and ends."""
     kokoro = Kokoro(str(folder / 'kokoro.onnx'), str(folder / 'voices.bin'))
+    style = sum(kokoro.get_voice_style(name) * share for name, share in VOICES.items())
     speech = np.zeros(int(script['seconds'] * R))
     spoken, late = [], []
     for line in script['lines']:
         text = line['text']
         for written, said in SPOKEN.items():
             text = text.replace(written, said)
-        sound = kokoro.tokenizer.phonemize(text, LANGUAGE)
-        for wrong, right in SOUNDS.items():
-            sound = sound.replace(wrong, right)
-        x, rate = kokoro.create(sound, voice=VOICE, speed=SPEED, is_phonemes=True)
-        if '--sounds' in sys.argv:
-            print(sound)
-        loud = np.flatnonzero(np.abs(x) > 1e-3)
-        x = x[loud[0]:loud[-1] + 1]
-        x = np.interp(np.arange(int(len(x) * R / rate)) * rate / R, np.arange(len(x)), x)
+        x = np.zeros(0)
+        for phrase in text.split('…'):
+            x = np.concatenate([x, np.zeros(int(REST * R) if len(x) else 0), say(kokoro, style, phrase.strip())])
         x *= 0.11 / np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
         start = line['at'] + AFTER_CAPTION
         end = start + len(x) / R
@@ -166,6 +191,8 @@ def main():
     fetch(folder)
     script = json.loads(subprocess.run(['node', str(ROOT / 'scripts/tour-lines.mjs')], capture_output=True, check=True, encoding='utf-8').stdout)
     speech, spoken = narrate(folder, script)
+    speech = warm(speech)
+    speech *= 0.11 / np.sqrt((speech[np.abs(speech) > 0.02] ** 2).mean())
 
     n = int(BED_SECONDS * R)
     t = np.arange(n) / R

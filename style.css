@@ -838,6 +838,8 @@ body.touring .labels-layer { visibility: visible; }
 #tour-sound.off .i-cross { display: block; }
 #tour-sound.blocked { background: rgba(143, 184, 255, 0.28); }
 #tour-sound.blocked span { display: block; }
+/* On a phone there is no room for its words next to "Continue" and the bar. */
+@media (max-width: 700px) { #tour.paused #tour-sound.blocked span { display: none; } }
 
 #tour-pause:hover, #tour-sound:hover, #tour-close:hover { background: rgba(255, 255, 255, 0.12); }
 #tour svg { width: 20px; height: 20px; fill: currentColor; }

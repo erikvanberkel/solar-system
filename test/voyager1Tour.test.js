@@ -151,17 +151,17 @@ test('the figures in the captions are those of the flight', () => {
 
   assert.match(text('approach'), /a year and a half/);
   assert.ok(Math.abs((jupiter.jd - voyager.events.launch) / 365.25 - 1.5) < 0.05);
-  assert.match(text('approach'), /eleven times as wide as Earth/);
+  assert.match(text('approach'), /eleven times as wide as Earth/i);
   assert.equal(Math.round(BODY_BY_ID.jupiter.equatorialRadiusKm / BODY_BY_ID.earth.equatorialRadiusKm), 11);
 
   assert.match(text('away'), /Two hours later/);
   for (const u of [0, 1]) assert.ok(Math.abs((shot('away').jd(u) - VOYAGER_1_LIFTOFF_JD) * 24 - 2) < 0.6);
-  assert.match(text('earth-and-moon'), /Two weeks out/);
+  assert.match(text('earth-and-moon'), /in one picture for the first time/);
   jd = shot('earth-and-moon').jd(0);
   assert.ok(Math.abs(jd - VOYAGER_1_LIFTOFF_JD - 14) < 1);
   assert.ok(Math.abs(fromKm('earth') / 11.66e6 - 1) < 0.01, 'as far as NASA gives for the picture');
 
-  assert.match(text('rings'), /under Saturn/);
+  assert.match(text('rings'), /Beneath the rings of Saturn/);
   jd = shot('rings').jd(0.5);
   const pole = sceneBasis(bodyOrientation('saturn', jd)).y;
   const south = sub(positionKm('voyager1'), positionKm('saturn')).reduce((sum, x, k) => sum + x * pole[k], 0);

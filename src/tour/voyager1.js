@@ -79,7 +79,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: (u) => afterLiftoff(liftoffS(u)),
       line: () => '5 September 1977 · 8:56 in the morning',
       note: RECONSTRUCTED,
-      captions: [{ at: 2.2, text: 'Cape Canaveral, 1977. Voyager 1 leaves the ground.' }],
+      captions: [{ at: 2.2, text: 'Cape Canaveral, 1977. A long journey begins.' }],
       pose(u, aspect) {
         const s = liftoffS(u), [, height] = rocketMiddleAt(s);
         // The camera is slow to follow, so the rocket climbs in the picture first.
@@ -91,7 +91,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: (u) => afterLiftoff(climbS(u)),
       line: (u) => { const s = climbS(u); return `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s after lift-off`; },
       note: RECONSTRUCTED,
-      captions: [{ at: 1.1, text: 'Two minutes up, the boosters fall away. The sky is already black.' }],
+      captions: [{ at: 1.1, text: 'Two minutes up, and already the sky is black. The boosters fall away.' }],
       pose(u, aspect) {
         // From ahead and to the south, looking back at it and the coast it left.
         const s = climbS(u), rocket = rocketMiddleAt(s);
@@ -104,7 +104,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       id: 'away', seconds: 7, scale: 1, craft: true, fill: 0.3, bodies: ['earth'],
       jd: between(events.launch + 0.75 * HOUR, events.launch + 1.5 * HOUR),
       line: (u) => `${formatKm(fromEarthKm(mix(events.launch + 0.75 * HOUR, events.launch + 1.5 * HOUR, u)) - 6371)} above Earth`,
-      captions: [{ at: 0.9, text: 'Two hours later, it flies alone. It will never come back.' }],
+      captions: [{ at: 0.6, text: 'Two hours later, Voyager 1 is alone. It will never come back.' }],
       pose: (u, aspect) => overShoulder({
         focus: CRAFT, toFar: from(CRAFT, 'earth'), farAt: [mix(-0.55, -0.7, u), 0.16], nearAt: [mix(0.62, 0.5, u), -0.08], distance: mix(2.7, 3.4, u) * craftKm, fov: 38, aspect,
       }),
@@ -113,7 +113,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       id: 'earth-and-moon', seconds: 8, scale: 1, sky: (u) => mix(1, 0.12, ramp(u, 0.15, 0.6)), bodies: ['earth', 'moon'],
       jd: () => EARTH_AND_MOON_JD,
       line: () => `${date(EARTH_AND_MOON_JD)} · ${formatKm(fromEarthKm(EARTH_AND_MOON_JD))} away`,
-      captions: [{ at: 0.8, text: 'Two weeks out, it looks back. The first picture of its kind: Earth and Moon together.' }],
+      captions: [{ at: 0.8, text: 'It looks back… Earth and Moon, in one picture for the first time.' }],
       pose(u, aspect) {
         const back = from('earth', CRAFT), moon = from('earth', 'moon'), sight = unit(scaled(back, -1));
         // Tilted, as its own picture was, so that the two fill the frame: Earth below, the Moon above and to the right.
@@ -129,8 +129,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: between(events.launch + 1, jupiterJd - 25),
       line: (u) => date(mix(events.launch + 1, jupiterJd - 25, u)),
       captions: [
-        { at: 0.8, text: 'Next stop: Jupiter. All the way, the Sun’s pull bends its path into a curve.' },
-        { at: 8, text: 'The timing is rare. The outer planets line up like this about once in 175 years.' },
+        { at: 0.8, text: 'Ahead lies Jupiter. All the way, the Sun pulls at it, bending its path.' },
+        { at: 8.1, text: 'The outer planets line up like this about once in 175 years.' },
       ],
       pose(u, aspect) {
         const out = ramp(u, 0.42, 0.9);
@@ -142,8 +142,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: between(jupiterJd - 31 * HOUR, jupiterJd - 26 * HOUR),
       line: () => date(jupiterJd - 28 * HOUR),
       captions: [
-        { at: 1.2, text: 'After a year and a half, a point of light grows into a world.' },
-        { at: 7, text: 'Jupiter: eleven times as wide as Earth, and all of it weather.' },
+        { at: 0.9, text: 'For a year and a half, a point of light… And then, a world.' },
+        { at: 7.6, text: 'Jupiter. Eleven times as wide as Earth.' },
       ],
       pose(u, aspect) {
         const dir = turned(unit(from('jupiter', CRAFT)), NORTH, mix(-0.75, -0.42, u));
@@ -156,7 +156,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       line: (u) => { const jd = mix(jupiterJd - 2.6 * HOUR, jupiterJd + 1.7 * HOUR, u); return `${date(jd)} · ${speed(jd)}`; },
       captions: [
         { at: 0.8, text: 'Voyager 1 sweeps past, closer than our Moon is to us.' },
-        { at: 7.2, text: 'In a few hours, it crosses from day into night.' },
+        { at: 7.4, text: 'And in just a few hours, day becomes night.' },
       ],
       pose: (u, aspect) => overShoulder({
         focus: CRAFT, toFar: from(CRAFT, 'jupiter'), farAt: [mix(0.42, -0.42, ease(u)), 0.2], nearAt: [mix(-0.85, 0.85, ease(u)), mix(-0.2, -0.12, u)], distance: mix(5.4, 5, u) * craftKm, fov: 27, aspect,
@@ -167,8 +167,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: between(jupiterJd + 2.7 * HOUR, jupiterJd + 3.1 * HOUR),
       line: (u) => `${formatKm(len(from('io', CRAFT)))} from Io`,
       captions: [
-        { at: 0.7, text: 'Then the moon Io, and the great surprise of the flight.' },
-        { at: 5, text: 'Volcanoes. Nobody had ever seen one erupt beyond Earth.' },
+        { at: 0.6, text: 'But the great surprise… is a moon. Io.' },
+        { at: 5.4, text: 'Volcanoes. No one had ever seen one erupt beyond Earth.' },
       ],
       pose(u, aspect) {
         // From the side where the plume of Pele, the largest it saw, stands out against black space.
@@ -183,7 +183,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       id: 'sunset', seconds: 8, scale: 1, bodies: ['jupiter'],
       jd: between(jupiterJd + 4.36 * HOUR, jupiterJd + 4.66 * HOUR),
       line: () => date(jupiterJd),
-      captions: [{ at: 0.8, text: 'The Sun sets behind Jupiter. For two hours, Voyager 1 flies in its shadow.' }],
+      captions: [{ at: 0.8, text: 'The Sun sets behind Jupiter. For two hours, Voyager 1 flies in shadow.' }],
       pose(u, aspect) {
         const at = from('jupiter', CRAFT);
         const sun = scaled(positionKm('jupiter'), -1);
@@ -195,8 +195,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: slingshotJd,
       line: (u) => `${date(slingshotJd(u))} · ${speed(slingshotJd(u))} round the Sun`,
       captions: [
-        { at: 0.35, text: 'This is the slingshot. Jupiter races round the Sun, and Voyager 1 swings close behind.' },
-        { at: 7.35, text: 'Jupiter drags it along, from 13 to 24 km a second, without fuel.' },
+        { at: 0.3, text: 'The slingshot. Jupiter races round the Sun, and Voyager 1 swings close behind.' },
+        { at: 7.45, text: 'Flung on, from 13 to 24 km a second… without fuel.' },
       ],
       pose(u, aspect) {
         // Held still over the place where the two meet, so that both are seen to move.
@@ -211,7 +211,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       id: 'titan', seconds: 7, scale: 1, bodies: ['titan', 'saturn'],
       jd: between(saturnJd - 18.7 * HOUR, saturnJd - 18.3 * HOUR),
       line: () => date(saturnJd - 18 * HOUR),
-      captions: [{ at: 0.7, text: 'Saturn’s moon Titan. To see it this close, the team gave up Pluto.' }],
+      captions: [{ at: 0.6, text: 'Saturn’s moon Titan. To see it, the team gave up Pluto.' }],
       pose(u, aspect) {
         const dir = unit(add(turned(unit(from('saturn', 'titan')), NORTH, mix(0.5, 0.58, u)), NORTH, 0.05));
         return lookingAt({ focus: 'titan', at: scaled(dir, mix(9600, 8600, u)), place: [mix(-0.78, -0.74, u), 0.02], fov: 34, aspect });
@@ -222,8 +222,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: between(saturnJd - 3.6 * HOUR, saturnJd - 0.7 * HOUR),
       line: (u) => { const jd = mix(saturnJd - 3.6 * HOUR, saturnJd - 0.7 * HOUR, u); return `${date(jd)} · ${speed(jd)}`; },
       captions: [
-        { at: 0.8, text: 'Then down, under Saturn’s rings.' },
-        { at: 4.6, text: 'Here, only the sunlight that filters through them is left.' },
+        { at: 0.7, text: 'And then, down. Beneath the rings of Saturn.' },
+        { at: 5.6, text: 'Here, there is only the light that filters through.' },
       ],
       pose: (u, aspect) => overShoulder({
         focus: CRAFT, toFar: from(CRAFT, 'saturn'), farAt: [mix(-0.3, -0.1, u), mix(0.18, 0.12, u)], nearAt: [mix(0.75, 0.62, u), -0.5], distance: mix(7.5, 6.5, u) * craftKm, fov: mix(46, 62, ease(u)), aspect,
@@ -234,8 +234,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: between(saturnJd + 30 * HOUR, saturnJd + 33 * HOUR),
       line: () => date(saturnJd + 31 * HOUR),
       captions: [
-        { at: 1, text: 'A last look back: Saturn as a crescent.' },
-        { at: 6.6, text: 'From Earth it never looks like this. We only ever see its sunlit side.' },
+        { at: 1, text: 'One last look back. Saturn, as a crescent.' },
+        { at: 6.4, text: 'From Earth, it never looks like this. We see only the sunlit side.' },
       ],
       pose(u, aspect) {
         const dir = unit(from('saturn', CRAFT));
@@ -247,8 +247,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: between(saturnJd + 10, PALE_BLUE_DOT_JD),
       line: (u) => suns(mix(saturnJd + 10, PALE_BLUE_DOT_JD, u)),
       captions: [
-        { at: 0.8, text: 'Saturn bends the path up, out of the plane where the planets circle.' },
-        { at: 6.6, text: 'There is nothing left to visit. From here, it is all distance.' },
+        { at: 0.8, text: 'Saturn bends its path upward, out of the plane of the planets.' },
+        { at: 6.8, text: 'There is nothing left to visit. Only distance.' },
       ],
       pose(u, aspect) {
         const out = unit(positionKm(CRAFT));
@@ -261,8 +261,8 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: () => PALE_BLUE_DOT_JD,
       line: () => `${date(PALE_BLUE_DOT_JD)} · ${(fromEarthKm(PALE_BLUE_DOT_JD) / 1e9).toFixed(0)} billion km from home`,
       captions: [
-        { at: 0.6, text: 'Before its cameras are switched off, it turns round once more.' },
-        { at: 6, text: 'That speck is Earth, the pale blue dot. Everyone you ever heard of lived there.' },
+        { at: 0.7, text: 'One last time, it turns to look back.' },
+        { at: 5.5, text: 'That speck… is Earth. Everyone you have ever heard of lived there.' },
       ],
       pose(u, aspect) {
         const sunward = towardSun(CRAFT), toEarth = unit(from(CRAFT, 'earth')), toNeptune = unit(from(CRAFT, 'neptune'));
@@ -280,7 +280,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       jd: interstellarJd,
       line: (u) => suns(interstellarJd(u)),
       note: 'The bubble’s edge is drawn as a ball; its true shape is not known.',
-      captions: [{ at: 0.8, text: 'In 2012 it leaves the Sun’s bubble: the first spacecraft between the stars.' }],
+      captions: [{ at: 0.8, text: 'In 2012, it leaves the Sun’s bubble… the first spacecraft between the stars.' }],
       pose(u, aspect) {
         const out = unit(positionKm(CRAFT));
         const side = turned(unit([out[0], 0, out[2]]), NORTH, mix(1.2, 1.5, u));
@@ -293,7 +293,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       line: () => `Today · ${(fromEarthKm(nowJd) / 1e9).toFixed(1)} billion km from Earth`,
       captions: [
         { at: 0.8, text: 'Today, even light takes about a day to reach it.' },
-        { at: 5.4, text: 'And after all these years, Voyager 1 still calls home.' },
+        { at: 5.75, text: 'And still… Voyager 1 calls home.' },
       ],
       pose: (u, aspect) => overShoulder({
         focus: CRAFT, toFar: towardSun(CRAFT), farAt: [mix(-0.95, -0.8, u), mix(0.45, 0.4, u)], nearAt: [mix(0.25, 0.4, u), mix(-0.02, -0.05, u)], distance: mixLog(2.1, 5.5, ease(u)) * craftKm, fov: 40, aspect,

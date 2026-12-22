@@ -2,166 +2,166 @@
  "seconds": 180,
  "lines": [
   {
-   "text": "Cape Canaveral, 1977. Voyager 1 leaves the ground.",
+   "text": "Cape Canaveral, 1977. A long journey begins.",
    "at": 2.2,
    "from": 2.5,
-   "to": 7.69
+   "to": 7.77
   },
   {
-   "text": "Two minutes up, the boosters fall away. The sky is already black.",
+   "text": "Two minutes up, and already the sky is black. The boosters fall away.",
    "at": 9.1,
    "from": 9.4,
-   "to": 13.87
+   "to": 14.51
   },
   {
-   "text": "Two hours later, it flies alone. It will never come back.",
-   "at": 17.9,
-   "from": 18.2,
-   "to": 22.39
+   "text": "Two hours later, Voyager 1 is alone. It will never come back.",
+   "at": 17.6,
+   "from": 17.9,
+   "to": 22.93
   },
   {
-   "text": "Two weeks out, it looks back. The first picture of its kind: Earth and Moon together.",
+   "text": "It looks back… Earth and Moon, in one picture for the first time.",
    "at": 24.8,
    "from": 25.1,
-   "to": 30.56
+   "to": 30.35
   },
   {
-   "text": "Next stop: Jupiter. All the way, the Sun’s pull bends its path into a curve.",
+   "text": "Ahead lies Jupiter. All the way, the Sun pulls at it, bending its path.",
    "at": 32.8,
    "from": 33.1,
-   "to": 38.49
+   "to": 38.83
   },
   {
-   "text": "The timing is rare. The outer planets line up like this about once in 175 years.",
-   "at": 40,
-   "from": 40.3,
-   "to": 47.63
+   "text": "The outer planets line up like this about once in 175 years.",
+   "at": 40.1,
+   "from": 40.4,
+   "to": 47.01
   },
   {
-   "text": "After a year and a half, a point of light grows into a world.",
-   "at": 49.2,
-   "from": 49.5,
-   "to": 53.8
+   "text": "For a year and a half, a point of light… And then, a world.",
+   "at": 48.9,
+   "from": 49.2,
+   "to": 54.39
   },
   {
-   "text": "Jupiter: eleven times as wide as Earth, and all of it weather.",
-   "at": 55,
-   "from": 55.3,
-   "to": 59.61
+   "text": "Jupiter. Eleven times as wide as Earth.",
+   "at": 55.6,
+   "from": 55.9,
+   "to": 59.31
   },
   {
    "text": "Voyager 1 sweeps past, closer than our Moon is to us.",
    "at": 61.8,
    "from": 62.1,
-   "to": 66.05
+   "to": 66.43
   },
   {
-   "text": "In a few hours, it crosses from day into night.",
-   "at": 68.2,
-   "from": 68.5,
-   "to": 71.84
+   "text": "And in just a few hours, day becomes night.",
+   "at": 68.4,
+   "from": 68.7,
+   "to": 71.89
   },
   {
-   "text": "Then the moon Io, and the great surprise of the flight.",
-   "at": 74.7,
-   "from": 75.0,
-   "to": 78.59
+   "text": "But the great surprise… is a moon. Io.",
+   "at": 74.6,
+   "from": 74.9,
+   "to": 78.72
   },
   {
-   "text": "Volcanoes. Nobody had ever seen one erupt beyond Earth.",
-   "at": 79,
-   "from": 79.3,
-   "to": 83.42
+   "text": "Volcanoes. No one had ever seen one erupt beyond Earth.",
+   "at": 79.4,
+   "from": 79.7,
+   "to": 84.18
   },
   {
-   "text": "The Sun sets behind Jupiter. For two hours, Voyager 1 flies in its shadow.",
+   "text": "The Sun sets behind Jupiter. For two hours, Voyager 1 flies in shadow.",
    "at": 85.8,
    "from": 86.1,
-   "to": 91.89
+   "to": 92.21
   },
   {
-   "text": "This is the slingshot. Jupiter races round the Sun, and Voyager 1 swings close behind.",
-   "at": 93.35,
-   "from": 93.65,
-   "to": 100.18
+   "text": "The slingshot. Jupiter races round the Sun, and Voyager 1 swings close behind.",
+   "at": 93.3,
+   "from": 93.6,
+   "to": 100.25
   },
   {
-   "text": "Jupiter drags it along, from 13 to 24 km a second, without fuel.",
-   "at": 100.35,
-   "from": 100.65,
-   "to": 106.79
+   "text": "Flung on, from 13 to 24 km a second… without fuel.",
+   "at": 100.45,
+   "from": 100.75,
+   "to": 106.84
   },
   {
-   "text": "Saturn’s moon Titan. To see it this close, the team gave up Pluto.",
-   "at": 107.7,
-   "from": 108.0,
-   "to": 113.12
+   "text": "Saturn’s moon Titan. To see it, the team gave up Pluto.",
+   "at": 107.6,
+   "from": 107.9,
+   "to": 112.68
   },
   {
-   "text": "Then down, under Saturn’s rings.",
-   "at": 114.8,
-   "from": 115.1,
-   "to": 117.66
+   "text": "And then, down. Beneath the rings of Saturn.",
+   "at": 114.7,
+   "from": 115.0,
+   "to": 118.53
   },
   {
-   "text": "Here, only the sunlight that filters through them is left.",
-   "at": 118.6,
-   "from": 118.9,
-   "to": 122.72
+   "text": "Here, there is only the light that filters through.",
+   "at": 119.6,
+   "from": 119.9,
+   "to": 123.29
   },
   {
-   "text": "A last look back: Saturn as a crescent.",
+   "text": "One last look back. Saturn, as a crescent.",
    "at": 125,
    "from": 125.3,
-   "to": 128.58
+   "to": 128.93
   },
   {
-   "text": "From Earth it never looks like this. We only ever see its sunlit side.",
-   "at": 130.6,
-   "from": 130.9,
-   "to": 135.51
+   "text": "From Earth, it never looks like this. We see only the sunlit side.",
+   "at": 130.4,
+   "from": 130.7,
+   "to": 135.44
   },
   {
-   "text": "Saturn bends the path up, out of the plane where the planets circle.",
+   "text": "Saturn bends its path upward, out of the plane of the planets.",
    "at": 137.8,
    "from": 138.1,
-   "to": 142.57
+   "to": 142.74
   },
   {
-   "text": "There is nothing left to visit. From here, it is all distance.",
-   "at": 143.6,
-   "from": 143.9,
-   "to": 148.06
+   "text": "There is nothing left to visit. Only distance.",
+   "at": 143.8,
+   "from": 144.1,
+   "to": 147.77
   },
   {
-   "text": "Before its cameras are switched off, it turns round once more.",
-   "at": 149.6,
-   "from": 149.9,
-   "to": 153.88
+   "text": "One last time, it turns to look back.",
+   "at": 149.7,
+   "from": 150.0,
+   "to": 152.95
   },
   {
-   "text": "That speck is Earth, the pale blue dot. Everyone you ever heard of lived there.",
-   "at": 155,
-   "from": 155.3,
-   "to": 160.42
+   "text": "That speck… is Earth. Everyone you have ever heard of lived there.",
+   "at": 154.5,
+   "from": 154.8,
+   "to": 159.84
   },
   {
-   "text": "In 2012 it leaves the Sun’s bubble: the first spacecraft between the stars.",
+   "text": "In 2012, it leaves the Sun’s bubble… the first spacecraft between the stars.",
    "at": 161.8,
    "from": 162.1,
-   "to": 167.73
+   "to": 168.78
   },
   {
    "text": "Today, even light takes about a day to reach it.",
    "at": 170.8,
    "from": 171.1,
-   "to": 174.28
+   "to": 174.42
   },
   {
-   "text": "And after all these years, Voyager 1 still calls home.",
-   "at": 175.4,
-   "from": 175.7,
-   "to": 179.71
+   "text": "And still… Voyager 1 calls home.",
+   "at": 175.75,
+   "from": 176.05,
+   "to": 179.81
   }
  ]
 }

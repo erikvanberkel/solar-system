@@ -9,6 +9,6 @@
   [NASA's media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
   Neither is Voyager 1's own Titan IIIE, of which no recording was found. NASA does not
   endorse this app.
-- **The narrator**: the synthetic voice "George" (`bm_george`) of
+- **The narrator**: a synthetic voice, blended from two (`bm_george` and `bm_lewis`) of
   [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0.
 - **The swell** under the launch is made by the script.
