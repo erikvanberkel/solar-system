@@ -270,7 +270,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   top: 92px;
   left: 16px;
   width: 220px;
-  max-height: calc(100% - 180px);
+  max-height: calc(100% - 160px);
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
@@ -450,7 +450,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   top: 16px;
   right: 16px;
   width: 310px;
-  max-height: calc(100% - 110px);
+  max-height: calc(100% - 90px);
   overflow-y: auto;
   padding: 16px 18px;
 }
@@ -627,7 +627,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 
 #controls {
   position: absolute;
-  bottom: 36px; /* above the credits, two lines on most screens */
+  bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -714,7 +714,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: 90px;
+  bottom: 70px;
   white-space: nowrap;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   font-size: 12px;
@@ -722,14 +722,6 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 }
 
 #hint.gone { opacity: 0; }
-
-#credits {
-  position: absolute;
-  right: 16px;
-  bottom: 6px;
-  font-size: 10px;
-  color: rgba(154, 163, 181, 0.6);
-}
 
 /* Names of a Starlink trip's two ends: text only, beside the marker drawn in the scene. */
 .label.route-end .name {
@@ -757,7 +749,7 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
     top: 82px;
     left: 10px;
     z-index: 2;
-    max-height: calc(100% - 82px - 212px);
+    max-height: calc(100% - 82px - 104px);
   }
 
   #info {
@@ -765,14 +757,14 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
     left: 10px;
     right: 10px;
     width: auto;
-    max-height: calc(100% - 82px - 212px);
+    max-height: calc(100% - 82px - 104px);
     padding: 12px 14px;
   }
 
   #controls {
     left: 10px;
     right: 10px;
-    bottom: 118px; /* above the credits, up to nine short lines on a phone 320 px wide */
+    bottom: 10px;
     transform: none;
     flex-wrap: wrap;
     justify-content: center;
@@ -786,12 +778,4 @@ body.info-collapsed #toggle-info svg { transform: rotate(90deg); }
 
   /* It speaks of mouse and keyboard. */
   #hint { display: none; }
-
-  #credits {
-    left: 10px;
-    right: 10px;
-    bottom: 4px;
-    text-align: center;
-    font-size: 9px;
-  }
 }
