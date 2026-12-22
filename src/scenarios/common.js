@@ -14,6 +14,13 @@ import { lookKeepingInView } from '../camera/framing.js';
 export { createAutoPace } from './autoPace.js';
 
 /**
+ * The backdrop (see backdropDir) of a launch from Earth: leaving it, a craft's
+ * direction swings round fast for the first hours, so the camera is set for
+ * where things stand half a day on.
+ */
+export const LEAVING_EARTH = { body: 'earth', leadDays: 0.5 };
+
+/**
  * Holds the clock while the camera flies to a new view, where the story would
  * otherwise run on without it (a probe swinging round the Sun, a flyby's
  * minutes); it lets go once the camera has arrived, or the scenario stops.
@@ -65,13 +72,13 @@ export function createCameraSwing({ camera, controller, id }) {
  * can be focused, flown to and labelled like a body, with the line along its
  * path (`shows` as for createFlightPath). `model` and `magnify`
  * are as for createSpacecraftView; the camera frames it from `frameRadii`
- * times its drawn size away. After `untilJd` it stays where it was then. Gives its `view` and
+ * times its drawn size away; `carried` is as for createFlightPath. After `untilJd` it stays where it was then. Gives its `view` and
  * `path`, and where it (`truePos`, true heliocentric km) and the planets
  * (`planets`) were when the world was last worked out.
  */
-export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, shows }) {
+export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, shows, carried }) {
   const view = createSpacecraftView({ id, name, color, model, magnify });
-  const path = createFlightPath({ flight, color, shows });
+  const path = createFlightPath({ flight, color, shows, carried });
   const craft = { view, path, truePos: [0, 0, 0], planets: null };
   scene.add(path.line);
   world.addObject({
@@ -183,6 +190,69 @@ export function travelDir(shownKm, jd) {
 export function lookToward({ world, camera }, id, target, aheadDir = null) {
   const toTarget = () => unit(sub(world.positionKm(target), world.positionKm(id)));
   return aheadDir ? () => lookKeepingInView(aheadDir(), toTarget(), camera) : toTarget;
+}
+
+/**
+ * Which way the first-person view on board craft `id` faces, as the card's
+ * Facing control sets it. A `kind` is 'ahead' (the way it flies), a body, 'next'
+ * (ahead, turned just enough to keep the next stop in the picture), or a
+ * scenario's own name for a body that changes. `flight()` gives its flight
+ * (see createFlight), once loaded; `targetOf(kind)` the body a kind stands for
+ * now; `settle(kind)` the kind to face instead, when a kind no longer makes
+ * sense (no next stop left). It starts as `first`.
+ */
+export function createFacing({ world, camera, clock, controller }, { id, flight, first, targetOf = (kind) => kind, settle = (kind) => kind }) {
+  let kind = first;
+  let target = null; // the body it was last turned to
+  /** Scene-frame direction of travel, as drawn. */
+  const aheadDir = () => travelDir((jd) => flight().displayKm(jd, world.t), clock.jd);
+  /** Takes on a kind of view: gives the function for its scene-frame direction. */
+  function take(next) {
+    kind = settle(next);
+    if (kind === 'ahead') return aheadDir;
+    target = targetOf(kind);
+    return lookToward({ world, camera }, id, target, kind === 'next' ? aheadDir : null);
+  }
+  const set = (next) => controller.setLook(take(next));
+  return {
+    get kind() {
+      return kind;
+    },
+    aheadDir,
+    /** Back to how it starts, as the scenario does. */
+    reset() {
+      kind = first;
+    },
+    /** Turns the first-person view. */
+    set,
+    /** The function giving the direction to go on board facing (see viewControl). */
+    lookDir: () => take(kind),
+    /** Each frame: on to another body, the view turns to it smoothly rather than jumps. */
+    update() {
+      if (!controller.firstPerson || kind === 'ahead') return;
+      if (settle(kind) !== kind || targetOf(kind) !== target) set(kind);
+    },
+  };
+}
+
+/**
+ * A function `jumpTo(jd, backdrop)` for the scenario of craft `id`: moves the
+ * clock, recomputes the world for it and brings the camera to the craft, with a
+ * `backdrop` (see backdropDir) behind it if given. On board, the view stays on
+ * board. Given a `hold` (see createCameraHold) the clock waits for the camera to
+ * arrive; a `swing` (see createCameraSwing) starts afresh.
+ */
+export function createJump({ world, clock, controller }, { id, flight, autoPace, facing, hold = null, swing = null }) {
+  return (jd, backdrop) => {
+    clock.jd = jd;
+    world.compute(clock.jd, world.t);
+    autoPace.start();
+    if (hold) hold.hold();
+    else clock.paused = false;
+    swing?.reset();
+    if (controller.firstPerson) facing.set(facing.kind);
+    else controller.focus(id, backdrop ? { dir: backdropDir(clock.jd, backdrop, flight().positionKm) } : {});
+  };
 }
 
 /** The card's fact saying how much larger than life a craft is drawn. */

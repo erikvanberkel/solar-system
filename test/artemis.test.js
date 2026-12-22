@@ -6,7 +6,7 @@ import { milestoneSlow, currentMilestone } from '../src/astro/flight.js';
 import { heliocentricPositions } from '../src/astro/ephemeris.js';
 import { moonOffsetFactor, mapHeliocentric } from '../src/scale.js';
 import { jdFromDate } from '../src/astro/time.js';
-import { len, sub } from './helpers.js';
+import { len, sub, assertClose } from './helpers.js';
 
 const data = JSON.parse(readFileSync(new URL('../data/artemis1.json', import.meta.url), 'utf8'));
 const orion = createArtemis(data);
@@ -109,7 +109,7 @@ test('the shown flight sits with the shown Earth', () => {
   const p = heliocentricPositions(jd);
   const shown = orion.displayKm(jd, 0, p);
   const e = mapHeliocentric(p.earth, 0);
-  assert.deepEqual(shown, [0, 1, 2].map((k) => e[k] + orion.shownGeoKm(jd, 0, p)[k]));
+  assertClose(shown, [0, 1, 2].map((k) => e[k] + orion.shownGeoKm(jd, 0, p)[k]), 1e-6);
 });
 
 test('milestones are in order, each jumped to a little before it', () => {

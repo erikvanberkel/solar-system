@@ -158,7 +158,7 @@ export const mapNearPlanets = (p, t, anchors) => nearPlanetsMapper(t, anchors)(p
  * mapNearPlanets for many points at one scale and one set of anchors: where the
  * planets themselves are shown is worked out once, not for every point.
  */
-export function nearPlanetsMapper(t, anchors) {
+function nearPlanetsMapper(t, anchors) {
   if (t >= 1) return (p) => mapHeliocentric(p, t);
   const places = anchors.map((a) => {
     const planet0 = mapHeliocentric(a.posKm, 0);

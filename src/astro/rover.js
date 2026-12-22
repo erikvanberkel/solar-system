@@ -3,7 +3,7 @@
 // by the Curiosity and Perseverance scenarios.
 import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { createDrive } from './drive.js';
-import { bodyPointKm, bodyToEcliptic, MARS } from './marsFixed.js';
+import { bodyPointKm, bodyToEcliptic } from './marsFixed.js';
 import { lmstHours } from './marsTime.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { MONTH_S } from './time.js';
@@ -35,7 +35,7 @@ export function createRover(data, { groundM = () => 0, mastM = 2.2 } = {}) {
   const drive = createDrive(data.drive, { ...data.site, landingJd });
   const flight = createFlight(data, {
     earth: EARTH_DEPARTURE,
-    mars: { radiusKm: MARS.equatorialKm, blendKm: [5e5, 3e6], shownKm: (r) => systemDistanceKm('mars', r) },
+    mars: { blendKm: [5e5, 3e6], shownKm: (r) => systemDistanceKm('mars', r) },
   });
 
   /** The rover's mast-height point in Mars's body frame, km. */

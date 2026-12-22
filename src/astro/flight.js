@@ -11,7 +11,7 @@ import { BODY_BY_ID, planetOf } from '../data/bodies.js';
 import { dot, len, sub } from './vec3.js';
 
 /** Leaving Earth: the encounter (see createFlight) every flight that starts from Earth begins with. */
-export const EARTH_DEPARTURE = { radiusKm: BODY_BY_ID.earth.equatorialRadiusKm, blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
+export const EARTH_DEPARTURE = { blendKm: [1e6, 8e6], clearRadii: [1.3, 3] };
 
 /** A track has the name of the body it goes round, numbered when there are several (venus1, titan17). */
 const bodyOf = (track) => track.replace(/\d+$/, '');
@@ -40,7 +40,7 @@ function heightAbove(id, rel, jd) {
  * the Sun for the whole flight, and one around a body for each close pass of
  * it, named after the body.
  * encounterAt: how the flight is hung on each of those bodies, as
- * { [body]: { radiusKm, blendKm, clearRadii } }, a planet before its moons.
+ * { [body]: { blendKm, clearRadii } }, a planet before its moons.
  * Within blendKm[0] of the planet the path is the real path relative to that
  * planet, hung on the app's planet (which sits up to a million km from where
  * the real one was); beyond blendKm[1] it is the real path around the Sun, or
@@ -90,7 +90,7 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
   // The planets it passes (its moons are hung on their planets).
   const planetsPassed = bodies.filter((e) => e.clearRadii || e.shownKm);
   const anchors = (planets) => planetsPassed
-    .map((e) => ({ posKm: planets[e.body], radiusKm: e.radiusKm, clearRadii: e.clearRadii, shownKm: e.shownKm }));
+    .map((e) => ({ posKm: planets[e.body], radiusKm: BODY_BY_ID[e.body].equatorialRadiusKm, clearRadii: e.clearRadii, shownKm: e.shownKm }));
   const moons = bodies.filter((e) => e.holdKm).map((e) => ({ ...e, shownAt: shownMoon(e.body) }));
 
   /** Position p (true, heliocentric km) as shown at scale t. */
@@ -123,10 +123,10 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
    * createPathCarry), as [{ body, weight, visit }]: fully (weight 1) within
    * blendKm[0] of a planet it passes, not at all beyond blendKm[1]. `visit`
    * names the pass this is (the track round the planet, as in the data): a
-   * flight that comes by the same planet twice makes two visits.
+   * flight that comes by the same planet twice makes two visits. `p` is where
+   * the flight is then, if that is known already.
    */
-  function carriedBy(jd, planets = heliocentricPositions(jd)) {
-    const p = positionKm(jd, planets);
+  function carriedBy(jd, planets = heliocentricPositions(jd), p = positionKm(jd, planets)) {
     const out = [];
     for (const e of planetsPassed) {
       const weight = 1 - smoothstep(Math.log(e.blendKm[0]), Math.log(e.blendKm[1]), Math.log(len(sub(p, planets[e.body]))));

@@ -1,6 +1,7 @@
 // Downloads New Horizons' flown trajectory from JPL Horizons and packs it into
 // data/new-horizons.json. Dev tool only: the app itself never touches the network.
 // Usage: node scripts/fetch-new-horizons.mjs
+// Set HORIZONS_CACHE to a folder to keep Horizons' answers between runs.
 //
 // All tracks are km and km/s in the ecliptic J2000 frame, at UTC times: one
 // around the Sun for the whole flight, and one around Earth, Jupiter and Pluto
@@ -8,16 +9,12 @@
 // real ones were, so close to one the path has to be anchored to it. The passes
 // by Charon and Arrokoth, and the minutes in which Pluto hid the Sun and then
 // Earth from the spacecraft, are worked out here from finer tracks not kept.
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createTrack, minimize } from '../src/astro/trajectory.js';
+import { createHorizons, pack, writeTracks } from './lib/horizons.mjs';
 
-const API = 'https://ssd.jpl.nasa.gov/api/horizons.api';
 const SPACECRAFT = '-98';
 const CENTERS = { sun: '500@10', earth: '500@399', jupiter: '500@599', pluto: '500@999', charon: '500@901', arrokoth: '500@2486958' };
 const PLUTO_RADIUS_KM = 1188.3;
-const TARGET = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'new-horizons.json');
 
 // The first full minute Horizons covers, 52 minutes after lift-off at 19:00 UTC.
 const LAUNCH = '2006-01-19 19:51';
@@ -52,35 +49,9 @@ const SPANS = {
   ],
 };
 
-async function vectors(center, start, stop, step) {
-  const params = new URLSearchParams({
-    format: 'text', COMMAND: `'${SPACECRAFT}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
-    CENTER: `'${center}'`, START_TIME: `'${start}'`, STOP_TIME: `'${stop}'`, STEP_SIZE: `'${step}'`, TIME_TYPE: 'UT',
-    REF_PLANE: 'ECLIPTIC', REF_SYSTEM: 'ICRF', VEC_TABLE: '2', CSV_FORMAT: 'YES', OUT_UNITS: 'KM-S',
-  });
-  const res = await fetch(`${API}?${params}`, { headers: { 'User-Agent': 'solar-system-sim' } });
-  if (!res.ok) throw new Error(`Horizons: HTTP ${res.status}`);
-  const text = await res.text();
-  const body = text.split('$$SOE')[1]?.split('$$EOE')[0];
-  if (!body) throw new Error(`Horizons returned no data for ${center} ${start}..${stop}:\n${text.slice(0, 600)}`);
-  return body.trim().split('\n').map((line) => {
-    const c = line.split(',');
-    return [Number(c[0]), ...c.slice(2, 8).map(Number)];
-  });
-}
-
-/** Several time spans at different steps, merged into one flat, sorted track. */
-async function track(center, spans) {
-  const byTime = new Map();
-  for (const [start, stop, step] of spans) {
-    for (const row of await vectors(center, start, stop, step)) byTime.set(row[0].toFixed(6), row);
-    console.log(`  ${center}  ${start} → ${stop}  every ${step}`);
-  }
-  const rows = [...byTime.values()].sort((a, b) => a[0] - b[0]);
-  return rows.flatMap(([jd, x, y, z, vx, vy, vz]) => [
-    Number(jd.toFixed(6)), ...[x, y, z].map((n) => Number(n.toFixed(1))), ...[vx, vy, vz].map((n) => Number(n.toFixed(7))),
-  ]);
-}
+const { vectors, dense } = createHorizons(SPACECRAFT, { timeType: 'UT', log: true });
+/** Several time spans merged into one flat track, rounded to 0.1 s, 100 m and 0.1 mm/s. */
+const track = async (center, spans) => pack(await dense(center, spans), [6, 1, 7]);
 
 /** The closest approach in a track around a body: { jd, distanceKm, speedKmS } (speed relative to the body). */
 function closestApproach(rows) {
@@ -129,14 +100,11 @@ const fromPluto = await vectors(CENTERS.pluto, ...WINDOW);
 events.sunHidden = hiddenByPluto(fromPluto, await vectors(CENTERS.sun, ...WINDOW));
 events.earthHidden = hiddenByPluto(fromPluto, await vectors(CENTERS.earth, ...WINDOW));
 
-await mkdir(dirname(TARGET), { recursive: true });
-await writeFile(TARGET, JSON.stringify({
+const count = await writeTracks('new-horizons.json', {
   source: `NASA/JPL Horizons (ssd.jpl.nasa.gov), New Horizons spacecraft (${SPACECRAFT})`,
-  fetched: new Date().toISOString().slice(0, 10),
   frame: 'ecliptic J2000; rows of [JD (UTC), x, y, z (km), vx, vy, vz (km/s)]',
   events,
   tracks,
-}));
-const count = Object.values(tracks).reduce((n, rows) => n + rows.length / 7, 0);
+});
 console.log(`${count} samples → data/new-horizons.json`);
 console.log(events);

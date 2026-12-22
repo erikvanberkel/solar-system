@@ -8,8 +8,8 @@ import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 import {
-  createAutoPace, addCraft, cameraAboard, setCraftVisible, viewControl, facingControl, backdropDir, travelDir,
-  lookToward, drawnFact,
+  createAutoPace, addCraft, cameraAboard, setCraftVisible, viewControl, facingControl,
+  createFacing, createJump, drawnFact, LEAVING_EARTH,
 } from './common.js';
 
 /** What sets one Voyager's scenario apart from the other's (see voyager2.js). */
@@ -25,10 +25,9 @@ const VOYAGER_1 = {
 const MODEL_URL = 'models/voyager1'; // the two were built alike, so they share a model
 const MAGNIFY = 1000; // the 3.7 m dish is drawn 3.7 km across, or it could not be seen or rendered
 const NEAR_PLANET_KM = 5e7; // show the distance to a planet within this range
-// What to frame behind the spacecraft at a milestone. Leaving Earth, its direction swings
-// round fast for the first hours, so the camera is set for where things stand half a day on.
+// What to frame behind the spacecraft at a milestone (see backdropDir).
 const BACKDROP = {
-  launch: { body: 'earth', leadDays: 0.5 },
+  launch: LEAVING_EARTH,
   jupiter: { body: 'jupiter' },
   saturn: { body: 'saturn' },
   uranus: { body: 'uranus' },
@@ -46,8 +45,6 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   let voyager = null;
   let craft = null;
   let list = [];
-  let facing = 'planet';
-  let facedTarget = null;
   const toEarth = new THREE.Vector3();
   // The clock paces itself (the speed buttons then set how fast); it stops on reaching today.
   const autoPace = createAutoPace({
@@ -67,45 +64,17 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     craft = addCraft({ scene, world, labels }, { id, name, color, model, magnify: MAGNIFY, flight: voyager });
   }
 
-  /**
-   * Moves the clock, recomputes the world for it and brings the camera to the
-   * spacecraft, with a `backdrop` (see BACKDROP) behind it if given. On board, the
-   * view stays on board.
-   */
-  function jumpTo(jd, backdrop) {
-    clock.jd = jd;
-    clock.paused = false;
-    world.compute(clock.jd, world.t);
-    autoPace.start();
-    if (controller.firstPerson) setFacing(facing);
-    else controller.focus(id, backdrop ? { dir: backdropDir(clock.jd, backdrop, voyager.positionKm) } : {});
-  }
-
   /** What "the next planet" is right now: the one ahead, or the Sun once the last is behind. */
-  function planetAhead() {
-    return nextStop(voyager.events, clock.jd)?.body ?? 'sun';
-  }
-
-  /** Scene-frame direction of travel. */
-  const aheadDir = () => travelDir((jd) => voyager.displayKm(jd, world.t), clock.jd);
-
-  /**
-   * A function giving the scene-frame direction the first-person view should
-   * face: 'ahead', 'earth', 'planet' (the next one, or the Sun), or 'next'
-   * (ahead, turned just enough to keep the next planet in the picture).
-   */
-  function lookDirFor(kind) {
-    if (kind === 'ahead') return aheadDir;
-    const target = kind === 'earth' ? 'earth' : planetAhead();
-    facedTarget = target;
-    return lookToward({ world, camera }, id, target, kind === 'next' ? aheadDir : null);
-  }
-
-  /** Turns the first-person view; with no planet left ahead, the next-stop view looks ahead. */
-  function setFacing(kind) {
-    facing = kind === 'next' && !nextStop(voyager.events, clock.jd) ? 'ahead' : kind;
-    controller.setLook(lookDirFor(facing));
-  }
+  const planetAhead = () => nextStop(voyager.events, clock.jd)?.body ?? 'sun';
+  // Kinds of view: 'ahead', 'earth', 'planet' (the next one, or the Sun) and 'next', which looks ahead once no planet is left.
+  const facing = createFacing({ world, camera, clock, controller }, {
+    id,
+    flight: () => voyager,
+    first: 'planet',
+    targetOf: (kind) => (kind === 'earth' ? 'earth' : planetAhead()),
+    settle: (kind) => (kind === 'next' && !nextStop(voyager.events, clock.jd) ? 'ahead' : kind),
+  });
+  const jumpTo = createJump({ world, clock, controller }, { id, flight: () => voyager, autoPace, facing });
 
   return {
     id,
@@ -119,7 +88,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       if (!voyager) await load();
       list = mission.milestones(voyager.events, jdFromDate(new Date()));
       setCraftVisible(craft.view, craft.path.line, true);
-      facing = 'planet';
+      facing.reset();
       jumpTo(voyager.launchJd, BACKDROP.launch);
     },
 
@@ -134,29 +103,24 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       autoPace.update(jd);
       view.pointAt(toEarth.subVectors(world.views.get('earth').group.position, view.group.position));
       view.mesh.visible = !cameraAboard(view, camera, controller);
-      if (controller.firstPerson && (facing === 'planet' || facing === 'next') && planetAhead() !== facedTarget) setFacing(facing);
+      facing.update();
 
       path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, planetAhead(), autoPace.key].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing.kind, planetAhead(), autoPace.key].join('|');
     },
 
     card() {
       const current = currentMilestone(list, clock.jd);
       const ahead = planetAhead();
-      const controls = [
-        viewControl(controller, id, () => {
-          if (facing === 'next' && !nextStop(voyager.events, clock.jd)) facing = 'ahead';
-          return lookDirFor(facing);
-        }),
-      ];
+      const controls = [viewControl(controller, id, facing.lookDir)];
       if (controller.firstPerson) {
         const options = [['planet', ahead === 'sun' ? 'Sun' : BODY_BY_ID[ahead].name], ['earth', 'Earth'], ['ahead', 'Ahead']];
         if (ahead !== 'sun') options.push(['next', 'Next stop']);
-        controls.push(facingControl(options, facing, setFacing));
+        controls.push(facingControl(options, facing.kind, facing.set));
       }
       controls.push(autoPace.control());
       return {

@@ -80,11 +80,11 @@ const halved = (grid) => ({ ...grid, cols: (grid.cols + 1) / 2, rows: (grid.rows
  * `light`, if given, is the light of the rover that stands on the patch (see
  * createModelLight): its shadow falls on the ground.
  */
-export function createCraterGround({ store, header, heights, light = null }) {
+function createCraterGround({ store, header, heights, light = null }) {
   const { patch, ring } = header;
   const ground = createGroundHeights(header, heights);
   const ringHeightM = gridSampler(ring, heights, patch.cols * patch.rows);
-  const small = store.maxSize < 8192;
+  const small = !store.roomy;
   const patchPicture = small ? patch.picture.lo : patch.picture.hi;
 
   const centreDeg = [(patch.latDeg[0] + patch.latDeg[1]) / 2, (patch.lonDeg[0] + patch.lonDeg[1]) / 2];

@@ -20,9 +20,9 @@ export { SATURN_RADIUS_KM };
  */
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
-  venus: { radiusKm: 6051.8, blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
-  jupiter: { radiusKm: BODY_BY_ID.jupiter.equatorialRadiusKm, blendKm: [1.5e7, 6e7], clearRadii: [1.3, 3] },
-  saturn: { radiusKm: SATURN_RADIUS_KM, blendKm: [2e7, 6e7], shownKm: saturnSystemDistanceKm },
+  venus: { blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
+  jupiter: { blendKm: [1.5e7, 6e7], clearRadii: [1.3, 3] },
+  saturn: { blendKm: [2e7, 6e7], shownKm: saturnSystemDistanceKm },
   titan: { blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5] },
   enceladus: { blendKm: [5e3, 4e4], holdKm: [1e4, 5e4] },
 };

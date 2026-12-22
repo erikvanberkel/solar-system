@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MARS, bodyPointKm, localFrame, capFor, bodyToEcliptic, bodyToScene } from '../src/astro/marsFixed.js';
-import { bodyOrientation, sceneBasis } from '../src/astro/rotation.js';
+import { MARS, bodyPointKm, localFrame, capFor, bodyToEcliptic } from '../src/astro/marsFixed.js';
+import { bodyOrientation, bodyToScene, sceneBasis } from '../src/astro/rotation.js';
 import { eclToScene } from '../src/astro/frames.js';
 import { angleDeg, dot, len } from './helpers.js';
 

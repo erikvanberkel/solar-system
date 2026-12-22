@@ -66,7 +66,7 @@ async function main() {
 
   const world = createWorld(scene, store);
   // A device short of memory gets a coarser picture of a model's shadow.
-  const modelShadows = createModelShadows(view.renderer, { size: store.maxSize >= 8192 ? 2048 : 1024 });
+  const modelShadows = createModelShadows(view.renderer, { size: store.roomy ? 2048 : 1024 });
   const clock = createClock({ jd: jdFromDate(new Date()) });
 
   world.compute(clock.jd, 0);
@@ -74,6 +74,7 @@ async function main() {
   let ui = null;
   let hiResBody = null;
   let hiResPending = 0;
+  let linkOpening = true; // until then the focus is only Earth on the way to what the link names
   const showHiRes = () => { document.getElementById('hires').hidden = hiResPending === 0; };
   function switchHiRes(id) {
     if (id === hiResBody) return;
@@ -93,12 +94,11 @@ async function main() {
     world,
     onFocusChange: (id) => ui?.setFocus(id),
     // 8K maps swap in on arrival, not mid-flight, so decoding never stalls a flight.
-    onArrive: (id) => switchHiRes(id),
+    onArrive: (id) => { if (!linkOpening) switchHiRes(id); },
     pickExtra: (x, y) => smallMoons.pickAt(x, y),
   });
   controller.focus('earth', { instant: true });
   const scale = createScaleAnimator({ duration: 3 });
-  const toggleScale = () => scale.toggle();
   const orbits = createOrbits(scene, world);
   const labels = createLabels(container, world, {
     onPick: (id) => controller.focus(id),
@@ -137,18 +137,23 @@ async function main() {
     createArtemisScenario(deps), // November 2022
   ]);
 
-  ui = createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios });
+  ui = createUI({ clock, controller, world, orbits, labels, scale, scenarios });
   ui.setFocus(controller.focusId);
 
   // A link such as ?scenario=starlink&step=flight opens straight into a scenario.
   const links = createDeepLinks({ scenarios, location, history });
-  links.open().catch((err) => console.warn('The link could not be opened', err));
+  links.open()
+    .catch((err) => console.warn('The link could not be opened', err))
+    .finally(() => {
+      linkOpening = false;
+      if (!controller.isFlying()) switchHiRes(controller.focusId);
+    });
 
   document.getElementById('loading').classList.add('done');
-  if (store.maxSize >= 8192) {
+  if (store.roomy) {
     store.loadOne(MILKY_WAY_HI).then(() => starfield.show(MILKY_WAY_HI)).catch(() => {});
   }
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, smallMoons, scale, toggleScale, ui, scenarios, links };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, smallMoons, scale, ui, scenarios, links };
 
   let last = performance.now();
   const start = last;

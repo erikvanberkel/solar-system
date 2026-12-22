@@ -1,12 +1,11 @@
 import { createMessenger, paceSpeed, milestones, nextStop } from '../astro/messenger.js';
+import { LEAVING_EARTH } from './common.js';
 import { createOrbiterScenario } from './orbiter.js';
 
 // What to frame behind the spacecraft at a milestone, and how far round from
 // straight behind it to look (radians, to the left, clear of the card).
-// Leaving Earth, its direction swings round fast for the first hours, so the
-// camera is set for where things stand half a day on.
 const BACKDROP = {
-  launch: { body: 'earth', leadDays: 0.5 },
+  launch: LEAVING_EARTH,
   earth: { body: 'earth' },
   venus1: { body: 'venus' },
   venus2: { body: 'venus' },

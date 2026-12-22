@@ -11,15 +11,9 @@
 // anchored to it. Each track is fetched densely, then thinned to the samples
 // needed to reproduce it. Horizons has the path as flown up to a few weeks
 // before it is fetched, and JPL's plan after that.
-import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createTrack, minimize, thinTrack } from '../src/astro/trajectory.js';
+import { createTrack, minimize } from '../src/astro/trajectory.js';
+import { createHorizons, thinAround, closest, dips, isoDate, writeTracks, HOUR, MINUTE } from './lib/horizons.mjs';
 
-const API = 'https://ssd.jpl.nasa.gov/api/horizons.api';
-const TARGET = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'juno.json');
-const JUNO = '-61';
 const SUN = '500@10', EARTH = '500@399', JUPITER = '500@599';
 const MOON_CENTRES = [['io', '500@501'], ['europa', '500@502'], ['ganymede', '500@503'], ['callisto', '500@504']];
 const START = '2011-08-05 17:20'; // the first full minute Horizons covers, at separation from the Centaur, 55 minutes after lift-off
@@ -27,83 +21,7 @@ const END = '2028-09-01'; // JPL's planned path runs to here
 const ARRIVAL = '2016-01-01'; // from here on the flight is followed around Jupiter
 const JUPITER_RADIUS_KM = 71492;
 const FLYBY_LIMIT_KM = 1e4; // a moon pass closer than this is a flyby with a track of its own
-const CACHE = process.env.HORIZONS_CACHE;
-
-/** Horizons' answer to a query about Juno, kept in HORIZONS_CACHE if set and `complete(text)` says it is whole. */
-async function horizons(query, complete) {
-  const params = new URLSearchParams({ format: 'text', COMMAND: `'${JUNO}'`, ...query });
-  const cached = CACHE && join(CACHE, `${createHash('sha1').update(params.toString()).digest('hex')}.txt`);
-  let text = cached ? await readFile(cached, 'utf8').catch(() => null) : null;
-  if (!text) {
-    const res = await fetch(`${API}?${params}`, { headers: { 'User-Agent': 'solar-system-sim' } });
-    if (!res.ok) throw new Error(`Horizons: HTTP ${res.status}`);
-    text = await res.text();
-    if (cached && complete(text)) await mkdir(CACHE, { recursive: true }).then(() => writeFile(cached, text));
-  }
-  return text;
-}
-
-async function vectors(center, start, stop, step) {
-  const text = await horizons({
-    OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
-    CENTER: `'${center}'`, START_TIME: `'${start}'`, STOP_TIME: `'${stop}'`, STEP_SIZE: `'${step}'`,
-    REF_PLANE: 'ECLIPTIC', REF_SYSTEM: 'ICRF', VEC_TABLE: '2', CSV_FORMAT: 'YES', OUT_UNITS: 'KM-S',
-  }, (t) => t.includes('$$SOE'));
-  const body = text.split('$$SOE')[1]?.split('$$EOE')[0];
-  if (!body) throw new Error(`Horizons returned no data for ${center} ${start}..${stop}:\n${text.slice(0, 600)}`);
-  return body.trim().split('\n').map((line) => {
-    const c = line.split(',');
-    return [Number(c[0]), ...c.slice(2, 8).map(Number)];
-  });
-}
-
-/** Several time spans at different steps, merged into one flat, sorted track. */
-async function dense(center, spans) {
-  const byTime = new Map();
-  for (const [start, stop, step] of spans) {
-    for (const row of await vectors(center, start, stop, step)) byTime.set(row[0].toFixed(6), row);
-  }
-  return [...byTime.values()].sort((a, b) => a[0] - b[0]).flat();
-}
-
-/** Rounds a track's numbers to what the app needs: 0.1 s, 100 m, 1 mm/s. */
-const pack = (rows) => rows.map((x, i) => {
-  const k = i % 7;
-  return Number(x.toFixed(k === 0 ? 6 : k < 4 ? 1 : 6));
-});
-const thinAround = (rows, relative, floorKm, maxAngleDeg) => pack(thinTrack(rows, {
-  tolerance: (p) => Math.max(floorKm, relative * Math.hypot(p[0], p[1], p[2])),
-  maxAngleDeg,
-}));
-
-const isoDate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ');
-const HOUR = 1 / 24, MINUTE = 1 / 1440;
-const distance = (track) => (jd) => Math.hypot(...track.at(jd));
-const rows7 = (flat) => Array.from({ length: flat.length / 7 }, (_, i) => flat.slice(7 * i, 7 * i + 7));
-
-/** Closest approach on a track: { jd, distanceKm }, timed to the second. */
-function closest(flat) {
-  const t = createTrack(flat);
-  const d = distance(t);
-  let best = t.start;
-  for (const jd of t.times) if (d(jd) < d(best)) best = jd;
-  const i = t.times.indexOf(best);
-  const jd = minimize(d, t.times[Math.max(0, i - 1)], t.times[Math.min(t.count - 1, i + 1)]);
-  return { jd: Number(jd.toFixed(6)), distanceKm: Math.round(d(jd)) };
-}
-
-/** Local minima of the distance in an hourly track (flat rows), below limitKm. */
-function dips(flat, limitKm) {
-  const r = rows7(flat).map((row) => [row[0], Math.hypot(row[1], row[2], row[3])]);
-  const out = [];
-  for (let i = 1; i < r.length - 1; i++) if (r[i][1] < r[i - 1][1] && r[i][1] <= r[i + 1][1] && r[i][1] < limitKm) out.push(r[i][0]);
-  return out;
-}
-
-/** The closest approach within a couple of hours of an hourly dip, sampled every minute. */
-async function closestNear(center, aroundJd) {
-  return closest(await dense(center, [[isoDate(aroundJd - 2 * HOUR), isoDate(aroundJd + 2 * HOUR), '1 m']]));
-}
+const { horizons, dense, closestNear } = createHorizons('-61');
 
 /** A flyby's track around its closest approach `ca`, densest at it. */
 async function flyby(center, ca, { hours, fineMinutes = 60 }) {
@@ -167,7 +85,7 @@ const jupiterDense = await dense(JUPITER, [...years, ...fineSpans]);
 // Coarser than the other tracks: the app draws the loops with extra points between samples.
 tracks.jupiter = thinAround(jupiterDense, 1e-4, 1, 15);
 const jupiterTrack = createTrack(jupiterDense);
-const rJupiter = distance(jupiterTrack);
+const rJupiter = (jd) => Math.hypot(...jupiterTrack.at(jd));
 events.perijoves = perijoves.map((jd) => {
   const ca = minimize(rJupiter, jd - 2 * HOUR, jd + 2 * HOUR);
   return { jd: Number(ca.toFixed(6)), distanceKm: Math.round(rJupiter(ca)), speedKmS: Number(Math.hypot(...jupiterTrack.state(ca).v).toFixed(2)) };
@@ -193,15 +111,11 @@ for (const [moon, center] of MOON_CENTRES) {
   console.log(`  ${list.length} within ${FLYBY_LIMIT_KM} km`);
 }
 
-await mkdir(dirname(TARGET), { recursive: true });
-await writeFile(TARGET, JSON.stringify({
+const samples = await writeTracks('juno.json', {
   source: 'NASA/JPL Horizons (ssd.jpl.nasa.gov), Juno spacecraft (-61): as flown up to a few weeks before it was fetched, JPL\'s plan after',
-  fetched: new Date().toISOString().slice(0, 10),
-  frame: 'ecliptic J2000; rows of [JD (TDB), x, y, z (km), vx, vy, vz (km/s)]',
   events,
   tracks,
-}));
-const samples = Object.values(tracks).reduce((n, rows) => n + rows.length / 7, 0);
+});
 console.log(`${Object.keys(tracks).length} tracks, ${samples} samples → data/juno.json`);
 console.log('Earth', isoDate(events.earth.jd), events.earth.distanceKm, 'km from the centre');
 console.log('Arrival', isoDate(events.arrival.jd), events.arrival.distanceKm, 'km from the centre');

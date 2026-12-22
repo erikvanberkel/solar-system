@@ -72,6 +72,24 @@ export async function loadSpacecraftModel(baseUrl, light = createModelLight()) {
 }
 
 /**
+ * A function pointing `object`'s +Y axis along a direction (scene frame); roll
+ * is held against ecliptic north, like a star lock.
+ */
+export function createPointer(object) {
+  const y = new THREE.Vector3(), x = new THREE.Vector3(), z = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const NORTH = new THREE.Vector3(0, 1, 0);
+  return (dir) => {
+    y.copy(dir).normalize();
+    z.copy(NORTH).addScaledVector(y, -NORTH.dot(y));
+    if (z.lengthSq() < 1e-8) z.set(1, 0, 0).addScaledVector(y, -y.x);
+    z.normalize();
+    x.crossVectors(y, z);
+    object.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
+  };
+}
+
+/**
  * A spacecraft as something the world can hold: positioned like a body, but
  * turning itself so its model's +Y axis (Voyager's dish, Parker's heat shield)
  * points at a target.
@@ -83,10 +101,6 @@ export function createSpacecraftView({ id, name, color, model, magnify }) {
   const metre = magnify / 1000 / KM_PER_UNIT; // one model metre in scene units
   model.mesh.scale.setScalar(metre);
   group.add(model.mesh);
-
-  const y = new THREE.Vector3(), x = new THREE.Vector3(), z = new THREE.Vector3();
-  const basis = new THREE.Matrix4();
-  const NORTH = new THREE.Vector3(0, 1, 0);
 
   return {
     id,
@@ -104,15 +118,8 @@ export function createSpacecraftView({ id, name, color, model, magnify }) {
     setPartVisible(name, on) {
       for (const i of model.parts[name] ?? []) model.mesh.material[i].visible = on;
     },
-    /** Points the model's +Y axis along dir (scene frame); roll is held against ecliptic north, like a star lock. */
-    pointAt(dir) {
-      y.copy(dir).normalize();
-      z.copy(NORTH).addScaledVector(y, -NORTH.dot(y));
-      if (z.lengthSq() < 1e-8) z.set(1, 0, 0).addScaledVector(y, -y.x);
-      z.normalize();
-      x.crossVectors(y, z);
-      model.mesh.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
-    },
+    /** Points the model's +Y axis along a direction (see createPointer). */
+    pointAt: createPointer(model.mesh),
     update() {},
   };
 }

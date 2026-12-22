@@ -12,14 +12,10 @@
 // anchored to it. Each track is fetched densely, then thinned to the samples
 // needed to reproduce it. In orbit that is a sample or so an orbit: between
 // its samples the app follows the orbit itself (see createTrack's arcMu).
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createTrack, minimize, thinTrack } from '../src/astro/trajectory.js';
 import { MERCURY_GM_KM3_S2 } from '../src/astro/messenger.js';
-import { createHorizons, thinAround, pack, dips, isoDate, rows7, HOUR, MINUTE } from './lib/horizons.mjs';
+import { createHorizons, thinAround, pack, dips, isoDate, rows7, writeTracks, HOUR, MINUTE } from './lib/horizons.mjs';
 
-const TARGET = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'messenger.json');
 const SUN = '500@10', EARTH = '500@399', VENUS = '500@299', MERCURY = '500@199';
 const START = '2004-08-03 07:16'; // the first full minute Horizons covers, an hour after lift-off
 const APPROACH = '2011-02-15'; // from here on the flight is followed around Mercury
@@ -98,15 +94,11 @@ tracks.mercury = thinTrack(pack(mercuryDense, [7, 2, 7]), {
   arcMu: MERCURY_GM_KM3_S2,
 });
 
-await mkdir(dirname(TARGET), { recursive: true });
-await writeFile(TARGET, JSON.stringify({
+const samples = await writeTracks('messenger.json', {
   source: 'NASA/JPL Horizons (ssd.jpl.nasa.gov), MESSENGER spacecraft (-236)',
-  fetched: new Date().toISOString().slice(0, 10),
-  frame: 'ecliptic J2000; rows of [JD (TDB), x, y, z (km), vx, vy, vz (km/s)]',
   events,
   tracks,
-}));
-const samples = Object.values(tracks).reduce((n, rows) => n + rows.length / 7, 0);
+});
 console.log(`${Object.keys(tracks).length} tracks, ${samples} samples → data/messenger.json`);
 console.log('Arrival', isoDate(events.arrival.jd), (events.arrival.distanceKm - MERCURY_RADIUS_KM).toFixed(1), 'km up');
 const lowest = events.periapses.reduce((a, b) => (b.distanceKm < a.distanceKm ? b : a));

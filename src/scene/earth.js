@@ -120,9 +120,6 @@ export function createEarthView(body, store) {
   clouds.scale.y = view.mesh.scale.y;
   clouds.renderOrder = 1;
   view.spin.add(clouds);
-  view.clouds = clouds;
-  view.cloudMaterial = cloudMaterial;
-  view.uniforms = uniforms;
   view.slots.push({ set: t.normal, apply: (tex) => { material.normalMap = tex; } });
   view.slots.push({ set: t.specular, apply: (tex) => { uniforms.specMap.value = tex; } });
   view.slots.push({ set: t.night, apply: (tex) => { uniforms.nightMap.value = tex; } });

@@ -5,7 +5,7 @@
 // round the crater that eases down to the globe's level at its edge. Each grid's
 // nodes run from its box's north-west corner to its south-east corner, north row
 // first, the first and last nodes on the box's edges.
-import { bodyPointKm } from './marsFixed.js';
+import { MARS } from './marsFixed.js';
 
 const RAD = Math.PI / 180;
 /** Radius (km) of the sphere the maps are drawn on, and on which ground distances are measured. */
@@ -56,18 +56,23 @@ export function createGroundHeights(header, heights) {
  * Where a grid's nodes lie on the drawn Mars: three numbers a node, km in Mars's
  * body frame from `centreKm` (so that they keep their precision as 32-bit
  * numbers), north row first. `heightM(lat, lon)` is the ground's height there.
+ * The places are bodyPointKm's, with the angles worked out once a row and once a
+ * column: a patch has a million nodes, and the page waits for them.
  */
 export function gridPositions({ latDeg: [s, n], lonDeg: [w, e], cols, rows }, heightM, centreKm) {
   const out = new Float32Array(3 * cols * rows);
+  const lons = Float64Array.from({ length: cols }, (_, c) => w + ((e - w) * c) / (cols - 1));
+  const cosLon = lons.map((lon) => Math.cos(lon * RAD)), sinLon = lons.map((lon) => Math.sin(lon * RAD));
   let i = 0;
   for (let r = 0; r < rows; r++) {
     const lat = n - ((n - s) * r) / (rows - 1);
+    const fromAxis = MARS.equatorialKm * Math.cos(lat * RAD), alongAxis = MARS.polarKm * Math.sin(lat * RAD);
+    const radius = Math.hypot(fromAxis, alongAxis);
     for (let c = 0; c < cols; c++) {
-      const lon = w + ((e - w) * c) / (cols - 1);
-      const p = bodyPointKm(lat, lon, heightM(lat, lon) / 1000);
-      out[i++] = p[0] - centreKm[0];
-      out[i++] = p[1] - centreKm[1];
-      out[i++] = p[2] - centreKm[2];
+      const k = 1 + heightM(lat, lons[c]) / 1000 / radius;
+      out[i++] = fromAxis * cosLon[c] * k - centreKm[0];
+      out[i++] = alongAxis * k - centreKm[1];
+      out[i++] = -fromAxis * sinLon[c] * k - centreKm[2];
     }
   }
   return out;

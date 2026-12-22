@@ -4,7 +4,6 @@
 // in voyager2.js).
 import { createFlight, EARTH_DEPARTURE } from './flight.js';
 import { AU_KM } from './ephemeris.js';
-import { BODY_BY_ID } from '../data/bodies.js';
 import { jdFromUTC as utc, MONTH_S, YEAR_S } from './time.js';
 
 /**
@@ -15,10 +14,10 @@ import { jdFromUTC as utc, MONTH_S, YEAR_S } from './time.js';
  */
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
-  jupiter: { radiusKm: BODY_BY_ID.jupiter.equatorialRadiusKm, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
-  saturn: { radiusKm: BODY_BY_ID.saturn.equatorialRadiusKm, blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
-  uranus: { radiusKm: 25559, blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
-  neptune: { radiusKm: 24764, blendKm: [3e6, 3e7], clearRadii: [1.1, 3] },
+  jupiter: { blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
+  saturn: { blendKm: [3e6, 3e7], clearRadii: [2.2, 3.6] },
+  uranus: { blendKm: [3e6, 3e7], clearRadii: [1.3, 3] },
+  neptune: { blendKm: [3e6, 3e7], clearRadii: [1.1, 3] },
 };
 
 /**

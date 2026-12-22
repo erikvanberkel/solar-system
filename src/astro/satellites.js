@@ -180,7 +180,8 @@ export function createConstellation({ epochJd, count, elements }) {
     /** Satellites sharing an orbit plane (and height) share an id. */
     planeId,
     /** Unit orbit normals (equator-of-date frame) as x, y, z triples. */
-    normalsAt(jd, out = new Float64Array(3 * count)) {
+    normalsAt(jd) {
+      const out = new Float64Array(3 * count);
       const dt = jd - epochJd;
       for (let i = 0; i < count; i++) {
         const node = raan0[i] + raanRate[i] * dt;
@@ -191,7 +192,8 @@ export function createConstellation({ epochJd, count, elements }) {
       return out;
     },
     /** Argument of latitude (radians, 0 to 2π): how far along its orbit from the ascending node. */
-    argLatAt(jd, out = new Float64Array(count)) {
+    argLatAt(jd) {
+      const out = new Float64Array(count);
       const dt = jd - epochJd;
       for (let i = 0; i < count; i++) {
         const u = (u0[i] + uRate[i] * dt) % TWO_PI;

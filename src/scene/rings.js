@@ -89,10 +89,13 @@ export function createRings(body, store) {
   };
 }
 
-/** Shadow of the rings on the planet's globe. Update `ringSunDir` (spin frame) every frame. */
+/**
+ * Shadow of the rings on the planet's globe. `ringMap` is the rings' own uniform,
+ * so the shadow follows their texture. Update `ringSunDir` (spin frame) every frame.
+ */
 export function applyRingShadow(material, { innerUnits, outerUnits, ringMap, flattening }) {
   const uniforms = {
-    ringMap: { value: ringMap },
+    ringMap,
     ringInner: { value: innerUnits },
     ringOuter: { value: outerUnits },
     ringFlattening: { value: flattening },

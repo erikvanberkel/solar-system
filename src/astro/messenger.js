@@ -23,10 +23,8 @@ export const MERCURY_GM_KM3_S2 = 22031.868551;
  */
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
-  venus: { radiusKm: BODY_BY_ID.venus.radiusKm, blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
-  mercury: {
-    radiusKm: BODY_BY_ID.mercury.radiusKm, blendKm: [2e5, 2e6], shownKm: (r) => systemDistanceKm('mercury', r), arcMu: MERCURY_GM_KM3_S2,
-  },
+  venus: { blendKm: [5e5, 2.5e6], clearRadii: [1.3, 3] },
+  mercury: { blendKm: [2e5, 2e6], shownKm: (r) => systemDistanceKm('mercury', r), arcMu: MERCURY_GM_KM3_S2 },
 };
 
 /** MESSENGER's flight, from its JPL tracks (see createOrbiter). */

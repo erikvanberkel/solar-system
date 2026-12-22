@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { BODY_BY_ID } from '../data/bodies.js';
 import {
-  AROUND_SUN_IDS, orbitalElements, orbitFrame, pointOnOrbit, solveKepler, orbitAnomalySteps, moonGeocentric,
+  AROUND_SUN_IDS, orbitalElements, orbitFrame, solveKepler, orbitAnomalySteps, moonGeocentric,
 } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
 import { MOONS, MOON_IDS, moonOffsetKm, periodDays } from '../astro/moons.js';
-import { mapHeliocentric, moonOffsetFactor } from '../scale.js';
+import { mapHeliocentricDistance, moonOffsetFactor } from '../scale.js';
 import { orbitOpacityFactor } from './orbitFade.js';
 import { createSmoothLine } from './smoothLine.js';
 import { moonShows } from './inSystem.js';
@@ -16,7 +16,7 @@ const N = 1024;
 const MOON_N = 256;
 const MOON_PERIOD_DAYS = 27.321661;
 const OPACITY = 0.45;
-const steps = orbitAnomalySteps(N);
+const stepCos = orbitAnomalySteps(N).map((x) => Math.cos(x)), stepSin = orbitAnomalySteps(N).map((x) => Math.sin(x));
 
 /**
  * Orbit lines, rebuilt every frame relative to the floating origin. Each line
@@ -49,6 +49,29 @@ export function createOrbits(scene, world) {
     entry.pos[3 * k] = (p[0] - o[0]) / KM_PER_UNIT;
     entry.pos[3 * k + 1] = (p[1] - o[1]) / KM_PER_UNIT;
     entry.pos[3 * k + 2] = (p[2] - o[2]) / KM_PER_UNIT;
+  }
+
+  /**
+   * A body's orbit round the Sun, from where it is now once round: thousands of
+   * points a frame, so each is turned on from the body's own anomaly (the sum
+   * of two angles) and written straight in, in the scene's axes (see eclToScene).
+   */
+  function writeSunOrbit({ line, pos, count }, id, jd, t, o) {
+    const el = orbitalElements(id, jd);
+    const { a, b, e, x, y } = orbitFrame(el);
+    const E0 = solveKepler(el.M, el.e);
+    const c0 = Math.cos(E0), s0 = Math.sin(E0);
+    for (let k = 0, i = 0; k <= N; k++) {
+      const c = c0 * stepCos[k] - s0 * stepSin[k];
+      const s = s0 * stepCos[k] + c0 * stepSin[k];
+      const r = a * (1 - e * c); // from the Sun
+      const f = mapHeliocentricDistance(r, t) / r;
+      const xp = a * (c - e) * f, yp = b * s * f;
+      pos[i++] = (x[0] * xp + y[0] * yp - o[0]) / KM_PER_UNIT;
+      pos[i++] = (x[2] * xp + y[2] * yp - o[1]) / KM_PER_UNIT;
+      pos[i++] = (-(x[1] * xp + y[1] * yp) - o[2]) / KM_PER_UNIT;
+    }
+    line.commit(count);
   }
 
   /** A moon's orbit round its shown planet, drawn as the moon itself is (see moonMapper). */
@@ -93,13 +116,7 @@ export function createOrbits(scene, world) {
       const shown = (id) => factors.get(id) > 0.001;
 
       for (const id of AROUND_SUN_IDS) {
-        if (!shown(id)) continue;
-        const entry = lines.get(id);
-        const el = orbitalElements(id, jd);
-        const orbit = orbitFrame(el);
-        const E0 = solveKepler(el.M, el.e);
-        for (let k = 0; k <= N; k++) write(entry, k, eclToScene(mapHeliocentric(pointOnOrbit(orbit, E0 + steps[k]), t)), o);
-        entry.line.commit(entry.count);
+        if (shown(id)) writeSunOrbit(lines.get(id), id, jd, t, o);
       }
 
       if (shown('moon')) {

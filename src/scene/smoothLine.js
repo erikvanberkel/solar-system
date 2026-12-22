@@ -125,7 +125,13 @@ export function createSmoothLine({ capacity, color, opacity = 1, widthPx = 1.3, 
     /** Draws the first `count` points as written. */
     commit(count) {
       geometry.instanceCount = Math.max(0, count - 1);
-      for (const b of buffers) b.needsUpdate = true;
+      if (count === 0) return;
+      // Only the points in use go to the graphics chip: a flight path keeps room for many more.
+      for (const b of buffers) {
+        b.clearUpdateRanges();
+        b.addUpdateRange(0, b.stride * count);
+        b.needsUpdate = true;
+      }
     },
     setOpacity(value) {
       uniforms.opacity.value = value;

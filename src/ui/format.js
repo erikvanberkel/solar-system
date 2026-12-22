@@ -67,10 +67,10 @@ export function formatDays(d) {
   return d < 730.5 ? `${d.toFixed(2)} days` : `${(d / 365.25).toFixed(2)} years`;
 }
 
-export function formatDateTimeUTC(date) {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()} ${p(date.getUTCHours())}:${p(date.getUTCMinutes())} UTC`;
-}
+/** The time of day in UTC, as hours and minutes: "07:05". */
+export const formatTimeUTC = (date) => date.toISOString().slice(11, 16);
+
+export const formatDateTimeUTC = (date) => `${formatDateUTC(date)} ${formatTimeUTC(date)} UTC`;
 
 export function formatDateUTC(date) {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;

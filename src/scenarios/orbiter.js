@@ -8,8 +8,8 @@ import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, formatThousands } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, backdropDir, travelDir, orbitPathWindow,
-  lookToward, drawnFact,
+  viewControl, facingControl, milestoneSteps, orbitPathWindow,
+  createFacing, createJump, drawnFact,
 } from './common.js';
 
 /**
@@ -51,8 +51,6 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
   let flight = null;
   let craft = null;
   let list = [];
-  let facing = planet;
-  let facedTarget = null;
   let cruiseEnd = 0; // the way out is drawn up to here
   let pathFrom = 0, pathTo = 0; // and in orbit, the stretch from here to here: the last loops and the next
   const planetDir = new THREE.Vector3(); // from the spacecraft, scene frame
@@ -85,42 +83,13 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
     });
   }
 
-  /**
-   * Moves the clock, recomputes the world for it and brings the camera to the
-   * spacecraft, with a `backdrop` (see backdropDir) behind it if given. The
-   * clock waits for the camera to arrive. On board, the view stays on board.
-   */
-  function jumpTo(jd, backdrop) {
-    clock.jd = jd;
-    world.compute(clock.jd, world.t);
-    autoPace.start();
-    hold.hold();
-    swing.reset();
-    if (controller.firstPerson) setFacing(facing);
-    else controller.focus(id, backdrop ? { dir: backdropDir(clock.jd, backdrop, flight.positionKm) } : {});
-  }
-
-  /** Scene-frame direction of travel. */
-  const aheadDir = () => travelDir((jd) => flight.displayKm(jd, world.t), clock.jd);
-
-  const stopBody = () => mission.nextStop(flight.events, clock.jd)?.body ?? planet;
-
-  /**
-   * A function giving the scene-frame direction the first-person view should
-   * face: 'ahead', a body (the planet, 'earth'), or 'next' (ahead, turned just
-   * enough to keep the next stop in the picture).
-   */
-  function lookDirFor(kind) {
-    if (kind === 'ahead') return aheadDir;
-    const target = kind === 'next' ? stopBody() : kind;
-    facedTarget = target;
-    return lookToward({ world, camera }, id, target, kind === 'next' ? aheadDir : null);
-  }
-
-  function setFacing(kind) {
-    facing = kind;
-    controller.setLook(lookDirFor(kind));
-  }
+  const facing = createFacing({ world, camera, clock, controller }, {
+    id,
+    flight: () => flight,
+    first: planet,
+    targetOf: (kind) => (kind === 'next' ? mission.nextStop(flight.events, clock.jd)?.body ?? planet : kind),
+  });
+  const jumpTo = createJump({ world, clock, controller }, { id, flight: () => flight, autoPace, facing, hold, swing });
 
   return {
     id,
@@ -134,7 +103,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       if (!flight) await load();
       list = mission.milestones(flight, jdFromDate(new Date()));
       setCraftVisible(craft.view, craft.path.line, true);
-      facing = planet;
+      facing.reset();
       jumpTo(flight.launchJd, mission.backdrop.launch);
     },
 
@@ -164,7 +133,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
         if (gone) view.mesh.visible = false;
       }
       mission.eachFrame?.(view, flight, jd);
-      if (controller.firstPerson && facing === 'next' && stopBody() !== facedTarget) setFacing('next');
+      facing.update();
 
       [pathFrom, pathTo] = orbitPathWindow(flight.passes, jd, cruiseEnd, flight.endJd);
       path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
@@ -172,13 +141,13 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.key, inOrbit(clock.jd)].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing.kind, autoPace.key, inOrbit(clock.jd)].join('|');
     },
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, id, () => lookDirFor(facing))];
-      if (controller.firstPerson) controls.push(facingControl(facings, facing, setFacing));
+      const controls = [viewControl(controller, id, facing.lookDir)];
+      if (controller.firstPerson) controls.push(facingControl(facings, facing.kind, facing.set));
       controls.push(autoPace.control());
       return {
         name,

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createPointer } from './spacecraft.js';
 import { KM_PER_UNIT } from './units.js';
 
 const METRE = 1 / 1000 / KM_PER_UNIT; // one metre in scene units
@@ -34,7 +35,6 @@ export function createRoverView({ id, name, color, model, cruiseModel, mastM }) 
 
   const y = new THREE.Vector3(), x = new THREE.Vector3(), z = new THREE.Vector3();
   const basis = new THREE.Matrix4();
-  const NORTH = new THREE.Vector3(0, 1, 0);
   const casterOf = (m) => ({ root: m.mesh, centre: m.sphere.center, radius: m.sphere.radius });
   const casters = { cruise: casterOf(cruiseModel), ground: casterOf(model) };
 
@@ -72,15 +72,8 @@ export function createRoverView({ id, name, color, model, cruiseModel, mastM }) 
       magnify = m;
       apply();
     },
-    /** In cruise: points the craft's +Y axis along dir (scene frame); roll is held against ecliptic north. */
-    pointAt(dir) {
-      y.copy(dir).normalize();
-      z.copy(NORTH).addScaledVector(y, -NORTH.dot(y));
-      if (z.lengthSq() < 1e-8) z.set(1, 0, 0).addScaledVector(y, -y.x);
-      z.normalize();
-      x.crossVectors(y, z);
-      cruiseModel.mesh.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
-    },
+    /** In cruise: points the craft's +Y axis along a direction (see createPointer). */
+    pointAt: createPointer(cruiseModel.mesh),
     /** On the ground: stands the rover along `up`, facing `forward` (scene frame; forward need not be level). */
     place(up, forward) {
       y.copy(up).normalize();

@@ -8,8 +8,8 @@ import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
-  lookToward, drawnFact,
+  viewControl, facingControl, milestoneSteps,
+  createFacing, createJump, drawnFact, LEAVING_EARTH,
 } from './common.js';
 
 const ID = 'parker';
@@ -21,11 +21,9 @@ const MAGNIFY = 1000; // the 2.3 m heat shield is drawn 2.3 km across, or it cou
 const NEAR_VENUS_KM = 5e6; // show the distance to Venus within this range
 // What to frame behind the spacecraft at a milestone, and how far round from
 // straight behind it to look (radians, to the left, clear of the card).
-// Leaving Earth, its direction swings round fast for the first hours, so the
-// camera is set for where things stand half a day on. From then on the camera
-// turns with the probe as it swings round the Sun (see update).
+// After launch the camera turns with the probe as it swings round the Sun (see update).
 const BACKDROP = {
-  launch: { body: 'earth', leadDays: 0.5 },
+  launch: LEAVING_EARTH,
   venus1: { body: 'venus' },
   venus7: { body: 'venus' },
   firstPass: { body: 'sun', turn: -0.35 },
@@ -47,8 +45,6 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
   let parker = null;
   let craft = null;
   let list = [];
-  let facing = 'sun';
-  let facedTarget = null;
   const sunDir = new THREE.Vector3(); // from the probe, scene frame
   // The clock paces itself (the speed buttons then set how fast); it stops on reaching today.
   const autoPace = createAutoPace({
@@ -68,40 +64,14 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
     });
   }
 
-  /**
-   * Moves the clock, recomputes the world for it and brings the camera to the
-   * spacecraft, with a `backdrop` (see BACKDROP) behind it if given. The clock
-   * waits for the camera to arrive: near the Sun the probe would otherwise
-   * swing a long way round while it flies. On board, the view stays on board.
-   */
-  function jumpTo(jd, backdrop) {
-    clock.jd = jd;
-    world.compute(clock.jd, world.t);
-    autoPace.start();
-    hold.hold();
-    if (controller.firstPerson) setFacing(facing);
-    else controller.focus(ID, backdrop ? { dir: backdropDir(clock.jd, backdrop, parker.positionKm) } : {});
-  }
-
-  /** Scene-frame direction of travel. */
-  const aheadDir = () => travelDir((jd) => parker.displayKm(jd, world.t), clock.jd);
-
-  /**
-   * A function giving the scene-frame direction the first-person view should
-   * face: 'ahead', a body ('sun', 'earth'), or 'next' (ahead, turned just
-   * enough to keep the next stop in the picture).
-   */
-  function lookDirFor(kind) {
-    if (kind === 'ahead') return aheadDir;
-    const target = kind === 'next' ? nextStop(parker.events, clock.jd).body : kind;
-    facedTarget = target;
-    return lookToward({ world, camera }, ID, target, kind === 'next' ? aheadDir : null);
-  }
-
-  function setFacing(kind) {
-    facing = kind;
-    controller.setLook(lookDirFor(kind));
-  }
+  const facing = createFacing({ world, camera, clock, controller }, {
+    id: ID,
+    flight: () => parker,
+    first: 'sun',
+    targetOf: (kind) => (kind === 'next' ? nextStop(parker.events, clock.jd).body : kind),
+  });
+  // The clock waits for the camera to arrive: near the Sun the probe would otherwise swing a long way round while it flies.
+  const jumpTo = createJump({ world, clock, controller }, { id: ID, flight: () => parker, autoPace, facing, hold });
 
   return {
     id: ID,
@@ -115,7 +85,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       if (!parker) await load();
       list = milestones(parker.events, jdFromDate(new Date()));
       setCraftVisible(craft.view, craft.path.line, true);
-      facing = 'sun';
+      facing.reset();
       jumpTo(parker.launchJd, BACKDROP.launch);
     },
 
@@ -138,21 +108,20 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       view.pointAt(sunDir);
       swing.update(sunDir);
       view.mesh.visible = !cameraAboard(view, camera, controller);
-      // On to the next stop: turn to it smoothly rather than jump.
-      if (controller.firstPerson && facing === 'next' && nextStop(parker.events, jd).body !== facedTarget) setFacing('next');
+      facing.update();
 
       path.draw(jd, world.t, controller.originKm, world.positionKm(ID), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.key].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing.kind, autoPace.key].join('|');
     },
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, ID, () => lookDirFor(facing))];
-      if (controller.firstPerson) controls.push(facingControl(FACING, facing, setFacing));
+      const controls = [viewControl(controller, ID, facing.lookDir)];
+      if (controller.firstPerson) controls.push(facingControl(FACING, facing.kind, facing.set));
       controls.push(autoPace.control());
       return {
         name: NAME,

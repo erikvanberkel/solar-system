@@ -19,7 +19,7 @@ const VENUS_RADIUS_KM = 6051.8;
  */
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
-  venus: { radiusKm: VENUS_RADIUS_KM, blendKm: [1e6, 5e6], clearRadii: [1.3, 3] },
+  venus: { blendKm: [1e6, 5e6], clearRadii: [1.3, 3] },
 };
 
 /** Parker's flight; after JPL's data ends (in 2030) it carries on round its last orbit. */

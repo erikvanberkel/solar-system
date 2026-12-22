@@ -149,7 +149,8 @@ const planetAt = (jd) => [1e8, 3e6 * jd, 0];
 const made = {
   times: [0, 10],
   bodyIds: ['mars'],
-  displayKm: (jd) => [1e6 * jd, 0, 0],
+  positionKm: (jd) => [1e6 * jd, 0, 0],
+  display: (p) => p, // drawn where it is, at any scale
   carriedBy: (jd) => (Math.abs(jd - 5) < 1 ? [{ body: 'mars', weight: 0.5, visit: 'mars' }] : []),
 };
 const madePlanets = (jd) => ({ mars: planetAt(jd) });
@@ -159,7 +160,7 @@ function madeDrawn(sampleJd, nowJd, loops) {
   return carry.place(carry.point(sampleJd, TRUE, madePlanets(sampleJd)), [0, 0, 0]);
 }
 const moved = (sampleJd, nowJd) => eclToScene(sub(planetAt(nowJd), planetAt(sampleJd)));
-const plain = (jd) => eclToScene(made.displayKm(jd));
+const plain = (jd) => eclToScene(made.positionKm(jd));
 const along = (at, by, share) => at.map((x, k) => x + share * by[k]);
 
 test('a point goes along with a planet by its own share times the spacecraft\'s share now', () => {

@@ -2,17 +2,15 @@
 // data/voyager1.json or data/voyager2.json. Dev tool only: the app itself
 // never touches the network.
 // Usage: node scripts/fetch-voyager.mjs [1|2]   (Voyager 1 if left out)
+// Set HORIZONS_CACHE to a folder to keep Horizons' answers between runs.
 //
 // All tracks are km and km/s in the ecliptic J2000 frame: one around the Sun
 // for the whole flight, and one around Earth and each planet visited for the
 // weeks near it. The app's planets are only approximately where the real ones
 // were, so close to a planet the path has to be anchored to that planet.
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { createTrack, minimize } from '../src/astro/trajectory.js';
+import { createHorizons, pack, writeTracks } from './lib/horizons.mjs';
 
-const API = 'https://ssd.jpl.nasa.gov/api/horizons.api';
 const LIGHT_DAY_KM = 299792.458 * 86400;
 const CENTERS = { sun: '500@10', earth: '500@399', jupiter: '500@599', saturn: '500@699', uranus: '500@799', neptune: '500@899' };
 
@@ -116,37 +114,10 @@ const which = process.argv[2] ?? '1';
 const craft = CRAFT[which];
 if (!craft) throw new Error(`Usage: node scripts/fetch-voyager.mjs [${Object.keys(CRAFT).join('|')}]`);
 const FILE = `voyager${which}.json`;
-const TARGET = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', FILE);
 
-async function vectors(center, start, stop, step) {
-  const params = new URLSearchParams({
-    format: 'text', COMMAND: `'${craft.id}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
-    CENTER: `'${center}'`, START_TIME: `'${start}'`, STOP_TIME: `'${stop}'`, STEP_SIZE: `'${step}'`,
-    REF_PLANE: 'ECLIPTIC', REF_SYSTEM: 'ICRF', VEC_TABLE: '2', CSV_FORMAT: 'YES', OUT_UNITS: 'KM-S',
-  });
-  const res = await fetch(`${API}?${params}`, { headers: { 'User-Agent': 'solar-system-sim' } });
-  if (!res.ok) throw new Error(`Horizons: HTTP ${res.status}`);
-  const text = await res.text();
-  const body = text.split('$$SOE')[1]?.split('$$EOE')[0];
-  if (!body) throw new Error(`Horizons returned no data for ${center} ${start}..${stop}:\n${text.slice(0, 600)}`);
-  return body.trim().split('\n').map((line) => {
-    const c = line.split(',');
-    return [Number(c[0]), ...c.slice(2, 8).map(Number)];
-  });
-}
-
-/** Several time spans at different steps, merged into one flat, sorted track. */
-async function track(center, spans) {
-  const byTime = new Map();
-  for (const [start, stop, step] of spans) {
-    for (const row of await vectors(center, start, stop, step)) byTime.set(row[0].toFixed(6), row);
-    console.log(`  ${center}  ${start} → ${stop}  every ${step}`);
-  }
-  const rows = [...byTime.values()].sort((a, b) => a[0] - b[0]);
-  return rows.flatMap(([jd, x, y, z, vx, vy, vz]) => [
-    Number(jd.toFixed(6)), ...[x, y, z].map((n) => Number(n.toFixed(1))), ...[vx, vy, vz].map((n) => Number(n.toFixed(7))),
-  ]);
-}
+const { vectors, dense } = createHorizons(craft.id, { log: true });
+/** Several time spans merged into one flat track, rounded to 0.1 s, 100 m and 0.1 mm/s. */
+const track = async (center, spans) => pack(await dense(center, spans), [6, 1, 7]);
 
 const tracks = {};
 for (const [name, spans] of Object.entries(craft.spans)) tracks[name] = await track(CENTERS[name], spans);
@@ -175,14 +146,10 @@ if (craft.lightDay) {
   }
 }
 
-await mkdir(dirname(TARGET), { recursive: true });
-await writeFile(TARGET, JSON.stringify({
+const count = await writeTracks(FILE, {
   source: `NASA/JPL Horizons (ssd.jpl.nasa.gov), ${craft.name} spacecraft (${craft.id})`,
-  fetched: new Date().toISOString().slice(0, 10),
-  frame: 'ecliptic J2000; rows of [JD (TDB), x, y, z (km), vx, vy, vz (km/s)]',
   events,
   tracks,
-}));
-const count = Object.values(tracks).reduce((n, rows) => n + rows.length / 7, 0);
+});
 console.log(`${count} samples → data/${FILE}`);
 console.log(events);

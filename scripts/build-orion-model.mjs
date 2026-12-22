@@ -7,11 +7,8 @@
 // sloping in at 32.5°. Under it the crew module adapter narrows to the
 // European Service Module, 4.1 m across, with the main engine below. Four
 // solar array wings of three panels each spread in an X, 19 m tip to tip.
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { createModel } from './lib/model-file.mjs';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'models');
 const AROUND = 48; // segments round the axis
 
 const materials = [
@@ -32,27 +29,8 @@ const PANELS = [[2.35, 4.65], [4.75, 7.05], [7.15, 9.45]]; // each panel's span 
 const PANEL_WIDTH = 2.0;
 const PANEL_THICKNESS = 0.04;
 
-const positions = [], normals = [], byMaterial = materials.map(() => []);
-const vertex = (p, n) => {
-  positions.push(...p);
-  const l = Math.hypot(...n);
-  normals.push(...n.map((x) => Math.round((127 * x) / l)));
-  return positions.length / 3 - 1;
-};
-
-// Surfaces of revolution: each segment of the outline gets its own rings, so edges stay sharp.
-for (const [material, outline] of PROFILE) {
-  for (let s = 1; s < outline.length; s++) {
-    const [r1, y1] = outline[s - 1], [r2, y2] = outline[s];
-    const nr = y2 - y1, ny = -(r2 - r1); // outward, as the outline climbs with the axis on its left
-    const ring = (r, y) => Array.from({ length: AROUND + 1 }, (_, k) => {
-      const a = (2 * Math.PI * k) / AROUND;
-      return vertex([r * Math.cos(a), y, r * Math.sin(a)], [nr * Math.cos(a), ny, nr * Math.sin(a)]);
-    });
-    const lo = ring(r1, y1), hi = ring(r2, y2);
-    for (let k = 0; k < AROUND; k++) byMaterial[material].push(lo[k], hi[k], lo[k + 1], lo[k + 1], hi[k], hi[k + 1]);
-  }
-}
+const model = createModel(materials);
+model.revolve(PROFILE, AROUND);
 
 /** A box from its centre, its three half-sizes along unit axes u, v, w. */
 function box(material, c, axes) {
@@ -61,8 +39,8 @@ function box(material, c, axes) {
       const [n, hn] = axes[i], [a, ha] = axes[j], [b, hb] = axes[k];
       const at = (sa, sb) => [0, 1, 2].map((q) => c[q] + sign * hn * n[q] + sa * ha * a[q] + sb * hb * b[q]);
       const nn = n.map((x) => sign * x);
-      const q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)].map((p) => vertex(p, nn));
-      byMaterial[material].push(q[0], q[1], q[2], q[0], q[2], q[3]);
+      const q = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)].map((p) => model.vertex(p, nn));
+      model.byMaterial[material].push(q[0], q[1], q[2], q[0], q[2], q[3]);
     }
   }
 }
@@ -76,36 +54,10 @@ for (let w = 0; w < 4; w++) {
   }
 }
 
-// Centred on the middle of its length.
-const [yMin, yMax] = [-4.75, 3.25];
-for (let i = 1; i < positions.length; i += 3) positions[i] -= (yMin + yMax) / 2;
-
-const indices = [];
-const groups = byMaterial.map((list, material) => {
-  const start = indices.length;
-  indices.push(...list);
-  return { start, count: list.length, material };
-});
-const vertexCount = positions.length / 3;
-const pad = (bytes) => (4 - (bytes % 4)) % 4;
-const posBytes = Buffer.from(new Float32Array(positions).buffer);
-const norBytes = Buffer.concat([Buffer.from(new Int8Array(normals).buffer), Buffer.alloc(pad(normals.length))]);
-const idxBytes = Buffer.from(new Uint32Array(indices).buffer);
-let radius = 0;
-for (let i = 0; i < positions.length; i += 3) radius = Math.max(radius, Math.hypot(positions[i], positions[i + 1], positions[i + 2]));
-
-await mkdir(OUT, { recursive: true });
-await writeFile(join(OUT, 'orion.bin'), Buffer.concat([posBytes, norBytes, idxBytes]));
-await writeFile(join(OUT, 'orion.json'), `${JSON.stringify({
+const { vertexCount, triangleCount, radius, bytes } = await model.write('orion', {
   source: 'built by scripts/build-orion-model.mjs from Orion\'s published dimensions',
   units: 'metres; +Y toward the crew module\'s nose, the solar array wings in an X across it',
-  radiusM: Number(radius.toFixed(2)),
-  vertexCount,
-  indexCount: indices.length,
-  // Layout of orion.bin: Float32 positions, Int8 normals (×127, padded to 4 bytes), Uint32 indices.
-  normalsOffset: posBytes.length,
-  indicesOffset: posBytes.length + norBytes.length,
-  materials,
-  groups,
-}, null, 1)}\n`);
-console.log(`${vertexCount} vertices, ${indices.length / 3} triangles, radius ${radius.toFixed(1)} m, ${((posBytes.length + norBytes.length + idxBytes.length) / 1024) | 0} KB`);
+  yMin: -4.75,
+  yMax: 3.25,
+});
+console.log(`${vertexCount} vertices, ${triangleCount} triangles, radius ${radius.toFixed(1)} m, ${(bytes / 1024) | 0} KB`);

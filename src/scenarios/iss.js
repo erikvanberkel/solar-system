@@ -5,7 +5,7 @@ import { cross, sub, unit } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
 import { createPathLine } from '../scene/pathLine.js';
-import { formatKm } from '../ui/format.js';
+import { formatKm, formatTimeUTC } from '../ui/format.js';
 import { createCameraSwing, cameraAboard, setCraftVisible, viewControl, facingControl } from './common.js';
 
 const ID = 'iss';
@@ -20,7 +20,7 @@ const ORBIT_POINTS = 240; // the drawn orbit: one revolution behind the station 
 const FACING = [['down', 'Down'], ['ahead', 'Ahead'], ['sun', 'Sun']];
 
 const sceneToEcl = ([x, y, z]) => [x, -z, y];
-const clockTime = (jd) => dateFromJd(jd).toISOString().slice(11, 16);
+const clockTime = (jd) => formatTimeUTC(dateFromJd(jd));
 const countdown = (days) => (days * 1440 < 1 ? `${Math.max(0, Math.round(days * 86400))} s` : `${Math.round(days * 1440)} min`);
 const EARTHSHINE = 0.04; // what is left of the light in Earth's shadow
 const latLon = ({ latDeg, lonDeg }) =>

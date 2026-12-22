@@ -4,7 +4,6 @@ import { createPathRefiner } from './pathRefine.js';
 import { turnDeg, piecesFor } from './pathCorners.js';
 import { createPathCarry } from './pathCarry.js';
 import { KM_PER_UNIT } from './units.js';
-import { heliocentricPositions } from '../astro/ephemeris.js';
 
 // Times around "now" at which the path gets extra points, so the line runs
 // exactly through the spacecraft however far the camera zooms in.
@@ -16,6 +15,7 @@ const MAX_EXTRA = 16384; // points a frame may add where the path turns sharply
 const MAX_REFINED = 4096; // points a frame may add where the line as seen still shows corners
 const NEW_PER_FRAME = 300; // of those, how many may be worked out afresh in one frame: the rest are kept from earlier frames
 const KEPT_MAX = 20000;
+const TRACKS_MAX = 30000; // points between the samples whose tracks are kept
 
 const viewProjection = new THREE.Matrix4();
 
@@ -28,12 +28,11 @@ const viewProjection = new THREE.Matrix4();
  * tight pass looks like a curve and not like corners. How sharp a bend looks
  * also depends on the view (a camera following the spacecraft sees its path
  * almost end-on), so each frame the line gets more points wherever it strays
- * visibly from the curve as the camera sees it (see createPathRefiner). Where the bodies the
- * flight passes (`flight.bodyIds`) were at each sample does not change with
- * the scale, so it is kept, and a change of scale only maps the samples again.
- * `shows(sampleJd, jd)`, if
- * given, picks the stretches drawn at time jd, with breaks between them (a
- * flight that loops for years shows only the loops around now).
+ * visibly from the curve as the camera sees it (see createPathRefiner). Where the
+ * flight and the bodies it passes were at each point does not change with
+ * the scale, so it is kept, and a change of scale only maps the points again.
+ * `shows(sampleJd)`, if given, picks the stretches drawn, with breaks between
+ * them (a flight that loops for years shows only the loops around now).
  * The path starts at the flight's first sample: the wait on the ground before
  * it is not drawn.
  * While the spacecraft is near a planet it passes, the stretch of path near
@@ -54,7 +53,8 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
   const shownT = new Float64Array(n).fill(-1);
   const between = new Array(n); // the points between samples i and i + 1, as displayed at scale betweenT[i]
   const betweenT = new Float64Array(n).fill(-1);
-  const planetsAt = new Array(n); // where the flight's bodies were at sample i, once asked for
+  const tracks = new Array(n); // the flight at sample i (see createPathCarry's track), once asked for
+  const tracksBetween = new Map(); // and at other times
   const room = n + MAX_EXTRA + FINE_STEPS_DAYS.length + MAX_REFINED;
   const path = createPathLine({ color, capacity: room + 2 * MAX_GAPS });
   const refiner = createPathRefiner(room);
@@ -63,16 +63,19 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
   let refinedT = -1;
   const unitsOut = [0, 0, 0];
 
-  function samplePlanets(i) {
-    if (!planetsAt[i]) {
-      const all = heliocentricPositions(flight.times[i]);
-      planetsAt[i] = Object.fromEntries(flight.bodyIds.map((id) => [id, all[id]]));
+  function trackAt(jd) {
+    let track = tracksBetween.get(jd);
+    if (!track) {
+      if (tracksBetween.size >= TRACKS_MAX) tracksBetween.clear();
+      track = carry.track(jd);
+      tracksBetween.set(jd, track);
     }
-    return planetsAt[i];
+    return track;
   }
   function sample(i, t) {
     if (shownT[i] !== t) {
-      shown[i] = carry.point(flight.times[i], t, samplePlanets(i));
+      tracks[i] ??= carry.track(flight.times[i]);
+      shown[i] = carry.shown(tracks[i], t);
       shownT[i] = t;
     }
     return shown[i];
@@ -86,7 +89,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       const points = [];
       for (let k = 1; k < pieces; k++) {
         const jd = flight.times[i] + ((flight.times[i + 1] - flight.times[i]) * k) / pieces;
-        points.push({ jd, point: carry.point(jd, t) });
+        points.push({ jd, point: carry.shown(trackAt(jd), t) });
       }
       between[i] = points;
       betweenT[i] = t;
@@ -101,7 +104,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
      * is drawn (scene-frame km). `seenBy` is { camera, widthPx, heightPx }:
      * the camera and the size of its picture, for which the line is smoothed.
      */
-    draw(jd, t, originKm, nowKm, seenBy = null) {
+    draw(jd, t, originKm, nowKm, seenBy) {
       const times = flight.times;
       carry.drawAt(jd, t);
       /** A place (scene-frame km) in scene units from the origin. */
@@ -118,7 +121,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       };
       const add = (point, pointJd) => addAt(drawn(point), pointJd);
       const consider = (i) => {
-        if (shows(times[i], jd)) add(sample(i, t), times[i]);
+        if (shows(times[i])) add(sample(i, t), times[i]);
         else skipped = true;
       };
       refiner.begin();
@@ -129,7 +132,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
           const offset = FINE_STEPS_DAYS[f];
           if (offset === 0) addAt(units(nowKm), jd);
           else if (jd + offset < times[0]) continue; // the wait on the ground
-          else if (shows(jd + offset, jd)) add(carry.point(jd + offset, t), jd + offset);
+          else if (shows(jd + offset)) add(carry.point(jd + offset, t), jd + offset);
           else skipped = true;
         }
       };
@@ -137,7 +140,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       for (let i = 0; i < n; i++) {
         fineBefore(times[i]);
         consider(i);
-        if (i === n - 1 || !shows(times[i], jd) || !shows(times[i + 1], jd)) continue;
+        if (i === n - 1 || !shows(times[i]) || !shows(times[i + 1])) continue;
         const points = pointsBetween(i, t);
         if (extra + points.length > MAX_EXTRA) continue;
         extra += points.length;
@@ -148,28 +151,26 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       }
       fineBefore(Infinity);
 
-      if (seenBy) {
-        if (refinedT !== t || refined.size > KEPT_MAX) refined.clear();
-        refinedT = t;
-        let fresh = 0;
-        seenBy.camera.updateMatrixWorld();
-        viewProjection.multiplyMatrices(seenBy.camera.projectionMatrix, seenBy.camera.matrixWorldInverse);
-        refiner.refine({
-          matrix: viewProjection.elements,
-          width: seenBy.widthPx,
-          height: seenBy.heightPx,
-          pointAt(pointJd) {
-            let kept = refined.get(pointJd);
-            if (!kept) {
-              if (fresh >= NEW_PER_FRAME) return null;
-              fresh++;
-              kept = carry.point(pointJd, t);
-              refined.set(pointJd, kept);
-            }
-            return drawn(kept);
-          },
-        });
-      }
+      if (refinedT !== t || refined.size > KEPT_MAX) refined.clear();
+      refinedT = t;
+      let fresh = 0;
+      seenBy.camera.updateMatrixWorld();
+      viewProjection.multiplyMatrices(seenBy.camera.projectionMatrix, seenBy.camera.matrixWorldInverse);
+      refiner.refine({
+        matrix: viewProjection.elements,
+        width: seenBy.widthPx,
+        height: seenBy.heightPx,
+        pointAt(pointJd) {
+          let kept = refined.get(pointJd);
+          if (!kept) {
+            if (fresh >= NEW_PER_FRAME) return null;
+            fresh++;
+            kept = carry.shown(trackAt(pointJd), t);
+            refined.set(pointJd, kept);
+          }
+          return drawn(kept);
+        },
+      });
 
       path.begin();
       refiner.each((pointJd, x, y, z, breakBefore) => {

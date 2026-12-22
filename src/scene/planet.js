@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
 import { addRimHaze, createAtmosphere } from './atmosphere.js';
 import { createRings, applyRingShadow } from './rings.js';
-import { createTextureSwitcher } from './textures.js';
+import { createTextureSwitcher } from './textureSwitcher.js';
 import { addEclipses } from './eclipse.js';
 import { SHADOW_CASTERS } from '../astro/eclipse.js';
 import { addSurfaceDetail } from './surfaceDetail.js';
@@ -53,7 +53,7 @@ export function createPlanetView(body, store, { material = surfaceMaterial(body,
     ringShadow = applyRingShadow(material, {
       innerUnits: body.rings.innerKm / KM_PER_UNIT,
       outerUnits: body.rings.outerKm / KM_PER_UNIT,
-      ringMap: store.get(body.rings.texture.lo),
+      ringMap: rings.material.uniforms.ringMap,
       flattening: body.polarRadiusKm / body.equatorialRadiusKm,
     });
   }
@@ -65,10 +65,7 @@ export function createPlanetView(body, store, { material = surfaceMaterial(body,
   // Texture slots that can switch between the 2K and the high-resolution set.
   const slots = [{ set: body.textures.map, apply: (t) => { material.map = t; } }];
   if (body.relief) slots.push({ set: body.textures.normal, apply: (t) => { material.normalMap = t; } });
-  if (rings) {
-    slots.push({ set: body.rings.texture, apply: (t) => { rings.material.uniforms.ringMap.value = t; } });
-    slots.push({ set: body.rings.texture, apply: (t) => { ringShadow.ringMap.value = t; } });
-  }
+  if (rings) slots.push({ set: body.rings.texture, apply: (t) => { rings.material.uniforms.ringMap.value = t; } });
 
   const sunWorld = new THREE.Vector3();
   const sunLocal = new THREE.Vector3();

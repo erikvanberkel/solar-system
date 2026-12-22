@@ -10,8 +10,8 @@ import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
-  lookToward, drawnFact,
+  viewControl, facingControl, milestoneSteps,
+  createFacing, createJump, drawnFact, LEAVING_EARTH,
 } from './common.js';
 
 const ID = 'newhorizons';
@@ -24,10 +24,9 @@ const NEAR_KM = 5e7; // show the distance to Jupiter or Pluto within this range
 const NEAR_CHARON_KM = 1e6;
 const ABOVE_KM = 1e5; // show the height above Pluto within this range
 const LIFTOFF_JD = jdFromUTC(2006, 0, 19, 19, 0); // JPL's track starts 51 minutes later
-// What to frame behind the spacecraft at a milestone. Leaving Earth, its direction swings
-// round fast for the first hours, so the camera is set for where things stand half a day on.
+// What to frame behind the spacecraft at a milestone (see backdropDir).
 const BACKDROP = {
-  launch: { body: 'earth', leadDays: 0.5 },
+  launch: LEAVING_EARTH,
   jupiter: { body: 'jupiter' },
   heart: { body: 'pluto' },
   pluto: { body: 'pluto' },
@@ -46,8 +45,6 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
   let nh = null;
   let craft = null;
   let list = [];
-  let facing = 'stop';
-  let facedTarget = null;
   const toEarth = new THREE.Vector3();
   // The clock paces itself (the speed buttons then set how fast); it stops on reaching today.
   const autoPace = createAutoPace({
@@ -64,45 +61,19 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
     craft = addCraft({ scene, world, labels }, { id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY, flight: nh });
   }
 
-  /**
-   * Moves the clock, recomputes the world for it and brings the camera to the
-   * spacecraft, with a `backdrop` (see BACKDROP) behind it if given. The clock
-   * waits for the camera to arrive: the flyby's moments are minutes apart. On
-   * board, the view stays on board.
-   */
-  function jumpTo(jd, backdrop) {
-    clock.jd = jd;
-    world.compute(clock.jd, world.t);
-    autoPace.start();
-    hold.hold();
-    if (controller.firstPerson) setFacing(facing);
-    else controller.focus(ID, backdrop ? { dir: backdropDir(clock.jd, backdrop, nh.positionKm) } : {});
-  }
-
-  /** Scene-frame direction of travel. */
-  const aheadDir = () => travelDir((jd) => nh.displayKm(jd, world.t), clock.jd);
-
-  /**
-   * A function giving the scene-frame direction the first-person view should
-   * face: 'ahead', a body ('charon', 'earth'), 'stop' (the next stop: Jupiter,
-   * then Pluto, which stays it to look back on) or 'next' (ahead, turned just
-   * enough to keep the next stop in the picture).
-   */
-  function lookDirFor(kind) {
-    if (kind === 'ahead') return aheadDir;
-    const target = kind === 'stop' || kind === 'next' ? nextStop(nh.events, clock.jd).body : kind;
-    facedTarget = target;
-    return lookToward({ world, camera }, ID, target, kind === 'next' ? aheadDir : null);
-  }
-
   /** Pluto is the last stop: past it, it stays there to look back on, but there is nothing left to keep in view ahead. */
   const pastLastStop = (jd) => jd > nh.events.pluto.jd;
-
-  /** Turns the first-person view; past the last stop, the next-stop view looks ahead. */
-  function setFacing(kind) {
-    facing = kind === 'next' && pastLastStop(clock.jd) ? 'ahead' : kind;
-    controller.setLook(lookDirFor(facing));
-  }
+  // Kinds of view: 'ahead', a body ('charon', 'earth'), 'stop' (the next stop: Jupiter, then Pluto,
+  // which stays it to look back on) and 'next', which looks ahead past the last stop.
+  const facing = createFacing({ world, camera, clock, controller }, {
+    id: ID,
+    flight: () => nh,
+    first: 'stop',
+    targetOf: (kind) => (kind === 'stop' || kind === 'next' ? nextStop(nh.events, clock.jd).body : kind),
+    settle: (kind) => (kind === 'next' && pastLastStop(clock.jd) ? 'ahead' : kind),
+  });
+  // The clock waits for the camera to arrive: the flyby's moments are minutes apart.
+  const jumpTo = createJump({ world, clock, controller }, { id: ID, flight: () => nh, autoPace, facing, hold });
 
   /** The next milestone after jd (today excluded), or null. */
   const nextMilestone = (jd) => list.find((m) => m.jd > jd && m.id !== 'today') ?? null;
@@ -119,7 +90,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
       if (!nh) await load();
       list = milestones(nh.events, jdFromDate(new Date()));
       setCraftVisible(craft.view, craft.path.line, true);
-      facing = 'stop';
+      facing.reset();
       jumpTo(nh.launchJd, BACKDROP.launch);
     },
 
@@ -138,31 +109,24 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
       // The dish faces Earth.
       view.pointAt(toEarth.subVectors(world.views.get('earth').group.position, view.group.position));
       view.mesh.visible = !cameraAboard(view, camera, controller);
-      // Past Jupiter, the next stop turns to Pluto: turn to it smoothly rather than jump. Past Pluto, Next stop looks ahead.
-      const stopChanged = (facing === 'stop' || facing === 'next') && nextStop(nh.events, jd).body !== facedTarget;
-      if (controller.firstPerson && (stopChanged || (facing === 'next' && pastLastStop(jd)))) setFacing(facing);
+      facing.update();
 
       path.draw(jd, world.t, controller.originKm, world.positionKm(ID), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, nextStop(nh.events, clock.jd).body, pastLastStop(clock.jd), autoPace.key].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing.kind, nextStop(nh.events, clock.jd).body, pastLastStop(clock.jd), autoPace.key].join('|');
     },
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [
-        viewControl(controller, ID, () => {
-          if (facing === 'next' && pastLastStop(clock.jd)) facing = 'ahead';
-          return lookDirFor(facing);
-        }),
-      ];
+      const controls = [viewControl(controller, ID, facing.lookDir)];
       if (controller.firstPerson) {
         const stop = BODY_BY_ID[nextStop(nh.events, clock.jd).body].name;
         const options = [['stop', stop], ['charon', 'Charon'], ['earth', 'Earth'], ['ahead', 'Ahead']];
         if (!pastLastStop(clock.jd)) options.push(['next', 'Next stop']);
-        controls.push(facingControl(options, facing, setFacing));
+        controls.push(facingControl(options, facing.kind, facing.set));
       }
       controls.push(autoPace.control());
       return {

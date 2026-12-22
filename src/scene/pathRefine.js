@@ -148,27 +148,36 @@ export function createPathRefiner(capacity) {
    * were more to be had.
    */
   function insert(first, last, pointAt) {
-    let added = 0;
-    // From the far end back, so the stretches still to do keep their places.
-    for (let i = last; i >= first; i--) {
-      if (!split[i] || count >= capacity) continue;
+    const found = []; // from the last back
+    let more = true;
+    for (let i = last; i >= first && count + found.length < capacity; i--) {
+      if (!split[i]) continue;
       const t = splitTime(jd[i], jd[i + 1]);
       if (t === null) continue;
       const p = pointAt(t);
-      if (!p) return { added, more: false };
-      const at = i + 1;
-      jd.copyWithin(at + 1, at, count);
-      xyz.copyWithin(3 * (at + 1), 3 * at, 3 * count);
-      broken.copyWithin(at + 1, at, count);
-      jd[at] = t;
-      xyz[3 * at] = p[0];
-      xyz[3 * at + 1] = p[1];
-      xyz[3 * at + 2] = p[2];
-      broken[at] = 0;
-      count++;
-      added++;
+      if (!p) {
+        more = false;
+        break;
+      }
+      found.push({ before: i + 1, t, x: p[0], y: p[1], z: p[2] });
     }
-    return { added, more: true };
+    // Room is made for all of them in one go, from the far end back: each point moves once.
+    let end = count;
+    found.forEach(({ before, t, x, y, z }, k) => {
+      const to = before + found.length - k;
+      jd.copyWithin(to, before, end);
+      xyz.copyWithin(3 * to, 3 * before, 3 * end);
+      broken.copyWithin(to, before, end);
+      end = before;
+      const at = to - 1;
+      jd[at] = t;
+      xyz[3 * at] = x;
+      xyz[3 * at + 1] = y;
+      xyz[3 * at + 2] = z;
+      broken[at] = 0;
+    });
+    count += found.length;
+    return { added: found.length, more };
   }
 
   return {

@@ -130,7 +130,7 @@ function fillLegend(list, rows, onToggle) {
 }
 
 /** Overlay: body list, scenarios, info card, time and view controls, keyboard shortcuts. */
-export function createUI({ clock, controller, world, orbits, labels, scale, toggleScale, scenarios }) {
+export function createUI({ clock, controller, world, orbits, labels, scale, scenarios }) {
   // Panels: the list folds away under the date bar, the card down to its title; a tap on
   // the bar or the title does it. On a narrow screen (a phone) both start folded, and
   // picking from the list folds it again.
@@ -232,6 +232,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     renderCard();
   }
 
+  const showLive = onChange((html) => { $('info-live').innerHTML = html; });
   function updateLive() {
     if (!focusId) return;
     const scenario = shownScenario();
@@ -241,7 +242,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
         renderCard();
         return;
       }
-      $('info-live').innerHTML = dl(scenario.liveRows());
+      showLive(dl(scenario.liveRows()));
       return;
     }
     if (!BODY_BY_ID[focusId]) return;
@@ -271,7 +272,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
       rows.push(['From Earth', `${formatKm(d)} · ${formatAu(d)}`]);
       rows.push(['Light from Earth', formatLightTime(d)]);
     }
-    $('info-live').innerHTML = dl(rows);
+    showLive(dl(rows));
   }
 
   // Controls
@@ -305,7 +306,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     else if (k === ' ') clock.togglePause();
     else if (k === ',') clock.slower();
     else if (k === '.') clock.faster();
-    else if (k === 't') toggleScale();
+    else if (k === 't') scale.toggle();
     else if (k === 'l') toggleLabels();
     else if (k === 'o') toggleOrbits();
     else if (k === 'h') document.body.classList.toggle('ui-hidden');

@@ -5,7 +5,7 @@ import { createTrack } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { jdFromUTC as utc, nicestSpeed } from './time.js';
 import { mapHeliocentric, mapNearEarth, moonOffsetFactor, smoothstep } from '../scale.js';
-import { len } from './vec3.js';
+import { len, sub } from './vec3.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatThousands as thousands } from '../ui/format.js';
 
@@ -48,9 +48,8 @@ export function createArtemis(data) {
     return p.map((c, k) => c + w * (moon[k] + rel[k] - c));
   }
 
-  /** Geocentric offset as shown at scale t (0 viewable … 1 true), km. */
-  function shownGeoKm(jd, t, planets = heliocentricPositions(jd)) {
-    const g = geoKm(jd, planets);
+  /** A geocentric offset g as shown at scale t (0 viewable … 1 true), km. */
+  function showGeo(g, t, planets) {
     const far = mapNearEarth(g, t);
     if (t >= 1) return far;
     const moon = geoMoon(planets);
@@ -63,6 +62,13 @@ export function createArtemis(data) {
     return far.map((c, k) => c + w * (moon[k] * f + rel[k] * squeeze - c));
   }
 
+  const positionKm = (jd, planets = heliocentricPositions(jd)) => geoKm(jd, planets).map((c, k) => c + planets.earth[k]);
+  /** Position p (true, heliocentric km) as shown at scale t. */
+  function display(p, t, planets) {
+    const e = mapHeliocentric(planets.earth, t);
+    return showGeo(sub(p, planets.earth), t, planets).map((c, k) => c + e[k]);
+  }
+
   return {
     startJd,
     endJd,
@@ -72,14 +78,12 @@ export function createArtemis(data) {
     /** Every sampled time: the vertices of the drawn path. */
     times: [...new Set([...earthTrack.times, ...moonTrack.times])].sort((a, b) => a - b),
     geoKm,
-    shownGeoKm,
+    shownGeoKm: (jd, t, planets = heliocentricPositions(jd)) => showGeo(geoKm(jd, planets), t, planets),
     /** Heliocentric position, ecliptic km. */
-    positionKm: (jd, planets = heliocentricPositions(jd)) => geoKm(jd, planets).map((c, k) => c + planets.earth[k]),
+    positionKm,
+    display,
     /** Heliocentric position as shown at scale t, ecliptic km (what a flight path draws). */
-    displayKm(jd, t, planets = heliocentricPositions(jd)) {
-      const e = mapHeliocentric(planets.earth, t);
-      return shownGeoKm(jd, t, planets).map((c, k) => c + e[k]);
-    },
+    displayKm: (jd, t, planets = heliocentricPositions(jd)) => display(positionKm(jd, planets), t, planets),
     /** Speed relative to Earth, km/s. */
     speedKmS: (jd) => len(earthTrack.state(clamp(jd)).v),
     fromEarthKm: (jd, planets) => len(geoKm(jd, planets)),

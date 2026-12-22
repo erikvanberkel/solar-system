@@ -1,15 +1,17 @@
 // Reading a spacecraft's trajectory from JPL Horizons: vector tables around
 // any body, merged, thinned and rounded into the tracks the app loads (see
-// src/astro/trajectory.js), and the closest approaches on them. Used by
-// fetch-messenger.mjs; the older fetch scripts each carry their own copy.
+// src/astro/trajectory.js), the closest approaches on them, and the data file
+// they go in. Used by the fetch script of every spacecraft with such a path.
 // Set HORIZONS_CACHE to a folder to keep Horizons' answers between runs.
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createTrack, minimize, thinTrack } from '../../src/astro/trajectory.js';
 
 const API = 'https://ssd.jpl.nasa.gov/api/horizons.api';
 const CACHE = process.env.HORIZONS_CACHE;
+const DATA = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 
 export const HOUR = 1 / 24, MINUTE = 1 / 1440;
 
@@ -31,15 +33,15 @@ export const pack = (rows, [jd, km, kmS] = [6, 1, 6]) => rows.map((x, i) => {
 /**
  * A track thinned to the samples needed to follow it within `relative` of its
  * distance from the body it goes round (at least floorKm), no two more than
- * maxAngleDeg apart as seen from the body, then rounded.
+ * maxAngleDeg apart as seen from the body, then rounded to `digits` (as for pack).
  */
-export const thinAround = (rows, relative, floorKm, maxAngleDeg) => pack(thinTrack(rows, {
+export const thinAround = (rows, relative, floorKm, maxAngleDeg, digits) => pack(thinTrack(rows, {
   tolerance: (p) => Math.max(floorKm, relative * Math.hypot(p[0], p[1], p[2])),
   maxAngleDeg,
-}));
+}), digits);
 
 /** Closest approach on a track: { jd, distanceKm, speedKmS }, timed to the second. */
-function closest(flat) {
+export function closest(flat) {
   const t = createTrack(flat);
   const d = (jd) => Math.hypot(...t.at(jd));
   let best = t.start;
@@ -57,8 +59,34 @@ export function dips(flat, limitKm) {
   return out;
 }
 
-/** Horizons' tables for one spacecraft, by its Horizons id (MESSENGER is '-236'). */
-export function createHorizons(target) {
+/** The rows of a vector table in Horizons' answer, as [JD, x, y, z (km), vx, vy, vz (km/s)]; `asked` names the table if there is none. */
+export function tableRows(text, asked) {
+  const body = text.split('$$SOE')[1]?.split('$$EOE')[0];
+  if (!body) throw new Error(`Horizons returned no data for ${asked}:\n${text.slice(0, 600)}`);
+  return body.trim().split('\n').map((line) => {
+    const c = line.split(',');
+    return [Number(c[0]), ...c.slice(2, 8).map(Number)];
+  });
+}
+
+/**
+ * Writes a spacecraft's tracks and events to data/<file>, and returns how many
+ * samples the tracks have. `frame` is given if the times are not TDB.
+ */
+export async function writeTracks(file, {
+  source, frame = 'ecliptic J2000; rows of [JD (TDB), x, y, z (km), vx, vy, vz (km/s)]', events, tracks,
+}) {
+  await mkdir(DATA, { recursive: true });
+  await writeFile(join(DATA, file), JSON.stringify({ source, fetched: new Date().toISOString().slice(0, 10), frame, events, tracks }));
+  return Object.values(tracks).reduce((n, rows) => n + rows.length / 7, 0);
+}
+
+/**
+ * Horizons' tables for one spacecraft, by its Horizons id (MESSENGER is '-236').
+ * timeType: 'UT' for times in UT, both asked for and in the rows; TDB if left out.
+ * log: print each time span of a track once it is in.
+ */
+export function createHorizons(target, { timeType, log = false } = {}) {
   /** Horizons' answer to a query, kept in HORIZONS_CACHE if set and `complete(text)` says it is whole. */
   async function horizons(query, complete) {
     const params = new URLSearchParams({ format: 'text', COMMAND: `'${target}'`, ...query });
@@ -73,19 +101,15 @@ export function createHorizons(target) {
     return text;
   }
 
-  /** Rows of [JD (TDB), x, y, z (km), vx, vy, vz (km/s)] around `center`, ecliptic J2000. */
+  /** Rows of [JD, x, y, z (km), vx, vy, vz (km/s)] around `center`, ecliptic J2000. */
   async function vectors(center, start, stop, step) {
     const text = await horizons({
       OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
       CENTER: `'${center}'`, START_TIME: `'${start}'`, STOP_TIME: `'${stop}'`, STEP_SIZE: `'${step}'`,
+      ...(timeType && { TIME_TYPE: timeType }), // left out if not given, which keeps the names of answers already in HORIZONS_CACHE
       REF_PLANE: 'ECLIPTIC', REF_SYSTEM: 'ICRF', VEC_TABLE: '2', CSV_FORMAT: 'YES', OUT_UNITS: 'KM-S',
     }, (t) => t.includes('$$SOE'));
-    const body = text.split('$$SOE')[1]?.split('$$EOE')[0];
-    if (!body) throw new Error(`Horizons returned no data for ${center} ${start}..${stop}:\n${text.slice(0, 600)}`);
-    return body.trim().split('\n').map((line) => {
-      const c = line.split(',');
-      return [Number(c[0]), ...c.slice(2, 8).map(Number)];
-    });
+    return tableRows(text, `${center} ${start}..${stop}`);
   }
 
   /** Several time spans ([start, stop, step]) at different steps, merged into one flat, sorted track. */
@@ -93,6 +117,7 @@ export function createHorizons(target) {
     const byTime = new Map();
     for (const [start, stop, step] of spans) {
       for (const row of await vectors(center, start, stop, step)) byTime.set(row[0].toFixed(6), row);
+      if (log) console.log(`  ${center}  ${start} → ${stop}  every ${step}`);
     }
     return [...byTime.values()].sort((a, b) => a[0] - b[0]).flat();
   }
@@ -113,5 +138,5 @@ export function createHorizons(target) {
     return { rows, ...closest(rows) };
   }
 
-  return { dense, flyby };
+  return { horizons, vectors, dense, closestNear, flyby };
 }

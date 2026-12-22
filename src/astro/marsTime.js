@@ -15,7 +15,7 @@ function ttMinusUtcSeconds(jdUtc) {
 }
 
 /** Mars Sol Date (sols since the Mars24 epoch) at the prime meridian. */
-export function marsSolDate(jdUtc) {
+function marsSolDate(jdUtc) {
   const jdTt = jdUtc + ttMinusUtcSeconds(jdUtc) / 86400;
   return (jdTt - 2451549.5) / SOL_DAYS + 44796.0 - 0.0009626;
 }

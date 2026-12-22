@@ -37,9 +37,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { thinTrack } from '../src/astro/trajectory.js';
 import { jdOfSol } from '../src/astro/marsTime.js';
-import { createHorizons, pack, isoDate } from './lib/horizons.mjs';
+import { createHorizons, thinAround, isoDate } from './lib/horizons.mjs';
 
 const SUN = '500@10', EARTH = '500@399', MARS = '500@499';
 const MARS_RADIUS_KM = 3396.19; // the sphere distances along the route are measured on
@@ -79,17 +78,12 @@ const { dense } = createHorizons(rover.horizons);
 const toJd = (iso) => Date.parse(`${iso} UTC`) / 86400000 + 2440587.5;
 const distance = (flat, i) => Math.hypot(flat[7 * i + 1], flat[7 * i + 2], flat[7 * i + 3]);
 const jdOf = (flat, i) => flat[7 * i];
-/** A track thinned to the samples needed to follow it within `relative` of its distance (at least floorKm), then rounded. */
-const thin = (rows, relative, floorKm, maxAngleDeg, digits) => pack(thinTrack(rows, {
-  tolerance: (p) => Math.max(floorKm, relative * Math.hypot(p[0], p[1], p[2])),
-  maxAngleDeg,
-}), digits);
 
 const tracks = {};
 const events = {};
 
 console.log(`${rover.name}: around the Sun`);
-tracks.sun = thin(await dense(SUN, [
+tracks.sun = thinAround(await dense(SUN, [
   [rover.start, isoDate(toJd(rover.end) - 3), '6 h'],
   [isoDate(toJd(rover.end) - 3), rover.end, '1 h'],
 ]), 2e-6, 5, 3);
@@ -97,7 +91,7 @@ events.launch = tracks.sun[0];
 
 console.log('Around Earth after launch');
 const later = (days) => isoDate(toJd(rover.start) + days);
-tracks.earth = thin(await dense(EARTH, [
+tracks.earth = thinAround(await dense(EARTH, [
   [rover.start, later(0.3), '2 m'],
   [later(0.3), later(3), '30 m'],
   [later(3), later(21), '6 h'],
@@ -123,7 +117,7 @@ while (land > 0 && Math.abs(distance(mars, land - 1) - ground) < 1e-5) land--;
 events.landing = Number(jdOf(mars, land).toFixed(6));
 // A minute on the ground is enough to end the track.
 const keep = mars.slice(0, 7 * (land + 61));
-tracks.mars = thin(keep, 1e-5, 0.002, 3, [6, 3, 6]);
+tracks.mars = thinAround(keep, 1e-5, 0.002, 3, [6, 3, 6]);
 const clock = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 19);
 console.log(`Entry ${clock(events.entry)}, landing ${clock(events.landing)} (TDB), ${distance(mars, land).toFixed(3)} km from Mars' centre`);
 

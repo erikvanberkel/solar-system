@@ -73,7 +73,6 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
   let hold = null; // the light at the rover
   let list = [];
   let facing = 'ahead';
-  let running = false;
   // As the world last worked them out.
   const state = { planets: null, truePos: [0, 0, 0], driveJd: 0, smooth: false };
   // The rover's stand this frame: its mast point and the vertical there (Mars's body frame), and its heading (scene frame).
@@ -144,10 +143,12 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
     route.line.commit(ahead.length);
   }
 
-  async function load() {
-    const [data, model, cruiseModel] = await Promise.all([
-      fetchJson(mission.dataUrl), loadSpacecraftModel(mission.modelUrl, light), loadSpacecraftModel('models/cruise', light),
-    ]);
+  /** Reads the flight and the models, for `build`. */
+  const readCraft = () => Promise.all([
+    fetchJson(mission.dataUrl), loadSpacecraftModel(mission.modelUrl, light), loadSpacecraftModel('models/cruise', light),
+  ]);
+
+  function build([data, model, cruiseModel]) {
     rover = createRover(data, { groundM: (lat, lon) => heightM(lat, lon), mastM });
     hold = createLightHold({ site: rover.site });
     view = createRoverView({ id, name, color, model, cruiseModel, mastM });
@@ -185,10 +186,15 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
     labels.add(id, view);
   }
 
-  /** Sets the crater's ground into Mars. Done at every start: the ground is let go of when the scenario stops. */
-  async function layGround() {
-    const laid = await fetchCraterGround(store, mission.crater, light);
-    await laid.load();
+  /** Reads the crater's ground. Done at every start: the ground is let go of when the scenario stops. */
+  async function readGround() {
+    const read = await fetchCraterGround(store, mission.crater, light);
+    await read.load();
+    return read;
+  }
+
+  /** Sets the ground into Mars. */
+  function layGround(laid) {
     ground = laid;
     heightM = laid.heightM;
     mars().spin.add(ground.group);
@@ -265,19 +271,25 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
 
     /** Waits for the flight, the models and the crater's ground: the rover is on its ground from its first frame. */
     async start() {
-      await layGround();
-      if (!rover) await load();
+      const reading = readGround();
+      let craft;
+      try {
+        [, craft] = await Promise.all([reading, rover ? null : readCraft()]);
+      } catch (err) {
+        (await reading.catch(() => null))?.release(); // read, but not to be used
+        throw err;
+      }
+      layGround(await reading);
+      if (craft) build(craft);
       route ??= buildRoute();
       ground.group.add(route.line.mesh);
       list = milestones(rover, mission.milestones);
-      running = true;
       setCraftVisible(view, path.line, true);
       facing = 'ahead';
       jumpTo(rover.launchJd, mission.backdrop.launch);
     },
 
     stop() {
-      running = false;
       autoPace.stop();
       setCraftVisible(view, path.line, false);
       cameraHold.release();
@@ -291,7 +303,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
 
     /** While the clock runs fast on the ground, the date moves a sol at a time (see lightHold.js). */
     steerClock(clockToSteer) {
-      if (running) hold.steer(clockToSteer);
+      hold.steer(clockToSteer);
     },
 
     update({ jd, dt, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {

@@ -4,10 +4,7 @@
 import { createOrbiter, orbiterPace, orbiterNextStop, EARTH_DEPARTURE } from './flight.js';
 import { dateFromJd } from './time.js';
 import { systemDistanceKm } from '../scale.js';
-import { BODY_BY_ID } from '../data/bodies.js';
 import { formatThousands as thousands, formatHundreds as hundreds } from '../ui/format.js';
-
-const JUPITER_RADIUS_KM = BODY_BY_ID.jupiter.equatorialRadiusKm;
 
 /** The big moons a close flyby (within 10,000 km) is looked for at; Juno has made none of Callisto. */
 export const MOONS = ['io', 'europa', 'ganymede', 'callisto'];
@@ -23,7 +20,7 @@ export const MOONS = ['io', 'europa', 'ganymede', 'callisto'];
  */
 const ENCOUNTER_AT = {
   earth: EARTH_DEPARTURE,
-  jupiter: { radiusKm: JUPITER_RADIUS_KM, blendKm: [2e7, 6e7], shownKm: (r) => systemDistanceKm('jupiter', r) },
+  jupiter: { blendKm: [2e7, 6e7], shownKm: (r) => systemDistanceKm('jupiter', r) },
   ...Object.fromEntries(MOONS.map((id) => [id, { blendKm: [3e4, 1.5e5], holdKm: [2e4, 4e5] }])),
 };
 

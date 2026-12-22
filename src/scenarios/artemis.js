@@ -1,17 +1,14 @@
 import * as THREE from 'three';
 import { createArtemis, milestones, paceSpeed, LAUNCH_JD, ORION_PATH_CARRIED } from '../astro/artemis.js';
 import { milestoneSlow, currentMilestone } from '../astro/flight.js';
-import { eclToScene } from '../astro/frames.js';
-import { sub, unit } from '../astro/vec3.js';
 import { mapHeliocentric, mapMoonHeliocentric } from '../scale.js';
 import { fetchJson } from '../fetchFile.js';
-import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
-import { createFlightPath } from '../scene/flightPath.js';
+import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
-  createAutoPace, createCameraHold, createCameraSwing, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, backdropDir, travelDir,
+  createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
+  viewControl, facingControl, milestoneSteps, backdropDir, createFacing,
   drawnFact,
 } from './common.js';
 
@@ -50,12 +47,8 @@ const shownBodyKm = (body, t, planets) => (body === 'earth'
  */
 export function createArtemisScenario({ scene, camera, world, clock, controller, labels }) {
   let orion = null;
-  let view = null;
-  let path = null;
+  let craft = null;
   let list = [];
-  let truePos = [0, 0, 0];
-  let planetsNow = null;
-  let facing = 'moon';
   let swingBody = null; // the body the following camera turns with
   const bodyDir = new THREE.Vector3(); // from the spacecraft, scene frame
   const ahead = new THREE.Vector3();
@@ -63,8 +56,8 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
   const autoPace = createAutoPace({
     clock,
     speed: () => paceSpeed({
-      fromEarthKm: orion.fromEarthKm(clock.jd, planetsNow),
-      fromMoonKm: orion.fromMoonKm(clock.jd, planetsNow),
+      fromEarthKm: orion.fromEarthKm(clock.jd, craft.planets),
+      fromMoonKm: orion.fromMoonKm(clock.jd, craft.planets),
       slowTo: milestoneSlow(list, clock.jd),
     }),
     endJd: () => orion.endJd,
@@ -72,27 +65,15 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
   });
   const hold = createCameraHold({ clock, controller });
   const swing = createCameraSwing({ camera, controller, id: ID });
+  const facing = createFacing({ world, camera, clock, controller }, { id: ID, flight: () => orion, first: 'moon' });
 
   async function load() {
     const [data, model] = await Promise.all([fetchJson(DATA_URL), loadSpacecraftModel(MODEL_URL)]);
     orion = createArtemis(data);
     list = milestones(orion.events);
-    view = createSpacecraftView({ id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY });
-    path = createFlightPath({ flight: orion, color: COLOR, carried: ORION_PATH_CARRIED });
-    scene.add(path.line);
-    world.addObject({
-      id: ID,
-      view,
-      radiusKm: 1.1 * view.radiusKm,
-      frameDistanceKm: 3 * view.radiusKm,
-      compute(jd, t, planets) {
-        planetsNow = planets;
-        truePos = orion.positionKm(jd, planets);
-        return eclToScene(orion.displayKm(jd, t, planets));
-      },
-      trueHeliocentricKm: () => truePos,
+    craft = addCraft({ scene, world, labels }, {
+      id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY, flight: orion, frameRadii: 3, carried: ORION_PATH_CARRIED,
     });
-    labels.add(ID, view);
   }
 
   /**
@@ -106,7 +87,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
     autoPace.start();
     hold.hold();
     swingBody = null;
-    if (controller.firstPerson) setFacing(facing);
+    if (controller.firstPerson) facing.set(facing.kind);
     else {
       const dir = backdrop && backdropDir(
         clock.jd, backdrop,
@@ -115,20 +96,6 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
       );
       controller.focus(ID, dir ? { dir } : {});
     }
-  }
-
-  /** Scene-frame direction of travel, as drawn. */
-  const aheadDir = () => travelDir((jd) => orion.displayKm(jd, world.t), clock.jd);
-
-  /** A function giving the scene-frame direction the first-person view should face. */
-  function lookDirFor(kind) {
-    if (kind === 'ahead') return aheadDir;
-    return () => unit(sub(world.positionKm(kind), world.positionKm(ID)));
-  }
-
-  function setFacing(kind) {
-    facing = kind;
-    controller.setLook(lookDirFor(kind));
   }
 
   /** The next milestone after jd, or null. */
@@ -144,29 +111,29 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
 
     async start() {
       if (!orion) await load();
-      setCraftVisible(view, path.line, true);
-      facing = 'moon';
+      setCraftVisible(craft.view, craft.path.line, true);
+      facing.reset();
       jumpTo(orion.startJd, BACKDROP.launch);
     },
 
     stop() {
       autoPace.stop();
-      setCraftVisible(view, path.line, false);
+      setCraftVisible(craft.view, craft.path.line, false);
       hold.release();
       if (controller.focusId === ID) controller.focus('earth');
     },
 
     update({ jd, viewportWidthPx: widthPx, viewportHeightPx: heightPx }) {
+      const { view, path } = craft;
       hold.update();
       autoPace.update(jd);
 
       // Nose along the path.
-      const dir = aheadDir();
-      view.pointAt(ahead.set(dir[0], dir[1], dir[2]));
+      view.pointAt(ahead.fromArray(facing.aheadDir()));
       // Following from outside, the camera turns with the spacecraft round
       // whichever of Earth and the Moon is nearer, so that body stays where it
       // is in the picture as Orion swings past it.
-      const near = orion.fromMoonKm(jd, planetsNow) < orion.fromEarthKm(jd, planetsNow) ? 'moon' : 'earth';
+      const near = orion.fromMoonKm(jd, craft.planets) < orion.fromEarthKm(jd, craft.planets) ? 'moon' : 'earth';
       bodyDir.copy(world.views.get(near).group.position).sub(view.group.position).normalize();
       if (near !== swingBody) swing.reset();
       swingBody = near;
@@ -178,13 +145,13 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
 
     /** Changes whenever the card needs redrawing. */
     cardKey() {
-      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing, autoPace.key].join('|');
+      return [currentMilestone(list, clock.jd)?.id, controller.firstPerson, facing.kind, autoPace.key].join('|');
     },
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, ID, () => lookDirFor(facing))];
-      if (controller.firstPerson) controls.push(facingControl(FACING, facing, setFacing));
+      const controls = [viewControl(controller, ID, facing.lookDir)];
+      if (controller.firstPerson) controls.push(facingControl(FACING, facing.kind, facing.set));
       controls.push(autoPace.control());
       return {
         name: NAME,
@@ -204,8 +171,8 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
 
     liveRows() {
       const jd = clock.jd;
-      const dEarth = orion.fromEarthKm(jd, planetsNow);
-      const dMoon = orion.fromMoonKm(jd, planetsNow);
+      const dEarth = orion.fromEarthKm(jd, craft.planets);
+      const dMoon = orion.fromMoonKm(jd, craft.planets);
       const rows = [
         ['Mission time', formatElapsed(jd - LAUNCH_JD)],
         ['From Earth', formatKm(dEarth)],

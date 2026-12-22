@@ -35,7 +35,6 @@ export function createPlanetMoonView(body, store, { shine, activity = null, stre
 
   const view = createPlanetView(body, store, { material });
   if (activity) view.spin.add(activity.mesh);
-  view.uniforms = uniforms;
 
   const colour = new THREE.Color(shine.color);
   const sunLocal = new THREE.Vector3();

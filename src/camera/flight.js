@@ -3,19 +3,18 @@
 // Distances are interpolated in log space with a rise in the middle, which
 // gives the "zoom out, travel, zoom in" feel on long hops.
 import { MAX_FRAME_DT } from '../astro/time.js';
+import { cross, dot, len, sub } from '../astro/vec3.js';
 
-const lenOf = (v) => Math.hypot(v[0], v[1], v[2]);
 const norm = (v) => {
-  const l = lenOf(v);
+  const l = len(v);
   return [v[0] / l, v[1] / l, v[2] / l];
 };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** Rotate v about unit axis k by angle a (Rodrigues). */
 function rotate(v, k, a) {
   const c = Math.cos(a), s = Math.sin(a);
   const kxv = cross(k, v);
-  const kdv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+  const kdv = dot(k, v);
   return [0, 1, 2].map((i) => v[i] * c + kxv[i] * s + k[i] * kdv * (1 - c));
 }
 
@@ -39,20 +38,20 @@ export function flightDistance(s, d0, d1, separation) {
 
 /** Spherical interpolation between unit vectors; opposite vectors turn about +Y. */
 export function slerpDir(a, b, s) {
-  const d = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+  const d = Math.min(1, Math.max(-1, dot(a, b)));
   const theta = Math.acos(d);
   if (theta < 1e-9) return [...a];
   let axis = cross(a, b);
-  if (lenOf(axis) < 1e-9) {
+  if (len(axis) < 1e-9) {
     axis = cross(a, [0, 1, 0]);
-    if (lenOf(axis) < 1e-9) axis = cross(a, [1, 0, 0]);
+    if (len(axis) < 1e-9) axis = cross(a, [1, 0, 0]);
   }
   return norm(rotate(a, norm(axis), theta * s));
 }
 
 /** Viewing direction (from body toward camera) that shows a lit, gibbous body. */
 export function arrivalDirection(towardSun) {
-  const flat = lenOf([towardSun[0], 0, towardSun[2]]) > 1e-9 ? norm([towardSun[0], 0, towardSun[2]]) : [1, 0, 0];
+  const flat = len([towardSun[0], 0, towardSun[2]]) > 1e-9 ? norm([towardSun[0], 0, towardSun[2]]) : [1, 0, 0];
   const h = rotate(flat, [0, 1, 0], (35 * Math.PI) / 180);
   const e = (15 * Math.PI) / 180;
   return norm([h[0] * Math.cos(e), Math.sin(e), h[2] * Math.cos(e)]);
@@ -63,7 +62,7 @@ export function arrivalDirection(towardSun) {
  * from the Sun, at a set latitude: `{ fromSunDeg, latitudeDeg }`.
  */
 export function arrivalFromSun(towardSun, pole, { fromSunDeg, latitudeDeg }) {
-  const k = towardSun[0] * pole[0] + towardSun[1] * pole[1] + towardSun[2] * pole[2];
+  const k = dot(towardSun, pole);
   const noon = norm([0, 1, 2].map((i) => towardSun[i] - k * pole[i]));
   const h = rotate(noon, pole, (fromSunDeg * Math.PI) / 180);
   const e = (latitudeDeg * Math.PI) / 180;
@@ -114,12 +113,12 @@ const CRATER_DEPTH = 0.98; // a target this share of a body's radius from its ce
 export function pushOutside(pointKm, spheres, factor = 1.1, targetKm = null) {
   let p = [...pointKm];
   for (const { centerKm: c, radiusKm } of spheres) {
-    const v = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
-    const d = lenOf(v);
+    const v = sub(p, c);
+    const d = len(v);
     let min = radiusKm * factor;
     if (targetKm) {
       // A target skimming the body (within the margin, or just under its surface) is reached at its own height.
-      const t = lenOf([targetKm[0] - c[0], targetKm[1] - c[1], targetKm[2] - c[2]]);
+      const t = len(sub(targetKm, c));
       if (t > CRATER_DEPTH * radiusKm) min = Math.min(min, t);
     }
     if (d >= min) continue;

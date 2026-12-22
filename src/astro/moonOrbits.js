@@ -29,7 +29,7 @@ export function orbitFrame(pole) {
 }
 
 /** Node, closest point and mean longitude at jd, radians. */
-export function orbitAnglesAt({ node, peri, lon, wobble }, jd) {
+function orbitAnglesAt({ node, peri, lon, wobble }, jd) {
   const d = jd - J2000_JD;
   const swing = wobble ? wobble[0] * Math.sin((2 * Math.PI * d) / wobble[1] + wobble[2] * DEG) : 0;
   return {

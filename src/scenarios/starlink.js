@@ -37,6 +37,7 @@ const MARK_LIFT_KM = 8; // markers sit just above the ground, clear of it in the
  */
 export function createStarlinkScenario({ scene, world, clock, controller, camera }) {
   let constellation = null;
+  let placedJd = null; // when the satellites were last placed
   let layer = null;
   let snapshotDate = null;
   let frame = null; // the equatorial frame the element sets live in
@@ -212,8 +213,12 @@ export function createStarlinkScenario({ scene, world, clock, controller, camera
     },
 
     update({ jd, viewportWidthPx, viewportHeightPx, pixelRatio, dt = 0 }) {
-      constellation.positionsKm(jd, layer.positions);
-      layer.commit();
+      if (jd !== placedJd) {
+        // While the clock stands still (as it does for a message sent) so do the satellites.
+        constellation.positionsKm(jd, layer.positions);
+        layer.commit();
+        placedJd = jd;
+      }
       const sunDir = layer.place({
         centerUnits: world.views.get('earth').group.position,
         sunPosUnits: world.views.get('sun').group.position,

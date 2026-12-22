@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { NOISE_GLSL } from './shaders/noise.glsl.js';
 import { KM_PER_UNIT } from './units.js';
-import { createTextureSwitcher } from './textures.js';
+import { createTextureSwitcher } from './textureSwitcher.js';
 
 const SURFACE_VERTEX = /* glsl */ `
 #include <common>
@@ -141,8 +141,6 @@ export function createSunView(body, store) {
     spin,
     mesh,
     material,
-    corona,
-    light,
     pickables: [mesh],
     setTextureSet: createTextureSwitcher(store, [
       { set: body.textures.map, apply: (t) => { material.uniforms.map.value = t; } },

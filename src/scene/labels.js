@@ -89,7 +89,6 @@ export function createLabels(container, world, { onPick, canvas }) {
       visible = v;
       renderer.domElement.style.display = v ? '' : 'none';
     },
-    resize,
     /** Labels something added to the world after start-up. */
     add,
     update(camera, focusId) {

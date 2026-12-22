@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { createQueue } from './queue.js';
 import { FULL_SIZE } from './textureSwitcher.js';
-export { createTextureSwitcher } from './textureSwitcher.js';
 
 // Data maps are sampled as raw values; everything else is colour (sRGB).
 const LINEAR = /normal|specular|clouds/;
@@ -85,6 +84,8 @@ export function createTextureStore(renderer, { maxTextureSize = Infinity, startT
   }
 
   const maxSize = Math.min(maxTextureSize, renderer.capabilities.maxTextureSize);
-  return { loadAll, loadOne, get, release, upload, maxSize, shrinks, ultra };
+  /** Whether there is memory for the largest maps, and for what else is drawn finer where there is. */
+  const roomy = maxSize >= 8192;
+  return { loadAll, loadOne, get, release, upload, maxSize, roomy, shrinks, ultra };
 }
 

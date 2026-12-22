@@ -1,9 +1,10 @@
 import { jdFromUTC } from '../astro/time.js';
+import { LEAVING_EARTH } from './common.js';
 import { createRoverScenario } from './rover.js';
 
-// What to frame behind the craft on the way to Mars (see curiosity.js).
+// What to frame behind the craft on the way to Mars (see backdropDir).
 const BACKDROP = {
-  launch: { body: 'earth', leadDays: 0.5 },
+  launch: LEAVING_EARTH,
   landing: { body: 'mars', turn: -0.35 },
 };
 

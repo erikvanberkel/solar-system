@@ -81,5 +81,5 @@ export function createRenderer(container, { maxPixelRatio = 2, smoothing = 4 } =
 
   window.addEventListener('resize', resize);
 
-  return { renderer, composer, bloomPass, renderPass, resize, render, setScene };
+  return { renderer, render, setScene };
 }

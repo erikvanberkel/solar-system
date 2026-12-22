@@ -40,7 +40,21 @@ export function createPathCarry(flight, loops = null) {
 
   return {
     /**
-     * The path at time jd, the planets being where they were then:
+     * What there is to know about the path at time jd that does not change with
+     * the scale, for `shown`: the costly part, worth keeping when the scale changes.
+     */
+    track(jd, planets = heliocentricPositions(jd)) {
+      const truePos = flight.positionKm(jd, planets);
+      return {
+        jd,
+        truePos,
+        planets: Object.fromEntries(flight.bodyIds.map((id) => [id, planets[id]])),
+        near: flight.carriedBy ? flight.carriedBy(jd, planets, truePos) : [],
+        always: loops ? loops.weight(jd) : 0,
+      };
+    },
+    /**
+     * A point of the path (from `track`) at scale t, the planets being where they were at its time:
      * - jd: its time;
      * - km: where it is shown, fixed round the Sun;
      * - carry: what it goes along with, as [{ body, visit, near, always, then }]
@@ -50,10 +64,8 @@ export function createPathCarry(flight, loops = null) {
      *   there too: the shape the path has when seen from close by, on which
      *   its turns are measured.
      */
-    point(jd, t, planets = heliocentricPositions(jd)) {
-      const km = eclToScene(flight.displayKm(jd, t, planets));
-      const near = flight.carriedBy ? flight.carriedBy(jd, planets) : [];
-      const always = loops ? loops.weight(jd) : 0;
+    shown({ jd, truePos, planets, near, always }, t) {
+      const km = eclToScene(flight.display(truePos, t, planets));
       if (near.length === 0 && always <= 0) return { jd, km, rel: km, carry: null };
       const carry = near.map((n) => ({ body: n.body, visit: n.visit, near: n.weight, always: 0, then: shownBody(planets, n.body, t) }));
       if (always > 0) {
@@ -67,6 +79,10 @@ export function createPathCarry(flight, loops = null) {
         for (let k = 0; k < 3; k++) rel[k] -= share * c.then[k];
       }
       return { jd, km, rel, carry };
+    },
+    /** The path at time jd as shown at scale t (see `shown`), worked out from scratch. */
+    point(jd, t, planets) {
+      return this.shown(this.track(jd, planets), t);
     },
     /** Sets the time the path is drawn for, at scale t. */
     drawAt(jd, t, planets = heliocentricPositions(jd)) {
