@@ -130,7 +130,7 @@ function fillLegend(list, rows, onToggle) {
 }
 
 /** Overlay: body list, scenarios, info card, time and view controls, keyboard shortcuts. */
-export function createUI({ clock, controller, world, orbits, labels, scale, scenarios }) {
+export function createUI({ clock, controller, world, orbits, labels, scale, scenarios, tours }) {
   // Panels: the list folds away under the date bar, the card down to its title; a tap on
   // the bar or the title does it. On a narrow screen (a phone) both start folded, and
   // picking from the list folds it again.
@@ -216,6 +216,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, scen
     $('info-name').textContent = card.name;
     $('info-type').textContent = card.type;
     $('info-facts').innerHTML = dl(card.facts);
+    $('info-tour').hidden = !scenario?.tour;
     $('info-legend').hidden = !card.legend;
     fillLegend($('info-legend'), card.legend ?? [], renderCard);
     $('info-controls').hidden = !card.controls;
@@ -281,6 +282,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, scen
       fn();
       e.currentTarget.blur();
     });
+  click('info-tour', () => tours.play(shownScenario().tour));
   click('slower', () => clock.slower());
   click('faster', () => clock.faster());
   click('pause', () => clock.togglePause());

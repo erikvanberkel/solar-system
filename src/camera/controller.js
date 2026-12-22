@@ -37,6 +37,8 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   let flightFramesSystem = false; // overview flights frame the system, others the body
   let originKm = [0, 0, 0];
 
+  let director = null; // while a guided tour runs: gives each frame's camera (see direct)
+
   // First-person state: { blend 0…1, target 0|1, orbitPos, orbitQuat, yaw, pitch, fov, lookDir, turn, turnFrom }.
   let fp = null;
   const fpQuat = new THREE.Quaternion();
@@ -153,6 +155,40 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     }
   }
 
+  /**
+   * Hands the camera over: `poseNow()`, called each frame once the world is worked
+   * out, gives where it stands and looks, as { focus, at, look, up, fov }: `at` in
+   * km from the body in focus, `look` and `up` unit vectors, `fov` in degrees.
+   * Dragging, zooming and clicking do nothing meanwhile. direct(null) takes the
+   * camera back; focus() then says where to.
+   */
+  function direct(poseNow) {
+    director = poseNow;
+    flight = null;
+    fp = null;
+    controls.enabled = !director;
+    if (director) return;
+    camera.up.copy(up);
+    setFov(DEFAULT_FOV);
+  }
+
+  function setFov(fov) {
+    if (camera.fov === fov) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  }
+
+  function updateDirected() {
+    const pose = director();
+    focusId = pose.focus;
+    originKm = [...world.positionKm(focusId)];
+    camera.position.fromArray(pose.at).divideScalar(KM_PER_UNIT);
+    camera.up.fromArray(pose.up);
+    fpForward.fromArray(pose.look);
+    camera.quaternion.setFromRotationMatrix(lookMatrix.lookAt(ZERO, fpForward, camera.up));
+    setFov(pose.fov);
+  }
+
   const distanceKm = () => camera.position.length() * KM_PER_UNIT;
   const currentDir = () => camera.position.clone().normalize().toArray();
 
@@ -223,6 +259,10 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   }
 
   function update(dt) {
+    if (director) {
+      updateDirected();
+      return;
+    }
     updateFov(dt);
     if (fp) {
       updateFirstPerson(dt);
@@ -258,6 +298,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
   }
 
   function applyScaleStep(step) {
+    if (director) return; // its camera is worked out for the scale of the moment
     const d = distanceKm();
     const next = cameraDistanceAfterScaleStep({ distanceKm: d, ...step });
     const factor = next / d;
@@ -324,7 +365,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     if (!down) return;
     const click = isClick(down, { x: e.clientX, y: e.clientY });
     down = null;
-    if (!click) return;
+    if (!click || director) return;
     const id = pickClick(e.clientX, e.clientY);
     if (shouldFocusOnClick({ id, focusId, cameraDistanceKm: distanceKm(), frameDistanceKm: id ? world.frameDistanceKm(id) : 0 })) {
       focus(id);
@@ -339,6 +380,7 @@ export function createCameraController({ camera, domElement, world, onFocusChang
       return originKm;
     },
     controls,
+    direct,
     focus,
     overview,
     update,

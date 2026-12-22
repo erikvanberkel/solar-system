@@ -179,3 +179,21 @@ test('with nothing running, an address without a link is left as written', () =>
   links.sync();
   assert.deepEqual(bar.written, []);
 });
+
+test('a link can play a scenario’s guided tour, and the address names the tour while it runs', async () => {
+  const scenario = { ...fake('voyager1', ['launch', 'jupiter']), tour: { name: 'Tour' } };
+  const scenarios = createScenarioManager([scenario]);
+  const bar = addressBar('?scenario=voyager1&tour');
+  const tours = { active: false, play(tour) { tours.playing = tour; tours.active = true; } };
+  const links = createDeepLinks({ scenarios, location: bar.location, history: bar.history, tours });
+  await links.open();
+  assert.equal(tours.playing, scenario.tour);
+  links.sync();
+  assert.deepEqual(bar.written, [], 'it names the tour already');
+  tours.active = false;
+  links.sync();
+  assert.equal(bar.location.search, '?scenario=voyager1');
+  tours.active = true;
+  links.sync();
+  assert.equal(bar.location.search, '?scenario=voyager1&tour=1');
+});

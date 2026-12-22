@@ -133,6 +133,18 @@ test('animator eases, toggles and clamps dt', () => {
   assert.ok(s.t < 1);
 });
 
+test('the scale can be jumped to at once, mid-animation too', () => {
+  const s = createScaleAnimator({ duration: 3 });
+  s.set(1);
+  s.tick(0.25);
+  s.jump(0);
+  assert.deepEqual([s.t, s.target, s.animating], [0, 0, false]);
+  s.jump(1);
+  assert.deepEqual([s.t, s.target, s.animating], [1, 1, false]);
+  s.tick(0.25);
+  assert.equal(s.t, 1);
+});
+
 test('mapNearEarth leaves a point near Earth at its true distance', () => {
   const p = [5000, 4000, 2000]; // 6,700 km from the centre: just after launch
   assert.deepEqual(mapNearEarth(p, 0), p);

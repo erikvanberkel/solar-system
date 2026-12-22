@@ -8,6 +8,7 @@ it ships and move it to **Built**.
 - [x] **Voyager 2** — launch to today, flybys of Jupiter, Saturn, Uranus and Neptune; shares
   Voyager 1's code, model and views.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
+  Has a guided tour: three minutes with captions, from the rocket launch to today.
 - [x] **Cassini** — launch to the plunge into Saturn: four gravity assists, then 294 orbits,
   127 Titan flybys and the dives through Enceladus's plume and between the rings and the
   planet. Added Titan, and a scale of its own for Saturn's system.
@@ -69,4 +70,8 @@ Things the app lacks that several scenarios above run into.
   Voyager 1's Titan pass (1980) is not hung on the app's Titan yet.
 - Uranus's rings: Voyager 2 (still open).
 - Small bodies: Arrokoth, which New Horizons passed in 2019 and the app does not draw.
-- A rocket ascent from the ground: Webb, Artemis I and Apollo start past it.
+- A rocket ascent from the ground: Webb, Artemis I and Apollo start past it. Voyager 1's
+  guided tour has one from Cape Canaveral (`src/scene/launch.js`), to build on: it needs
+  their own rockets, and for Webb the ground round Kourou.
+- Guided tours for the other scenarios: the player is there (`src/tour/`), each needs its
+  own shots and captions.

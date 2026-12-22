@@ -156,6 +156,7 @@ The address can open the app straight into a scenario, and at a step of it:
 - `http://localhost:8000/?scenario=starlink&step=flight` starts Starlink with the flight
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
+- `?scenario=voyager1&tour` plays Voyager 1's [guided tour](#guided-tours).
 
 `scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `messenger`, `newhorizons`, `juno`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
@@ -174,6 +175,35 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 | `starlink` | the trips: `highlands`, `ship`, `flight`, `mcmurdo` |
 | `jwst` | `separation`, `antenna`, `pallets`, `tower`, `booms`, `tension`, `smss`, `wings`, `l2`, `images` |
 | `artemis1` | `launch`, `flyby`, `dro`, `farthest`, `leaveDro`, `returnFlyby`, `splashdown` |
+
+### Guided tours
+
+A scenario can have a guided tour: a short film in the live app, with captions. Voyager 1
+has the first one, three minutes long: **Play the tour** on its card. It opens with the
+launch and ends where the spacecraft is today, in seventeen shots. Most show the worlds
+alone; four draw the orbits and the path, to explain the route, the slingshot past
+Jupiter, the way up out of the planets' plane, and the edge of the Sun's bubble.
+
+| Action | During a tour |
+|---|---|
+| Pause / continue | `Space` or the button |
+| Look around (this pauses it; **Continue** turns the view back and picks up at the same second) | Drag, scroll or pinch |
+| Next shot / this one again, or the one before | `→` / `←` |
+| Go to a moment | Click the bar |
+| End it, with the scale, the clock's pace, labels and orbits as they were | `Esc` or ✕ |
+
+What it shows is real, at true scale: everything stands where it was at the time in the
+caption, lit by the Sun from where it was. Not real are these:
+
+- **The launch** is a reconstruction. JPL's track starts 64 minutes after lift-off, so the
+  climb is worked out from the rocket's thrust and mass, with its events at the times of
+  NASA's press kit (`src/astro/ascent.js`). The rocket is a simple model built from its
+  published size. The ground is today's, in satellite and aerial pictures; the stand is made up.
+- **The spacecraft** is drawn 1,000 times its size, as in the scenario, and gets a little
+  extra light on its shaded side.
+- **The planets as points of light** in the family portrait, and Earth in the pale blue
+  dot, are drawn brighter than they would look.
+- **The Sun's bubble** (the heliosphere) is drawn as a ball; its true shape is not known.
 
 ### The scenarios
 
@@ -197,7 +227,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
   passes by Uranus's moons (Miranda and the rest are in the app) are not hung on them.
   `npm run fetch-voyager2` re-downloads the trajectory.
 
-- **Voyager 1:** the spacecraft's whole flight, from launch on 5 September 1977 past
+- **Voyager 1** (with a [guided tour](#guided-tours)): the spacecraft's whole flight, from launch on 5 September 1977 past
   Jupiter and Saturn and out to where it is today, along the trajectory JPL publishes.
   Its path is drawn through the system: bright where it has flown, faint where it is
   still to go.
@@ -610,6 +640,10 @@ on the elevation sources listed in `textures/CREDITS.md`.
 - `node scripts/fetch-parker.mjs` re-downloads Parker Solar Probe's trajectory from JPL
   Horizons, hourly, and keeps only the samples needed to reproduce it.
 - `node scripts/build-orion-model.mjs` builds the simple Orion model, `models/orion.*`.
+- `node scripts/build-titan-model.mjs` builds the simple Titan IIIE-Centaur, `models/titan.*`,
+  and its boosters, `models/titan-booster.*`.
+- `node scripts/fetch-launch-ground.mjs` re-downloads the pictures of the ground round
+  Cape Canaveral, `textures/launch/` (Windows only).
 - `scripts/convert-jwst-model.mjs` turned NASA's Webb model into `models/jwst.*`, split
   into the parts that move (a one-off, like the Voyager converter).
 - `scripts/convert-parker-model.mjs` turned NASA's Parker model into `models/parker.*`,
@@ -649,6 +683,11 @@ three orbiters (`src/scenarios/orbiter.js`, with `cassini.js`, `juno.js` and `me
 The Voyagers, Cassini, Parker, New Horizons, Juno and MESSENGER share `src/astro/flight.js` (a
 flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
+Guided tours are in `src/tour/`: `player.js` plays any of them (the clock, the scale and
+the camera follow from the second it is at), `timeline.js` and `pose.js` are the pure
+timetable and camera maths, `voyager1.js` is Voyager 1's list of shots and captions, and
+`voyager1Tour.js` the scenery only it needs. A new tour is mostly a new list of shots. The launch is
+`src/astro/ascent.js` and `launchSite.js` (pure) and `src/scene/launch*.js`.
 The two rovers are one scenario given two missions (`src/scenarios/rover.js`, with
 `curiosity.js` and `perseverance.js`). Their logic is `src/astro/rover.js` (flight, landing
 and pace), `drive.js` (the route), `marsTime.js` (sols) and `craterGround.js` (the
@@ -689,6 +728,11 @@ the one hook a scenario has on the clock (`steerClock`).
 - Voyager 1 and 2 trajectories: NASA/JPL [Horizons](https://ssd.jpl.nasa.gov/horizons/).
   Flyby and milestone facts: NASA/JPL.
 - Voyager model (used for both): "Voyager Probe (A)" from [NASA 3D Resources](https://github.com/nasa/NASA-3D-Resources).
+- Voyager 1's launch, in its guided tour: times of events from NASA's
+  [Voyager press kit](https://planetary.s3.amazonaws.com/assets/presskit/voyager-launch.pdf) (77-136);
+  the rocket's size, thrust and mass from NASA TM X-68249 and NASA SP-4012. The rocket's
+  model is made for the app. The ground: MODIS on Terra, NASA GIBS, and aerial pictures
+  from The National Map (USGS); see `textures/CREDITS.md`.
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
   ESA, Spaceflight Now and Scientific American. Model: "James Webb Space Telescope (A)" from
   NASA 3D Resources.

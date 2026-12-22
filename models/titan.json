@@ -1,0 +1,73 @@
+{
+ "source": "built by scripts/build-titan-model.mjs from the Titan IIIE-Centaur's published dimensions",
+ "units": "metres; +Y toward the nose, the boosters to go along +X and -X",
+ "radiusM": 24.4,
+ "vertexCount": 2014,
+ "indexCount": 5832,
+ "normalsOffset": 24168,
+ "indicesOffset": 30212,
+ "materials": [
+  {
+   "name": "white",
+   "color": [
+    0.9,
+    0.9,
+    0.88
+   ],
+   "metalness": 0.05,
+   "roughness": 0.6
+  },
+  {
+   "name": "bare metal",
+   "color": [
+    0.62,
+    0.63,
+    0.64
+   ],
+   "metalness": 0.4,
+   "roughness": 0.5
+  },
+  {
+   "name": "black",
+   "color": [
+    0.05,
+    0.05,
+    0.055
+   ],
+   "metalness": 0.1,
+   "roughness": 0.7
+  },
+  {
+   "name": "nozzles",
+   "color": [
+    0.2,
+    0.18,
+    0.17
+   ],
+   "metalness": 0.5,
+   "roughness": 0.6
+  }
+ ],
+ "groups": [
+  {
+   "start": 0,
+   "count": 2952,
+   "material": 0
+  },
+  {
+   "start": 2952,
+   "count": 1440,
+   "material": 1
+  },
+  {
+   "start": 4392,
+   "count": 576,
+   "material": 2
+  },
+  {
+   "start": 4968,
+   "count": 864,
+   "material": 3
+  }
+ ]
+}

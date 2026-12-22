@@ -41,6 +41,10 @@
           <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5z"/></svg>
         </button>
       </div>
+      <button id="info-tour" hidden>
+        <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <span>Play the tour <small>3 minutes</small></span>
+      </button>
       <dl id="info-facts" class="facts"></dl>
       <ul id="info-legend" class="legend" hidden></ul>
       <div id="info-controls" class="controls" hidden></div>
@@ -80,6 +84,27 @@
 
     <div id="hint" class="muted">Drag to rotate · Scroll to zoom · Click a planet to fly there · H hides the interface · Z the lines and names too</div>
   </div>
+
+  <section id="tour" hidden>
+    <div id="tour-black"></div>
+    <div id="tour-foot">
+      <p id="tour-caption" aria-live="polite"></p>
+      <div id="tour-figures"></div>
+      <div id="tour-note"></div>
+      <div id="tour-controls">
+        <button id="tour-pause" aria-label="Pause">
+          <svg class="i-pause" viewBox="0 0 24 24"><path d="M7 5h4v14H7zm6 0h4v14h-4z"/></svg>
+          <svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>Continue</span>
+        </button>
+        <div id="tour-bar" title="Go to a moment"><div id="tour-track"><div id="tour-fill"></div></div></div>
+        <span id="tour-clock"></span>
+      </div>
+    </div>
+    <button id="tour-close" title="End the tour (Esc)" aria-label="End the tour">
+      <svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12 19 17.6 17.6 19 12 13.4 6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>
+    </button>
+  </section>
 
   <div id="loading">
     <div class="loading-title">Solar System</div>

@@ -11,6 +11,10 @@ export function createStarfield(scene, renderer, store) {
   scene.backgroundRotation.set(SKY_TILT_X_RAD, 0, 0);
 
   return {
+    /** Dims the sky to a share of its strength (0 to 1). */
+    setStrength(share) {
+      scene.backgroundIntensity = INTENSITY * share;
+    },
     /**
      * Shows a loaded star map. The sky is drawn from a cube made of it. three.js
      * would make that cube itself, but would keep the map as well, and a depth

@@ -120,6 +120,11 @@ export function createEarthView(body, store) {
   clouds.scale.y = view.mesh.scale.y;
   clouds.renderOrder = 1;
   view.spin.add(clouds);
+  /** Shows or hides the clouds and the glow of the air: they are drawn to be seen from space. */
+  view.showAir = (on) => {
+    clouds.visible = on;
+    view.atmosphere.mesh.visible = on;
+  };
   view.slots.push({ set: t.normal, apply: (tex) => { material.normalMap = tex; } });
   view.slots.push({ set: t.specular, apply: (tex) => { uniforms.specMap.value = tex; } });
   view.slots.push({ set: t.night, apply: (tex) => { uniforms.nightMap.value = tex; } });

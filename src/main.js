@@ -14,6 +14,8 @@ import { showOverlays } from './scene/overlay.js';
 import { createSmallMoons } from './scene/smallMoons.js';
 import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
+import { createTourPlayer } from './tour/player.js';
+import { createTourScreen } from './ui/tourScreen.js';
 import { createScenarioManager } from './scenarios/manager.js';
 import { createDeepLinks } from './deeplink.js';
 import { createStarlinkScenario } from './scenarios/starlink.js';
@@ -72,21 +74,26 @@ async function main() {
   world.compute(clock.jd, 0);
   // High-resolution maps follow the focus: load for the new body, release the old.
   let ui = null;
-  let hiResBody = null;
+  const sharp = new Map(); // the bodies that have them, or are loading them: when they are there
   let hiResPending = 0;
   let linkOpening = true; // until then the focus is only Earth on the way to what the link names
   const showHiRes = () => { document.getElementById('hires').hidden = hiResPending === 0; };
-  function switchHiRes(id) {
-    if (id === hiResBody) return;
-    if (hiResBody) world.views.get(hiResBody).setTextureSet('lo');
+  /** Gives these bodies their high-resolution maps, and takes them from the others. Resolves once they are in use. */
+  function sharpen(...ids) {
     // A small moon has no view, and no maps.
-    hiResBody = world.views.get(id)?.setTextureSet ? id : null;
-    if (!hiResBody) return;
-    hiResPending++;
-    showHiRes();
-    world.views.get(id).setTextureSet('hi')
-      .catch((err) => console.warn('High-resolution textures failed to load', err))
-      .finally(() => { hiResPending--; showHiRes(); });
+    const wanted = new Set(ids.filter((id) => world.views.get(id)?.setTextureSet));
+    for (const id of [...sharp.keys()].filter((id) => !wanted.has(id))) {
+      sharp.delete(id);
+      world.views.get(id).setTextureSet('lo');
+    }
+    for (const id of [...wanted].filter((id) => !sharp.has(id))) {
+      hiResPending++;
+      showHiRes();
+      sharp.set(id, world.views.get(id).setTextureSet('hi')
+        .catch((err) => console.warn('High-resolution textures failed to load', err))
+        .finally(() => { hiResPending--; showHiRes(); }));
+    }
+    return Promise.all(sharp.values());
   }
   const controller = createCameraController({
     camera,
@@ -94,7 +101,7 @@ async function main() {
     world,
     onFocusChange: (id) => ui?.setFocus(id),
     // 8K maps swap in on arrival, not mid-flight, so decoding never stalls a flight.
-    onArrive: (id) => { if (!linkOpening) switchHiRes(id); },
+    onArrive: (id) => { if (!linkOpening) sharpen(id); },
     pickExtra: (x, y) => smallMoons.pickAt(x, y),
   });
   controller.focus('earth', { instant: true });
@@ -137,23 +144,46 @@ async function main() {
     createArtemisScenario(deps), // November 2022
   ]);
 
-  ui = createUI({ clock, controller, world, orbits, labels, scale, scenarios });
+  // A guided tour takes over the clock, the camera and the scale until it ends.
+  let shownBefore = null; // whether names and orbits showed before the tour
+  const tour = createTourPlayer({
+    clock,
+    controller,
+    world,
+    scale,
+    screen: createTourScreen({ player: () => tour, view: view.renderer.domElement }),
+    hooks: {
+      setLines(on) {
+        shownBefore ??= { labels: labels.visible, orbits: orbits.visible };
+        labels.setVisible(on ?? shownBefore.labels);
+        orbits.setVisible(on ?? shownBefore.orbits);
+        if (on === null) shownBefore = null;
+      },
+      // Where memory is short only what is in the picture gets them.
+      sharpen: (now, next) => sharpen(...now, ...(store.roomy ? next : [])),
+      setSky: starfield.setStrength,
+      aspect: () => camera.aspect,
+      nextFrame: () => new Promise((r) => requestAnimationFrame(r)),
+    },
+  });
+
+  ui = createUI({ clock, controller, world, orbits, labels, scale, scenarios, tours: tour });
   ui.setFocus(controller.focusId);
 
   // A link such as ?scenario=starlink&step=flight opens straight into a scenario.
-  const links = createDeepLinks({ scenarios, location, history });
+  const links = createDeepLinks({ scenarios, location, history, tours: tour });
   links.open()
     .catch((err) => console.warn('The link could not be opened', err))
     .finally(() => {
       linkOpening = false;
-      if (!controller.isFlying()) switchHiRes(controller.focusId);
+      if (!controller.isFlying() && !tour.active) sharpen(controller.focusId);
     });
 
   document.getElementById('loading').classList.add('done');
   if (store.roomy) {
     store.loadOne(MILKY_WAY_HI).then(() => starfield.show(MILKY_WAY_HI)).catch(() => {});
   }
-  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, smallMoons, scale, ui, scenarios, links };
+  window.sim = { world, clock, store, scene, camera, view, controller, orbits, labels, smallMoons, scale, ui, scenarios, links, tour };
 
   let last = performance.now();
   const start = last;
@@ -164,10 +194,11 @@ async function main() {
     const viewportWidthPx = view.renderer.domElement.clientWidth;
     const viewportHeightPx = view.renderer.domElement.clientHeight;
     // The cinematic view (Z) shows the worlds alone: no interface or names, as with H, and no lines either.
-    const cinematic = document.body.classList.contains('cinematic');
+    const cinematic = tour.active ? !tour.lines : document.body.classList.contains('cinematic');
     showOverlays(camera, !cinematic);
     clock.tick(dt);
     scenarios.steerClock(clock);
+    tour.update(dt);
     const focusRadiusBefore = world.radiusKm(controller.focusId);
     const extentBefore = world.extentKm();
     const tBefore = world.t;
@@ -185,6 +216,7 @@ async function main() {
     }
     controller.update(dt);
     world.place(controller.originKm, camera, (now - start) / 1000);
+    tour.place(controller.originKm);
     smallMoons.update({
       t,
       focusId: controller.focusId,

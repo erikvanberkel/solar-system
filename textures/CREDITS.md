@@ -159,3 +159,12 @@ out from public elevation data:
 
 The slopes are stored four times steeper than they are. Rebuild with
 `node scripts/fetch-relief-maps.mjs`.
+
+## The ground round Cape Canaveral
+
+`launch/region.jpg` is a true-colour picture by the MODIS instrument on NASA's Terra
+satellite, 21 September 2019, from NASA's Global Imagery Browse Services (GIBS), part of
+NASA's Earth Science Data and Information System. `launch/cape.jpg` and `launch/pad.jpg`
+are aerial pictures from The National Map (USGS), the sea beyond them painted in.
+
+Public domain. Rebuild with `node scripts/fetch-launch-ground.mjs`.

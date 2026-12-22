@@ -5,11 +5,12 @@ import { jdFromDate, dateFromJd } from '../astro/time.js';
 import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
+import { createVoyager1Tour } from '../tour/voyager1Tour.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, addCraft, cameraAboard, setCraftVisible, viewControl, facingControl,
-  createFacing, createJump, drawnFact, LEAVING_EARTH,
+  createFacing, createJump, drawnFact, backdropDir, LEAVING_EARTH,
 } from './common.js';
 
 /** What sets one Voyager's scenario apart from the other's (see voyager2.js). */
@@ -21,6 +22,7 @@ const VOYAGER_1 = {
   dataUrl: 'data/voyager1.json',
   milestones,
   waiting: 'On the launch pad at Cape Canaveral, waiting for 5 September 1977.',
+  tour: createVoyager1Tour,
 };
 const MODEL_URL = 'models/voyager1'; // the two were built alike, so they share a model
 const MAGNIFY = 1000; // the 3.7 m dish is drawn 3.7 km across, or it could not be seen or rendered
@@ -38,9 +40,9 @@ const BACKDROP = {
  * Scenario: a Voyager's flight from launch to today, along the trajectory
  * JPL publishes (a bundled copy; refresh it with scripts/fetch-voyager.mjs).
  * The spacecraft can be followed from outside or ridden in first person.
- * `mission` picks the spacecraft: Voyager 1 unless given.
+ * `mission` picks the spacecraft: Voyager 1 unless given. Its `tour`, if it has one, makes its guided tour.
  */
-export function createVoyagerScenario({ scene, camera, world, clock, controller, labels, mission = VOYAGER_1 }) {
+export function createVoyagerScenario({ scene, camera, world, clock, controller, labels, store, mission = VOYAGER_1 }) {
   const { id, name, color, dataUrl } = mission;
   let voyager = null;
   let craft = null;
@@ -76,6 +78,23 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   });
   const jumpTo = createJump({ world, clock, controller }, { id, flight: () => voyager, autoPace, facing });
 
+  let paced = false; // whether the clock paced itself before the guided tour took it
+  const tour = mission.tour?.({
+    scene, world, store, clock, flight: () => voyager, craft: () => craft,
+    begin() {
+      paced = autoPace.on;
+      autoPace.stop();
+    },
+    /** From where the tour ended, the flight goes on as it was watched before. */
+    end() {
+      clock.jd = Math.max(clock.jd, voyager.launchJd);
+      world.compute(clock.jd, world.t);
+      const backdrop = BACKDROP[currentMilestone(list, clock.jd)?.id] ?? { body: 'earth' };
+      controller.focus(id, { instant: true, dir: backdropDir(clock.jd, backdrop, voyager.positionKm) });
+      if (paced) autoPace.start();
+    },
+  }) ?? null;
+
   return {
     id,
     name,
@@ -83,6 +102,8 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     color,
     /** The scenario's card shows while the spacecraft is in focus. */
     anchor: id,
+    /** Its guided tour (see createTourPlayer), if it has one. */
+    tour,
 
     async start() {
       if (!voyager) await load();
@@ -105,7 +126,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       view.mesh.visible = !cameraAboard(view, camera, controller);
       facing.update();
 
-      path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
+      if (path.line.visible) path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */

@@ -281,6 +281,10 @@ export function createScaleAnimator({ duration = 3 } = {}) {
     set(value) {
       target = value ? 1 : 0;
     },
+    /** To a scale at once, without the animation (behind a cut, in a guided tour). */
+    jump(value) {
+      target = progress = value ? 1 : 0;
+    },
     tick(dt) {
       const step = Math.min(dt, MAX_FRAME_DT) / duration;
       progress = target > progress ? Math.min(target, progress + step) : Math.max(target, progress - step);
