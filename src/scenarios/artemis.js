@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createArtemis, milestones, paceSpeed, LAUNCH_JD } from '../astro/artemis.js';
+import { createArtemis, milestones, paceSpeed, LAUNCH_JD, ORION_PATH_CARRIED } from '../astro/artemis.js';
 import { milestoneSlow, currentMilestone } from '../astro/flight.js';
 import { eclToScene } from '../astro/frames.js';
 import { sub, unit } from '../astro/vec3.js';
@@ -78,7 +78,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
     orion = createArtemis(data);
     list = milestones(orion.events);
     view = createSpacecraftView({ id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY });
-    path = createFlightPath({ flight: orion, color: COLOR });
+    path = createFlightPath({ flight: orion, color: COLOR, carried: ORION_PATH_CARRIED });
     scene.add(path.line);
     world.addObject({
       id: ID,

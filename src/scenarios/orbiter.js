@@ -3,7 +3,6 @@ import { currentMilestone, milestoneSlow } from '../astro/flight.js';
 import { jdFromDate } from '../astro/time.js';
 import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
-import { smoothstep } from '../scale.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, formatThousands } from '../ui/format.js';
@@ -38,9 +37,6 @@ import {
  *   (a dish), or 'sun' (a sunshade);
  * - lost: true if the flight ends with the spacecraft destroyed, after which
  *   it and its label are gone;
- * - loopsFollowPlanet: true to draw its loops moved along with the planet, for
- *   a planet that moves many times the width of the orbit in one turn (see
- *   createFlightPath's `carried`); the way there joins them smoothly;
  * - passesAreStops: true if nextStop gives each pass closest to the planet,
  *   which is then announced as a close pass and not as a stop at the planet;
  * - orbitRows(flight, jd), if given: more rows to show while in orbit;
@@ -86,7 +82,6 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
     craft = addCraft({ scene, world, labels }, {
       id, name, color, model, magnify: mission.magnify, flight, untilJd: flight.endJd,
       shows: (jd) => jd < cruiseEnd || (jd >= pathFrom && jd <= pathTo),
-      carried: mission.loopsFollowPlanet ? { body: planet, weight: (jd) => smoothstep(cruiseEnd, flight.arrivalJd - 1, jd) } : null,
     });
   }
 

@@ -2,10 +2,9 @@ import * as THREE from 'three';
 import { createPathLine } from './pathLine.js';
 import { createPathRefiner } from './pathRefine.js';
 import { turnDeg, piecesFor } from './pathCorners.js';
+import { createPathCarry } from './pathCarry.js';
 import { KM_PER_UNIT } from './units.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
-import { eclToScene } from '../astro/frames.js';
-import { mapHeliocentric } from '../scale.js';
 
 // Times around "now" at which the path gets extra points, so the line runs
 // exactly through the spacecraft however far the camera zooms in.
@@ -35,21 +34,24 @@ const viewProjection = new THREE.Matrix4();
  * `shows(sampleJd, jd)`, if
  * given, picks the stretches drawn at time jd, with breaks between them (a
  * flight that loops for years shows only the loops around now).
+ * The path starts at the flight's first sample: the wait on the ground before
+ * it is not drawn.
+ * While the spacecraft is near a planet it passes, the stretch of path near
+ * that planet is drawn moved along with it (see createPathCarry), so that a
+ * launch starts at Earth and a flyby goes round the planet where it is now.
  * `carried`, if given, is { body, weight(sampleJd) }: the path is drawn moved
- * along with that body (one the flight passes), by `weight` (0 to 1) of how
- * far the body has been shown to move since the sample's time. Loops round a
- * planet are then drawn round the planet, not strung out along the planet's
- * own way round the Sun: Mercury moves a hundred times the width of
- * MESSENGER's orbit in the time of one turn.
+ * along with that body (one the flight passes) whatever the time, by `weight`
+ * (0 to 1) of how far the body has been shown to move since the sample's
+ * time. Loops round a planet are then drawn round the planet from the start,
+ * not strung out along the planet's own way round the Sun: Mercury moves a
+ * hundred times the width of MESSENGER's orbit in the time of one turn.
  */
 export function createFlightPath({ flight, color, shows = () => true, carried = null }) {
   const n = flight.times.length;
-  const weight = (jd) => (carried ? carried.weight(jd) : 0);
-  // Samples as displayed at scale shownT[i], scene-frame km, less their share
-  // (sampleWeight[i]) of where the carrying body was shown at their time.
+  const carry = createPathCarry(flight, carried);
+  // Samples as displayed at scale shownT[i]: points as createPathCarry gives them.
   const shown = new Array(n);
   const shownT = new Float64Array(n).fill(-1);
-  const sampleWeight = Float64Array.from(flight.times, weight);
   const between = new Array(n); // the points between samples i and i + 1, as displayed at scale betweenT[i]
   const betweenT = new Float64Array(n).fill(-1);
   const planetsAt = new Array(n); // where the flight's bodies were at sample i, once asked for
@@ -68,23 +70,15 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
     }
     return planetsAt[i];
   }
-  /** The path at time jd as displayed at scale t, less `w` of where the carrying body was shown then. */
-  function pointAt(jd, t, planets, w) {
-    const km = eclToScene(flight.displayKm(jd, t, planets));
-    if (w > 0) {
-      const body = eclToScene(mapHeliocentric(planets[carried.body], t));
-      for (let k = 0; k < 3; k++) km[k] -= w * body[k];
-    }
-    return km;
-  }
   function sample(i, t) {
     if (shownT[i] !== t) {
-      shown[i] = pointAt(flight.times[i], t, samplePlanets(i), sampleWeight[i]);
+      shown[i] = carry.point(flight.times[i], t, samplePlanets(i));
       shownT[i] = t;
     }
     return shown[i];
   }
-  const turnAt = (i, t) => (i > 0 && i < n - 1 ? turnDeg(sample(i - 1, t), sample(i, t), sample(i + 1, t)) : 0);
+  // How sharply the path turns at a sample, in the shape it has when seen from close by.
+  const turnAt = (i, t) => (i > 0 && i < n - 1 ? turnDeg(sample(i - 1, t).rel, sample(i, t).rel, sample(i + 1, t).rel) : 0);
 
   function pointsBetween(i, t) {
     if (betweenT[i] !== t) {
@@ -92,8 +86,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       const points = [];
       for (let k = 1; k < pieces; k++) {
         const jd = flight.times[i] + ((flight.times[i + 1] - flight.times[i]) * k) / pieces;
-        const w = weight(jd);
-        points.push({ jd, km: pointAt(jd, t, heliocentricPositions(jd), w), w });
+        points.push({ jd, point: carry.point(jd, t) });
       }
       between[i] = points;
       betweenT[i] = t;
@@ -110,20 +103,22 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
      */
     draw(jd, t, originKm, nowKm, seenBy = null) {
       const times = flight.times;
-      const bodyNow = carried ? eclToScene(mapHeliocentric(heliocentricPositions(jd)[carried.body], t)) : null;
-      /** A point kept less `w` of where the carrying body was, put back by where the body is now: scene units from the origin. */
-      const units = (km, w) => {
-        for (let k = 0; k < 3; k++) unitsOut[k] = (km[k] + (w > 0 ? w * bodyNow[k] : 0) - originKm[k]) / KM_PER_UNIT;
+      carry.drawAt(jd, t);
+      /** A place (scene-frame km) in scene units from the origin. */
+      const units = (km) => {
+        for (let k = 0; k < 3; k++) unitsOut[k] = (km[k] - originKm[k]) / KM_PER_UNIT;
         return unitsOut;
       };
+      /** Where a point of the path is drawn now, in scene units from the origin. */
+      const drawn = (point) => units(carry.place(point, unitsOut));
       let skipped = false;
-      const add = (km, w, pointJd) => {
-        const at = units(km, w);
+      const addAt = (at, pointJd) => {
         refiner.add(pointJd, at[0], at[1], at[2], skipped);
         skipped = false;
       };
+      const add = (point, pointJd) => addAt(drawn(point), pointJd);
       const consider = (i) => {
-        if (shows(times[i], jd)) add(sample(i, t), sampleWeight[i], times[i]);
+        if (shows(times[i], jd)) add(sample(i, t), times[i]);
         else skipped = true;
       };
       refiner.begin();
@@ -132,9 +127,9 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       const fineBefore = (limitJd) => {
         for (; f < FINE_STEPS_DAYS.length && jd + FINE_STEPS_DAYS[f] <= limitJd; f++) {
           const offset = FINE_STEPS_DAYS[f];
-          const w = weight(jd + offset);
-          if (offset === 0) add(nowKm, 0, jd);
-          else if (shows(jd + offset, jd)) add(pointAt(jd + offset, t, heliocentricPositions(jd + offset), w), w, jd + offset);
+          if (offset === 0) addAt(units(nowKm), jd);
+          else if (jd + offset < times[0]) continue; // the wait on the ground
+          else if (shows(jd + offset, jd)) add(carry.point(jd + offset, t), jd + offset);
           else skipped = true;
         }
       };
@@ -148,7 +143,7 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
         extra += points.length;
         for (const p of points) {
           fineBefore(p.jd);
-          add(p.km, p.w, p.jd);
+          add(p.point, p.jd);
         }
       }
       fineBefore(Infinity);
@@ -168,11 +163,10 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
             if (!kept) {
               if (fresh >= NEW_PER_FRAME) return null;
               fresh++;
-              const w = weight(pointJd);
-              kept = { km: pointAt(pointJd, t, heliocentricPositions(pointJd), w), w };
+              kept = carry.point(pointJd, t);
               refined.set(pointJd, kept);
             }
-            return units(kept.km, kept.w);
+            return drawn(kept);
           },
         });
       }

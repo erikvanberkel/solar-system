@@ -54,7 +54,6 @@ export function createMessengerScenario(deps) {
     ground: 'surface',
     faces: 'sun',
     lost: true, // it crashed into Mercury
-    loopsFollowPlanet: true, // Mercury moves a hundred times the width of the orbit in one turn
     passesAreStops: true,
   });
 }

@@ -67,7 +67,7 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
     .filter((track) => track !== 'sun')
     .map((track) => {
       const at = encounterAt[bodyOf(track)];
-      return { body: bodyOf(track), ...at, path: createTrack(data.tracks[track], { arcMu: at.arcMu }) };
+      return { track, body: bodyOf(track), ...at, path: createTrack(data.tracks[track], { arcMu: at.arcMu }) };
     })
     .sort((a, b) => order.indexOf(a.body) - order.indexOf(b.body));
   const bodies = [...new Map(near.map((e) => [e.body, e])).values()];
@@ -87,8 +87,9 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
     return p;
   }
 
-  const anchors = (planets) => bodies
-    .filter((e) => e.clearRadii || e.shownKm)
+  // The planets it passes (its moons are hung on their planets).
+  const planetsPassed = bodies.filter((e) => e.clearRadii || e.shownKm);
+  const anchors = (planets) => planetsPassed
     .map((e) => ({ posKm: planets[e.body], radiusKm: e.radiusKm, clearRadii: e.clearRadii, shownKm: e.shownKm }));
   const moons = bodies.filter((e) => e.holdKm).map((e) => ({ ...e, shownAt: shownMoon(e.body) }));
 
@@ -106,6 +107,34 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
     return shown;
   }
 
+  /** The track round `body` nearest in time to jd: which of the flight's visits to it this is. */
+  function visitOf(body, jd) {
+    let best = null, bestDays = Infinity;
+    for (const e of near) {
+      if (e.body !== body) continue;
+      const days = Math.max(0, e.path.start - jd, jd - e.path.end);
+      if (days < bestDays) [best, bestDays] = [e.track, days];
+    }
+    return best;
+  }
+
+  /**
+   * The planets the path at time jd goes along with when it is drawn (see
+   * createPathCarry), as [{ body, weight, visit }]: fully (weight 1) within
+   * blendKm[0] of a planet it passes, not at all beyond blendKm[1]. `visit`
+   * names the pass this is (the track round the planet, as in the data): a
+   * flight that comes by the same planet twice makes two visits.
+   */
+  function carriedBy(jd, planets = heliocentricPositions(jd)) {
+    const p = positionKm(jd, planets);
+    const out = [];
+    for (const e of planetsPassed) {
+      const weight = 1 - smoothstep(Math.log(e.blendKm[0]), Math.log(e.blendKm[1]), Math.log(len(sub(p, planets[e.body]))));
+      if (weight > 0) out.push({ body: e.body, weight, visit: visitOf(e.body, jd) });
+    }
+    return out;
+  }
+
   return {
     launchJd,
     /** Last sampled time; later positions are extrapolated. */
@@ -115,6 +144,7 @@ export function createFlight(data, encounterAt, { orbitMu } = {}) {
     /** The bodies whose places the flight reads from `planets`: positions need only these. */
     bodyIds: [...new Set(bodies.flatMap((e) => (e.holdKm ? [planetOf(BODY_BY_ID[e.body]), e.body] : [e.body])))],
     positionKm,
+    carriedBy,
     /** A position (true heliocentric km) as shown at scale t, given where the planets are. */
     display,
     /** Position as shown at scale t (0 viewable … 1 true), heliocentric ecliptic km. */

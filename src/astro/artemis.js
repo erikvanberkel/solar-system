@@ -22,6 +22,13 @@ const MOON_TRUE_KM = [2e3, 1e5];
 
 const geoMoon = (planets) => [0, 1, 2].map((k) => planets.moon[k] - planets.earth[k]);
 
+/**
+ * Orion's path as createFlightPath's `carried`: the whole of it is drawn
+ * along with Earth, whose neighbourhood it never leaves. Fixed round the Sun
+ * it would be a line 66 million km long, strung out along Earth's orbit.
+ */
+export const ORION_PATH_CARRIED = { body: 'earth', weight: () => 1 };
+
 /** Orion's flight, from its JPL tracks (see scripts/fetch-artemis.mjs). */
 export function createArtemis(data) {
   const earthTrack = createTrack(data.tracks.earth);

@@ -154,7 +154,8 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
     view.setMagnify(CRUISE_MAGNIFY);
     // Mars's detailed map comes and goes with the rover's focus, as it does with Mars's own.
     view.setTextureSet = (set) => mars().setTextureSet(set);
-    path = createFlightPath({ flight: rover.flight, color });
+    // The flight ends at the landing: where its track would coast on past Mars is not part of the path.
+    path = createFlightPath({ flight: rover.flight, color, shows: (jd) => jd <= rover.landingJd });
     scene.add(path.line);
     const realRadiusKm = model.radiusM / 1000;
     world.addObject({

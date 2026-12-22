@@ -63,15 +63,15 @@ export function createCameraSwing({ camera, controller, id }) {
 /**
  * Puts a craft flying `flight` (see createFlight) in the world, so that it
  * can be focused, flown to and labelled like a body, with the line along its
- * path (`shows` and `carried` as for createFlightPath). `model` and `magnify`
+ * path (`shows` as for createFlightPath). `model` and `magnify`
  * are as for createSpacecraftView; the camera frames it from `frameRadii`
  * times its drawn size away. After `untilJd` it stays where it was then. Gives its `view` and
  * `path`, and where it (`truePos`, true heliocentric km) and the planets
  * (`planets`) were when the world was last worked out.
  */
-export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, shows, carried }) {
+export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, shows }) {
   const view = createSpacecraftView({ id, name, color, model, magnify });
-  const path = createFlightPath({ flight, color, shows, carried });
+  const path = createFlightPath({ flight, color, shows });
   const craft = { view, path, truePos: [0, 0, 0], planets: null };
   scene.add(path.line);
   world.addObject({
