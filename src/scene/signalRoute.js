@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { asOverlay } from './overlay.js';
 
 /** Colours of the route's parts, shared with the card's key. */
 export const ROUTE_COLORS = {
@@ -198,6 +199,7 @@ function createLabel() {
  * A signal's route over Earth: ground stations, the two ends of the trip, the
  * route's legs and a pulse travelling along them. All positions are km in the
  * satellite layer's frame; the caller copies that layer's transform onto `group`.
+ * All of it is an overlay (see overlay.js): the cinematic view leaves it out.
  */
 export function createSignalRouteView({ stationCount }) {
   const group = new THREE.Group();
@@ -213,6 +215,7 @@ export function createSignalRouteView({ stationCount }) {
 
   const labels = [createLabel(), createLabel()];
   group.add(stations.points, lines.mesh, sats.points, ends.points, pulse.points, ...labels);
+  asOverlay(group);
 
   const legColors = Object.fromEntries(Object.entries(LEG_COLOR).map(([k, c]) => [k, new THREE.Color(ROUTE_COLORS[c])]));
   const endKm = [[0, 0, 0], [0, 0, 0]];

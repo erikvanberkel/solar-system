@@ -25,7 +25,7 @@ export function drawnMoons({ focusId, scenarioRunning }) {
 /**
  * Are the drawn moons marked with rings, which name a moon pointed at? Not while
  * a scenario is running, and not while the names are off: the Labels switch, or
- * the whole interface hidden (H). The rocks stay.
+ * the whole interface hidden (H, or the cinematic view, Z). The rocks stay.
  */
 export function ringsOn({ scenarioRunning, labelsVisible, uiHidden }) {
   return !scenarioRunning && labelsVisible && !uiHidden;

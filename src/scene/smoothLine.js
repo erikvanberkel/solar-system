@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { asOverlay } from './overlay.js';
 
 // One segment of the line: x runs along it (0 at its start, 1 at its end),
 // y across it (−1 … 1).
@@ -71,6 +72,8 @@ void main() {
  * `floats` names extra numbers kept per point, each an array on `values`; the
  * fragment shader gets them as varyings (`ahead` → `vAhead`), for `shade`: GLSL
  * that may change `alpha` or discard.
+ *
+ * Every such line is an overlay (see overlay.js): the cinematic view leaves it out.
  */
 export function createSmoothLine({ capacity, color, opacity = 1, widthPx = 1.3, floats = [], shade = '' }) {
   const geometry = new THREE.InstancedBufferGeometry();
@@ -105,7 +108,7 @@ export function createSmoothLine({ capacity, color, opacity = 1, widthPx = 1.3, 
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const mesh = new THREE.Mesh(geometry, material);
+  const mesh = asOverlay(new THREE.Mesh(geometry, material));
   mesh.frustumCulled = false;
   // The width is in screen points, so it follows the size and sharpness of the picture.
   const viewport = new THREE.Vector4();

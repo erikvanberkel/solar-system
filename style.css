@@ -196,8 +196,11 @@ html, body {
 
 #ui > * { pointer-events: auto; }
 
+/* H hides the interface and the names; the cinematic view (Z) those and, in main.js, every line. */
 body.ui-hidden #ui,
-body.ui-hidden .labels-layer {
+body.ui-hidden .labels-layer,
+body.cinematic #ui,
+body.cinematic .labels-layer {
   visibility: hidden;
 }
 

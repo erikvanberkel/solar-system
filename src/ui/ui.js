@@ -309,6 +309,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, togg
     else if (k === 'l') toggleLabels();
     else if (k === 'o') toggleOrbits();
     else if (k === 'h') document.body.classList.toggle('ui-hidden');
+    else if (k === 'z') document.body.classList.toggle('cinematic');
     else return;
     e.preventDefault();
   });

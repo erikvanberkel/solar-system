@@ -110,7 +110,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
   return {
     id: ID,
     name: NAME,
-    hotkey: 'z',
+    hotkey: 'f', // for its flybys; Z is the cinematic view's
     color: COLOR,
     /** The scenario's card shows while the spacecraft is in focus. */
     anchor: ID,

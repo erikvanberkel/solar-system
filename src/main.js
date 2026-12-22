@@ -9,6 +9,7 @@ import { createClock, jdFromDate, MAX_FRAME_DT } from './astro/time.js';
 import { createCameraController } from './camera/controller.js';
 import { createOrbits } from './scene/orbits.js';
 import { createLabels } from './scene/labels.js';
+import { showOverlays } from './scene/overlay.js';
 import { createSmallMoons } from './scene/smallMoons.js';
 import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
@@ -155,6 +156,9 @@ async function main() {
     // Read before anything on the page changes this frame, so reading costs no fresh layout.
     const viewportWidthPx = view.renderer.domElement.clientWidth;
     const viewportHeightPx = view.renderer.domElement.clientHeight;
+    // The cinematic view (Z) shows the worlds alone: no interface or names, as with H, and no lines either.
+    const cinematic = document.body.classList.contains('cinematic');
+    showOverlays(camera, !cinematic);
     clock.tick(dt);
     scenarios.steerClock(clock);
     const focusRadiusBefore = world.radiusKm(controller.focusId);
@@ -180,7 +184,7 @@ async function main() {
       cameraDistanceKm: controller.distanceKm(),
       scenarioRunning: scenarios.active !== null,
       labelsVisible: labels.visible,
-      uiHidden: document.body.classList.contains('ui-hidden'),
+      uiHidden: cinematic || document.body.classList.contains('ui-hidden'),
       originKm: controller.originKm,
       pixelRatio: view.renderer.getPixelRatio(),
     });

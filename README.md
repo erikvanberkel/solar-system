@@ -44,7 +44,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Start / stop the Cassini scenario | `C` or **Cassini** in the list |
 | Start / stop the ISS scenario | `X` or **ISS** in the list |
 | Start / stop the MESSENGER scenario | `Q` (for quicksilver) or **MESSENGER** in the list |
-| Start / stop the New Horizons scenario | `Z` or **New Horizons** in the list |
+| Start / stop the New Horizons scenario | `F` (for its flybys) or **New Horizons** in the list |
 | Start / stop the Juno scenario | `J` or **Juno** in the list |
 | Start / stop the Curiosity scenario | `U` or **Curiosity** in the list |
 | Start / stop the Parker Solar Probe scenario | `P` or **Parker Solar Probe** in the list |
@@ -58,6 +58,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Viewable ↔ true scale | `T` or the **Viewable / True scale** switch |
 | Labels / orbit lines | `L` / `O` |
 | Hide the interface | `H` |
+| Cinematic view: the worlds alone, without the interface, labels, orbit lines, flight paths or routes | `Z` (again to bring them back) |
 | Fold away the list / the card | ☰ on the date bar / ▾ on the card's title (or tap the bar or the title) |
 
 On a phone, the list and the card start folded away, picking from the list folds it
@@ -88,7 +89,7 @@ flown to, and has a card. They come in two kinds:
   marked by a small open ring, shown only round the planet in focus (or the planet of
   the moon in focus) and fading away as the view pulls far back. Point at a ring to see
   the moon's name and its orbit; click it to fly there. The **Labels** switch hides the
-  rings with the names, and so does hiding the interface with `H`; the moons themselves
+  rings with the names, and so does hiding the interface with `H` or `Z`; the moons themselves
   stay. A running scenario hides the small moons altogether, except one in focus.
   Close up, a small moon is a grey rock at its size. The rock's shape is made up, and
   the card says so. The card also says what is known of the size: measured; "about" so
