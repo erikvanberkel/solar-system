@@ -91,6 +91,7 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
 
   return {
     name: 'Voyager 1: a guided tour',
+    sound: 'sounds/voyager1-tour.mp3', // made by scripts/build-tour-sound.py
     async prepare() {
       if (launch) return;
       loading ??= createLaunch({ scene, store, liftoffJd: VOYAGER_1_LIFTOFF_JD }).finally(() => { loading = null; });

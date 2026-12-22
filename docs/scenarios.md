@@ -8,7 +8,8 @@ it ships and move it to **Built**.
 - [x] **Voyager 2** — launch to today, flybys of Jupiter, Saturn, Uranus and Neptune; shares
   Voyager 1's code, model and views.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
-  Has a guided tour: three minutes with captions, from the rocket launch to today.
+  Has a guided tour: three minutes with a narrator and captions, from the rocket launch to
+  today.
 - [x] **Cassini** — launch to the plunge into Saturn: four gravity assists, then 294 orbits,
   127 Titan flybys and the dives through Enceladus's plume and between the rings and the
   planet. Added Titan, and a scale of its own for Saturn's system.

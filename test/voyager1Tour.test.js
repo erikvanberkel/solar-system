@@ -140,7 +140,7 @@ test('the figures in the captions are those of the flight', () => {
   const fromKm = (id) => len(sub(positionKm('voyager1'), positionKm(id)));
   const text = (id) => shot(id).captions.map((c) => c.text).join(' ');
 
-  assert.match(text('closest'), /less than 350,000 km/);
+  assert.match(text('closest'), /closer than our Moon is to us/);
   jd = jupiter.jd;
   assert.ok(fromKm('jupiter') < 350_000 && fromKm('jupiter') > 340_000);
   assert.ok(350_000 < len(sub(positionKm('earth'), positionKm('moon'))), 'closer than the Moon is to us');
@@ -184,13 +184,28 @@ test('the Sun goes behind Jupiter during its shot, and stays there for about two
   assert.ok(Math.abs((end - s.jd(1)) * 24 - 2.2) < 0.4);
 });
 
-test('it comes out of the Sun’s bubble in August 2012, and is more than a light-day away today', () => {
+test('it comes out of the Sun’s bubble in August 2012, and is about a light-day away today', () => {
   const s = shot('interstellar');
   const out = (u) => len(voyager.positionKm(s.jd(u))) - HELIOSPHERE_KM;
   assert.ok(out(0) < 0 && out(1) > 0);
   assert.ok(Math.abs(len(voyager.positionKm(jdFromUTC(2012, 7, 25))) - HELIOSPHERE_KM) < 0.5 * AU_KM);
 
-  assert.match(shot('today').captions[0].text, /more than a full day/);
-  const before = voyager1Shots({ voyager, positionKm, craftKm: CRAFT_KM, nowJd: jdFromUTC(2026, 9, 1), moonPlace: null });
-  assert.match(before.find((x) => x.id === 'today').captions[0].text, /almost a full day/);
+  assert.match(shot('today').captions[0].text, /about a day/);
+  // It is recorded, so it has to stay true for a while: through 2028 at least.
+  for (const at of [NOW, jdFromUTC(2028, 11, 31)]) {
+    const planets = heliocentricPositions(at);
+    const hours = len(sub(voyager.positionKm(at, planets), planets.earth)) / 299792.458 / 3600;
+    assert.ok(hours > 23 && hours < 26, `${hours} h`);
+  }
+});
+
+test('the narrator says what the captions say, when they say it, and is never cut off', () => {
+  // After changing a caption or a shot's length: scripts/build-tour-sound.py.
+  const track = JSON.parse(readFileSync(new URL('../sounds/voyager1-tour.json', import.meta.url)));
+  assert.equal(track.seconds, line.total);
+  const captions = shots.flatMap((s, i) => s.captions.map((c, k) => ({
+    text: c.text, at: Math.round(100 * (line.starts[i] + c.at)) / 100, until: line.starts[i] + (s.captions[k + 1]?.at ?? s.seconds),
+  })));
+  assert.deepEqual(track.lines.map(({ text, at }) => ({ text, at })), captions.map(({ text, at }) => ({ text, at })));
+  track.lines.forEach((l, i) => assert.ok(l.from > l.at && l.to < captions[i].until, l.text));
 });

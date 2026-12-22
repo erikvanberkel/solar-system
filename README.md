@@ -178,7 +178,8 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 
 ### Guided tours
 
-A scenario can have a guided tour: a short film in the live app, with captions. Voyager 1
+A scenario can have a guided tour: a short film in the live app, with a narrator and
+captions that say the same. Voyager 1
 has the first one, three minutes long: **Play the tour** on its card. It opens with the
 launch and ends where the spacecraft is today, in seventeen shots. Most show the worlds
 alone; four draw the orbits and the path, to explain the route, the slingshot past
@@ -190,7 +191,11 @@ Jupiter, the way up out of the planets' plane, and the edge of the Sun's bubble.
 | Look around (this pauses it; **Continue** turns the view back and picks up at the same second) | Drag, scroll or pinch |
 | Next shot / this one again, or the one before | `→` / `←` |
 | Go to a moment | Click the bar |
+| Sound off / on | `M` or the speaker button |
 | End it, with the scale, the clock's pace, labels and orbits as they were | `Esc` or ✕ |
+
+A tour opened from a link starts silent, as browsers let a page sound only after a click:
+**Tap for sound** turns it on.
 
 What it shows is real, at true scale: everything stands where it was at the time in the
 caption, lit by the Sun from where it was. Not real are these:
@@ -199,6 +204,8 @@ caption, lit by the Sun from where it was. Not real are these:
   climb is worked out from the rocket's thrust and mass, with its events at the times of
   NASA's press kit (`src/astro/ascent.js`). The rocket is a simple model built from its
   published size. The ground is today's, in satellite and aerial pictures; the stand is made up.
+- **Its sound** is that of other rockets: a space shuttle, which rose on large solid boosters
+  as the Titan did, and an Atlas V. The narrator's voice is synthetic.
 - **The spacecraft** is drawn 1,000 times its size, as in the scenario, and gets a little
   extra light on its shaded side.
 - **The planets as points of light** in the family portrait, and Earth in the pale blue
@@ -642,6 +649,9 @@ on the elevation sources listed in `textures/CREDITS.md`.
 - `node scripts/build-orion-model.mjs` builds the simple Orion model, `models/orion.*`.
 - `node scripts/build-titan-model.mjs` builds the simple Titan IIIE-Centaur, `models/titan.*`,
   and its boosters, `models/titan-booster.*`.
+- `python scripts/build-tour-sound.py <folder>` records the guided tour's narrator and mixes
+  the launch, `sounds/voyager1-tour.*`; run it after changing a caption (a test says so when
+  they differ). The script names what it needs.
 - `node scripts/fetch-launch-ground.mjs` re-downloads the pictures of the ground round
   Cape Canaveral, `textures/launch/` (Windows only).
 - `scripts/convert-jwst-model.mjs` turned NASA's Webb model into `models/jwst.*`, split
@@ -685,7 +695,7 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
 Guided tours are in `src/tour/`: `player.js` plays any of them (the clock, the scale and
 the camera follow from the second it is at), `timeline.js` and `pose.js` are the pure
-timetable and camera maths, `voyager1.js` is Voyager 1's list of shots and captions, and
+timetable and camera maths, `sound.js` keeps the recording in step with the picture, `voyager1.js` is Voyager 1's list of shots and captions, and
 `voyager1Tour.js` the scenery only it needs. A new tour is mostly a new list of shots. The launch is
 `src/astro/ascent.js` and `launchSite.js` (pure) and `src/scene/launch*.js`.
 The two rovers are one scenario given two missions (`src/scenarios/rover.js`, with
@@ -732,7 +742,9 @@ the one hook a scenario has on the clock (`steerClock`).
   [Voyager press kit](https://planetary.s3.amazonaws.com/assets/presskit/voyager-launch.pdf) (77-136);
   the rocket's size, thrust and mass from NASA TM X-68249 and NASA SP-4012. The rocket's
   model is made for the app. The ground: MODIS on Terra, NASA GIBS, and aerial pictures
-  from The National Map (USGS); see `textures/CREDITS.md`.
+  from The National Map (USGS); see `textures/CREDITS.md`. The sound: NASA's recordings of
+  STS-131 and an Atlas V. The narrator: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+  (Apache 2.0); see `sounds/CREDITS.md`.
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
   ESA, Spaceflight Now and Scientific American. Model: "James Webb Space Telescope (A)" from
   NASA 3D Resources.

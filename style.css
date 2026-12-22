@@ -830,7 +830,16 @@ body.touring .labels-layer { visibility: visible; }
   border-radius: 10px;
 }
 
-#tour-pause:hover, #tour-close:hover { background: rgba(255, 255, 255, 0.12); }
+#tour-sound { flex: none; display: flex; align-items: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 10px; white-space: nowrap; }
+#tour-sound[hidden] { display: none; }
+#tour-sound .i-waves, #tour-sound .i-cross { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+#tour-sound .i-cross, #tour-sound span { display: none; }
+#tour-sound.off .i-waves { display: none; }
+#tour-sound.off .i-cross { display: block; }
+#tour-sound.blocked { background: rgba(143, 184, 255, 0.28); }
+#tour-sound.blocked span { display: block; }
+
+#tour-pause:hover, #tour-sound:hover, #tour-close:hover { background: rgba(255, 255, 255, 0.12); }
 #tour svg { width: 20px; height: 20px; fill: currentColor; }
 #tour-pause .i-play, #tour-pause span { display: none; }
 #tour.paused #tour-pause { background: rgba(143, 184, 255, 0.28); }
@@ -887,7 +896,7 @@ body.touring .labels-layer { visibility: visible; }
 }
 
 /* The buttons leave the picture alone while nobody reaches for them. */
-#tour.idle:not(.paused) #tour-controls:not(:focus-within),
+#tour.idle:not(.paused) #tour-controls:not(:focus-within):not(:has(.blocked)),
 #tour.idle:not(.paused) #tour-close:not(:focus-visible) { opacity: 0.18; }
 
 /* ---- Narrow screens (phones): the date bar across the top, the list dropping down

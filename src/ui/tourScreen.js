@@ -4,13 +4,13 @@ const IDLE_MS = 3000; // the buttons fade out this long after the pointer last m
 /**
  * What a guided tour shows over the picture: the caption, a bar with its shots,
  * and buttons to pause and close it. `player()` gives the tour player
- * (createTourPlayer) and `view` is the element the scene is drawn in, where a drag looks round.
+ * (createTourPlayer), `sound` is what plays its recording (createTourSound) and `view` is the element the scene is drawn in, where a drag looks round.
  */
-export function createTourScreen({ player, view }) {
+export function createTourScreen({ player, sound, view }) {
   const root = $('tour');
   const parts = {
     black: $('tour-black'), caption: $('tour-caption'), figures: $('tour-figures'), note: $('tour-note'),
-    bar: $('tour-bar'), fill: $('tour-fill'), clock: $('tour-clock'), pause: $('tour-pause'), close: $('tour-close'),
+    bar: $('tour-bar'), fill: $('tour-fill'), clock: $('tour-clock'), pause: $('tour-pause'), close: $('tour-close'), sound: $('tour-sound'),
   };
   let idle = null;
   let failed = 0; // the timer that takes the message of a failure away
@@ -27,6 +27,12 @@ export function createTourScreen({ player, view }) {
     parts.pause.blur();
   });
   parts.close.addEventListener('click', () => player().stop());
+  parts.sound.addEventListener('click', () => {
+    sound.toggle();
+    parts.sound.blur();
+  });
+  // No frames are drawn while the tab is hidden: the picture stands still, and so must the sound.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sound.hold(); });
   parts.bar.addEventListener('click', (e) => {
     const { line } = player();
     if (!line) return;
@@ -39,6 +45,7 @@ export function createTourScreen({ player, view }) {
     if (!player().active || e.ctrlKey || e.metaKey || e.altKey) return;
     const act = {
       ' ': () => player().toggle(), escape: () => player().stop(), arrowright: () => player().step(1), arrowleft: () => player().step(-1),
+      m: () => sound.toggle(),
     }[e.key.toLowerCase()];
     // Tab and Enter still work the buttons.
     if (!act && (e.key === 'Tab' || e.key === 'Enter' || e.key.startsWith('F'))) return;
@@ -81,6 +88,19 @@ export function createTourScreen({ player, view }) {
     player().zoom(Math.exp(e.deltaY * 0.001));
   }, { passive: false });
 
+  let shownSound = null;
+  function showSound(state) {
+    if (state === shownSound) return;
+    shownSound = state;
+    const { sound: button } = parts;
+    button.hidden = state === 'none';
+    button.classList.toggle('off', state !== 'on');
+    button.classList.toggle('blocked', state === 'blocked');
+    const does = { on: 'Sound off', muted: 'Sound on', blocked: 'Tap for sound' }[state] ?? '';
+    button.setAttribute('aria-label', does);
+    button.title = `${does} (M)`;
+  }
+
   return {
     show(name) {
       clearTimeout(failed);
@@ -90,6 +110,7 @@ export function createTourScreen({ player, view }) {
       for (const el of [parts.figures, parts.note]) set(el, '');
       set(parts.caption, 'Loading the tour…');
       parts.black.style.opacity = 1;
+      showSound('none');
       wake();
     },
     /** Marks where each shot starts on the bar. */
@@ -106,7 +127,8 @@ export function createTourScreen({ player, view }) {
       parts.pause.setAttribute('aria-label', state === 'paused' ? 'Continue' : 'Pause');
       parts.pause.title = state === 'paused' ? 'Continue (Space)' : 'Pause (Space)';
     },
-    update({ time, total, moment, figures }) {
+    update({ time, total, moment, figures, sound: heard }) {
+      showSound(heard);
       parts.black.style.opacity = moment.black.toFixed(3);
       set(parts.caption, moment.caption);
       set(parts.figures, figures);

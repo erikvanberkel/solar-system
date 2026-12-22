@@ -14,20 +14,24 @@ function setup({ prepare = async () => {} } = {}) {
   const world = { views: new Map([['mars', { spin: {} }]]), positionKm: () => [0, 0, 0], radiusKm: () => 3 };
   const screen = { show() {}, setState() {}, setShots() {}, update() {}, hide: () => did.push('hide'), fail: () => did.push('fail') };
   const hooks = { setLines: (on) => did.push(`lines ${on}`), sharpen: (now, next) => did.push(`sharp ${now} then ${next}`), setSky() {}, aspect: () => 1.8, nextFrame: async () => {} };
-  const player = createTourPlayer({ clock, controller, world, scale, screen, hooks });
+  const sound = {
+    state: 'on', at: null, moving: null, unlock: () => did.push('unlock'), load: async (url) => did.push(`sound ${url}`), stop: () => did.push('quiet'),
+    follow(time, moving) { sound.at = time; sound.moving = moving; },
+  };
+  const player = createTourPlayer({ clock, controller, world, scale, screen, sound, hooks });
   const tour = {
-    name: 'Test', prepare, shots: () => [shot('a'), shot('b', { lines: true, scale: 0 }), shot('c')],
+    name: 'Test', sound: 'test.mp3', prepare, shots: () => [shot('a'), shot('b', { lines: true, scale: 0 }), shot('c')],
     begin: () => did.push('begin'), end: () => did.push('end'), enter: (s) => did.push(`enter ${s.id}`),
   };
   /** Plays on for so many seconds, frame by frame. */
   const run = (seconds) => { for (let i = 0; i < Math.round(seconds * 20); i++) player.update(0.05); };
-  return { player, tour, clock, scale, controller, hooks, did, run };
+  return { player, tour, sound, clock, scale, controller, hooks, did, run };
 }
 
 test('it takes the clock, the camera and the scale, and shows each shot in turn', async () => {
   const { player, tour, clock, scale, controller, did, run } = setup();
   await player.play(tour);
-  assert.equal(did[0], 'begin');
+  assert.deepEqual(did.slice(0, 3), ['unlock', 'sound test.mp3', 'begin']);
   assert.deepEqual(did.slice(-3), ['lines false', 'sharp a then b,c', 'enter a']);
   assert.ok(clock.paused && scale.target === 1 && controller.poseNow);
   run(5);
@@ -46,7 +50,7 @@ test('at its end, or when closed, everything is as it was', async () => {
     finish(all);
     assert.ok(!all.player.active && all.controller.poseNow === null);
     assert.deepEqual([all.clock.speed, all.clock.paused, all.scale.target], [60, false, 0]);
-    assert.deepEqual(all.did.slice(-4), ['hide', 'lines null', 'sharp  then ', 'end']);
+    assert.deepEqual(all.did.slice(-4), ['quiet', 'lines null', 'sharp  then ', 'end']);
   }
 });
 
@@ -66,6 +70,24 @@ test('looking round pauses it; going on turns the view back first, and then pick
   run(1);
   assert.deepEqual(controller.poseNow().at, [0, 0, 10]);
   assert.ok(player.time > was && player.time < was + 1.1);
+});
+
+test('the sound goes along with the tour, and waits while the tour does', async () => {
+  const { player, tour, sound, run } = setup();
+  await player.play(tour);
+  run(3);
+  assert.ok(sound.moving && sound.at === player.time);
+  player.look(200, 0);
+  run(1);
+  assert.equal(sound.moving, false, 'paused');
+  player.resume();
+  run(0.5);
+  assert.equal(sound.moving, false, 'the view is still turning back');
+  run(1);
+  assert.ok(sound.moving);
+  player.seek(22);
+  run(0.05);
+  assert.ok(Math.abs(sound.at - 22.05) < 1e-9);
 });
 
 test('pausing again while the view turns back leaves it where it had got to', async () => {

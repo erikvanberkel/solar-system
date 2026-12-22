@@ -15,6 +15,7 @@ import { createSmallMoons } from './scene/smallMoons.js';
 import { createScaleAnimator } from './scale.js';
 import { createUI } from './ui/ui.js';
 import { createTourPlayer } from './tour/player.js';
+import { createTourSound } from './tour/sound.js';
 import { createTourScreen } from './ui/tourScreen.js';
 import { createScenarioManager } from './scenarios/manager.js';
 import { createDeepLinks } from './deeplink.js';
@@ -146,12 +147,14 @@ async function main() {
 
   // A guided tour takes over the clock, the camera and the scale until it ends.
   let shownBefore = null; // whether names and orbits showed before the tour
+  const tourSound = createTourSound({ audio: new Audio() });
   const tour = createTourPlayer({
     clock,
     controller,
     world,
     scale,
-    screen: createTourScreen({ player: () => tour, view: view.renderer.domElement }),
+    screen: createTourScreen({ player: () => tour, sound: tourSound, view: view.renderer.domElement }),
+    sound: tourSound,
     hooks: {
       setLines(on) {
         shownBefore ??= { labels: labels.visible, orbits: orbits.visible };

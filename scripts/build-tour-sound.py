@@ -1,0 +1,194 @@
+"""Makes the sound of Voyager 1's guided tour: sounds/voyager1-tour.mp3, and
+sounds/voyager1-tour.json, which says what is spoken when (a test compares it with the captions).
+
+    python -m venv env
+    env/Scripts/python -m pip install kokoro-onnx soundfile
+    env/Scripts/python scripts/build-tour-sound.py <folder>
+
+The folder keeps the voice model and NASA's recordings; what is missing there is
+downloaded (about 360 MB). The narrator is the voice "bm_george" of Kokoro-82M, a
+free text-to-speech model that runs on this computer. The launch is NASA's recording
+of a space shuttle and of an Atlas V; the swell under it is made here. Needs Node.js too,
+for the captions (scripts/tour-lines.mjs). Run it again whenever a caption changes.
+"""
+import json
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+from kokoro_onnx import Kokoro
+
+ROOT = Path(__file__).resolve().parent.parent
+MODEL = 'https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/'
+NASA = 'https://www.nasa.gov/wp-content/uploads/2015/01/'
+SOURCES = {
+    'kokoro.onnx': MODEL + 'kokoro-v1.0.onnx',
+    'voices.bin': MODEL + 'voices-v1.0.bin',
+    'shuttle.mp3': NASA + '590189main_ringtone_131_launchNats.mp3',
+    'atlas.mp3': NASA + '590329main_ringtone_SDO_launchNats.mp3',
+}
+VOICE, LANGUAGE, SPEED = 'bm_george', 'en-gb', 0.92
+AFTER_CAPTION = 0.3  # the voice starts this long after its caption shows
+PAUSE = 0.15  # and is done at least this long before the next caption, or the shot's end
+
+# Written one way and spoken another.
+SPOKEN = {
+    'Voyager 1': 'Voyager One', '’': "'", '1977': 'nineteen seventy-seven', '2012': 'twenty twelve',
+    'about once in 175 years': 'about once in a hundred and seventy-five years',
+    '13 to 24 km a second': 'thirteen to twenty-four kilometres a second',
+}
+# Names it would say wrong, as it writes their sound: what it makes of them, and how they are said.
+SOUNDS = {'kˈanɐvəɹəl': 'kɐnˈavəɹəl', 'ˈiːəʊ': 'ˈaɪəʊ'}
+
+R = 44100
+BED_SECONDS = 24.6  # the launch: its roar, its rumble and the swell
+# When things happen, in the tour's seconds (see the shots "liftoff", "climb" and "away" in src/tour/voyager1.js).
+LIT = 1.4 / 10.6 * 8
+HEARD = LIT + 0.4  # the camera stands 140 m away, and sound takes this long
+CLIMB, BOOSTERS_GONE, SPACE = 8, 11.1, 17
+
+
+def fetch(folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, url in SOURCES.items():
+        if (folder / name).exists():
+            continue
+        print('downloading', url)
+        request = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(request) as response:
+            (folder / name).write_bytes(response.read())
+
+
+def ramp(t, a, b):
+    x = np.clip((t - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def low_pass(x, hz):
+    f = np.fft.rfftfreq(len(x), 1 / R)
+    return np.fft.irfft(np.fft.rfft(x, axis=0) * (1 / (1 + (f / hz) ** 8))[:, None], len(x), axis=0)
+
+
+def recording(path, seconds, start=0.3, fade=1.5):
+    """A recording at a loudness of 1, run on under its own end if it is too short."""
+    x, rate = sf.read(path, always_2d=True)
+    assert rate == R, f'{path}: {rate} Hz'
+    x = x[int(start * R):] / np.sqrt((x ** 2).mean())
+    k, n, y = int(fade * R), int(seconds * R), x
+    w = np.linspace(0, 1, k)[:, None]
+    while len(y) < n:
+        y = np.concatenate([y[:-k], y[-k:] * np.sqrt(1 - w) + x[:k] * np.sqrt(w), x[k:]])
+    return y[:n]
+
+
+def launch(folder, t):
+    """The engines: a roar on the ground, that thins to a rumble as the air does, and is gone in space."""
+    n = len(t)
+    roar = np.zeros((n, 2))
+    first = int(HEARD * R)
+    roar[first:] = recording(folder / 'shuttle.mp3', BED_SECONDS)[:n - first]
+    deep = recording(folder / 'atlas.mp3', BED_SECONDS)[:n]
+    strike = ramp(t, HEARD, HEARD + 0.12) * (0.55 + 0.45 * ramp(t, HEARD, HEARD + 1.6))
+    on_ground = strike * (1 - ramp(t, CLIMB - 0.6, CLIMB + 0.5))
+    high_up = ramp(t, CLIMB - 0.6, CLIMB + 0.4) * (1 - ramp(t, BOOSTERS_GONE - 0.5, BOOSTERS_GONE + 3.4))
+    rumble = ramp(t, HEARD, 3.5) * (1 - ramp(t, BOOSTERS_GONE, SPACE - 0.4))
+    return 0.16 * roar * on_ground[:, None] + 0.13 * low_pass(roar, 260) * high_up[:, None] + 0.10 * low_pass(deep, 110) * rumble[:, None]
+
+
+# The swell's notes: Hz, when each comes in (from, to) and goes (from, to), loudness, brightness.
+# Open fifths on D, that become a major chord as the sky goes black.
+NOTES = [
+    (36.71, 0, 3, 14, 20, 1, 0.6), (55, 0, 3.5, 14, 20, 0.7, 0.6), (73.42, 0.5, 5, 15, 21, 0.7, 0.7),
+    (110, 2, 6, 16, 22, 0.5, 0.8), (146.83, 3, 7.5, 17, 23, 0.42, 0.8), (220, 5, 9, 18, 23.5, 0.28, 0.7),
+    (293.66, 8, 11.5, 18.5, 24, 0.22, 0.6), (369.99, 10.5, 14, 19, 24.3, 0.2, 0.5), (440, 12, 16, 20, 24.4, 0.13, 0.4),
+]
+
+
+def swell(t, rng):
+    n = len(t)
+    dry = np.zeros((n, 2))
+    for hz, in0, in1, out0, out1, loud, bright in NOTES:
+        note = np.zeros((n, 2))
+        for side in (0, 1):
+            for detune in (-0.0025, 0, 0.0028):  # three players, not quite in tune
+                start = rng.uniform(0, 2 * np.pi)
+                waver = 0.0012 * np.sin(2 * np.pi * (0.13 + 0.05 * side) * t + start)
+                phase = 2 * np.pi * np.cumsum(hz * (1 + detune + waver)) / R + start
+                for h in range(1, 9):
+                    note[:, side] += np.sin(h * phase) / h ** (2.4 - bright) / 3
+        dry += note * (loud * ramp(t, in0, in1) * (1 - ramp(t, out0, out1)))[:, None]
+    # A large hall round it.
+    m = int(3.2 * R)
+    echo = rng.standard_normal((m, 2)) * np.exp(-2.1 * np.arange(m) / R)[:, None]
+    echo /= np.sqrt((echo ** 2).sum(0))
+    size = 1 << (n + m).bit_length()
+    hall = np.fft.irfft(np.fft.rfft(dry, size, axis=0) * np.fft.rfft(echo, size, axis=0), size, axis=0)[:n]
+    wet = 0.6 * dry + 0.5 * hall
+    return wet * 0.085 / np.sqrt((wet[4 * R:14 * R] ** 2).mean())
+
+
+def narrate(folder, script):
+    """The spoken lines laid in time, and when each starts and ends."""
+    kokoro = Kokoro(str(folder / 'kokoro.onnx'), str(folder / 'voices.bin'))
+    speech = np.zeros(int(script['seconds'] * R))
+    spoken, late = [], []
+    for line in script['lines']:
+        text = line['text']
+        for written, said in SPOKEN.items():
+            text = text.replace(written, said)
+        sound = kokoro.tokenizer.phonemize(text, LANGUAGE)
+        for wrong, right in SOUNDS.items():
+            sound = sound.replace(wrong, right)
+        x, rate = kokoro.create(sound, voice=VOICE, speed=SPEED, is_phonemes=True)
+        if '--sounds' in sys.argv:
+            print(sound)
+        loud = np.flatnonzero(np.abs(x) > 1e-3)
+        x = x[loud[0]:loud[-1] + 1]
+        x = np.interp(np.arange(int(len(x) * R / rate)) * rate / R, np.arange(len(x)), x)
+        x *= 0.11 / np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
+        start = line['at'] + AFTER_CAPTION
+        end = start + len(x) / R
+        if end > line['until'] - PAUSE:
+            late.append(f'{end - line["until"] + PAUSE:.2f} s too long: {line["text"]}')
+        first = int(start * R)
+        speech[first:first + len(x)] += x[:len(speech) - first]
+        spoken.append({'text': line['text'], 'at': round(line['at'], 2), 'from': round(start, 2), 'to': round(end, 2)})
+    if late:
+        sys.exit('\n'.join(late))
+    return speech, spoken
+
+
+def main():
+    folder = Path(sys.argv[1])
+    fetch(folder)
+    script = json.loads(subprocess.run(['node', str(ROOT / 'scripts/tour-lines.mjs')], capture_output=True, check=True, encoding='utf-8').stdout)
+    speech, spoken = narrate(folder, script)
+
+    n = int(BED_SECONDS * R)
+    t = np.arange(n) / R
+    engines = launch(folder, t)
+    # While a line is spoken the engines step back, most of all where speech lies; their depth stays.
+    width = int(0.5 * R)
+    heard = np.concatenate([[0], np.cumsum(np.pad((np.abs(speech[:n]) > 0.01).astype(float), (width // 2, width - width // 2)))])
+    talk = np.clip(1.6 * (heard[width:] - heard[:-width])[:n] / width, 0, 1)[:, None]
+    deep = low_pass(engines, 220)
+    bed = engines * (1 - talk) + (0.5 * deep + 0.16 * (engines - deep)) * talk
+    bed += swell(t, np.random.default_rng(1977)) * (1 - 0.5 * talk)
+    bed *= (1 - ramp(t, BED_SECONDS - 0.5, BED_SECONDS))[:, None]
+
+    mix = np.repeat(1.45 * speech[:, None], 2, axis=1)
+    mix[:n] += bed
+    mix = np.tanh(1.05 * mix) / 1.02  # rounds off the highest peaks
+    out = ROOT / 'sounds'
+    out.mkdir(exist_ok=True)
+    with sf.SoundFile(out / 'voyager1-tour.mp3', 'w', R, 2, format='MP3', subtype='MPEG_LAYER_III', compression_level=0.6, bitrate_mode='VARIABLE') as f:
+        f.write(mix)
+    (out / 'voyager1-tour.json').write_text(json.dumps({'seconds': script['seconds'], 'lines': spoken}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
+    print(f'{len(spoken)} lines, {sum(s["to"] - s["from"] for s in spoken):.0f} s spoken, peak {np.abs(mix).max():.2f}, {(out / "voyager1-tour.mp3").stat().st_size / 1e6:.1f} MB')
+
+
+if __name__ == '__main__':
+    main()

@@ -14,15 +14,16 @@ const NO_TURN = { yaw: 0, pitch: 0, zoom: 1 };
 /**
  * Plays a guided tour: takes over the clock, the scale and the camera, and shows
  * the shots one after another with their captions. `tour` is
- * { name, prepare() → Promise, shots(), begin(), end(), enter(shot), place(originKm, moment) }; a shot is
+ * { name, sound (the address of its recording, if it has one), prepare() → Promise, shots(), begin(), end(), enter(shot), place(originKm, moment) }; a shot is
  * { id, seconds, captions, cutIn, scale (0 or 1), lines (draw orbits, paths and names),
  *   bodies (whose sharp maps it needs), jd(u), pose(u, aspect), line(u) (the figures under the caption), note, sky(u) (how bright the stars are, 0 to 1) }.
  * All of a shot follows from how far into it the tour is, so the tour can be
  * paused, wound back and looked round in. `hooks` are the parts of the app it
  * steers: { setLines(on: true, false or null for as it was), sharpen(ids, idsNext) → Promise,
- * setSky(share), aspect(), nextFrame() → Promise }; `screen` the captions and buttons (createTourScreen).
+ * setSky(share), aspect(), nextFrame() → Promise }; `screen` the captions and buttons (createTourScreen),
+ * `sound` what plays the recording (createTourSound).
  */
-export function createTourPlayer({ clock, controller, world, scale, screen, hooks }) {
+export function createTourPlayer({ clock, controller, world, scale, screen, sound, hooks }) {
   let tour = null;
   let line = null; // the timetable
   let state = 'off'; // 'off', 'loading', 'playing' or 'paused'
@@ -108,6 +109,7 @@ export function createTourPlayer({ clock, controller, world, scale, screen, hook
     const ended = tour, begun = !!line;
     setState('off');
     screen.hide();
+    sound.stop();
     tour = null;
     if (!begun) return; // it was still loading, and had touched nothing yet
     controller.direct(null);
@@ -148,8 +150,9 @@ export function createTourPlayer({ clock, controller, world, scale, screen, hook
       before = { speed: clock.speed, paused: clock.paused, scale: scale.target };
       screen.show(next.name);
       setState('loading');
+      sound.unlock();
       try {
-        await next.prepare?.();
+        await Promise.all([next.prepare?.(), sound.load(next.sound)]);
         if (closed()) return;
         line = createTimeline(next.shots());
         screen.setShots(line);
@@ -227,6 +230,7 @@ export function createTourPlayer({ clock, controller, world, scale, screen, hook
     /** Each frame, before the world is worked out. */
     update(dt) {
       if (!running()) return;
+      const moving = state === 'playing' && turning === 0;
       if (state === 'playing') {
         if (turning > 0) {
           // The tour waits until the view is its own again.
@@ -241,7 +245,8 @@ export function createTourPlayer({ clock, controller, world, scale, screen, hook
         }
       }
       show();
-      screen.update({ time, total: line.total, moment: now, figures: now.shot.line?.(now.u) ?? '' });
+      sound.follow(time, moving);
+      screen.update({ time, total: line.total, moment: now, figures: now.shot.line?.(now.u) ?? '', sound: sound.state });
     },
   };
   return player;
