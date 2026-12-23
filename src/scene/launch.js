@@ -1,25 +1,18 @@
 import * as THREE from 'three';
-import { KM_PER_UNIT, METRE } from './units.js';
 import { loadSpacecraftModel } from './spacecraft.js';
 import { createModelLight } from './modelShadow.js';
-import { createLaunchGround } from './launchGround.js';
-import { AIR_KM, createLaunchSky } from './launchSky.js';
-import { createSmoke } from './launchSmoke.js';
+import { createSiteStage } from './siteStage.js';
 import { createFlame } from './launchFlame.js';
-import { ASCENT, ROCKET_M, STAND_M, boosterFall, burning, rocketFootAt } from '../astro/ascent.js';
-import { LAUNCH_GROUND, siteFrame } from '../astro/launchSite.js';
-import { eclToScene } from '../astro/frames.js';
+import { ASCENT, ROCKET_M, STAND_M, VOYAGER_1_LIFTOFF_JD, boosterFall, burning, rocketFootAt } from '../astro/ascent.js';
+import { PAD_41 } from '../astro/launchSite.js';
 import { seededRandom } from '../astro/plume.js';
-import { add } from '../astro/vec3.js';
-import { RE_KM, mapHeliocentric, smoothstep } from '../scale.js';
+import { allOrNone } from '../allOrNone.js';
+import { smoothstep } from '../scale.js';
 
 const ROCKET_HALF_M = ROCKET_M / 2; // the model is centred on the middle of its length
 const BOOSTER_HALF_M = 12.95;
 const BOOSTER_OUT_M = 3.12; // a booster's axis from the core's
-const EARTH_RADIUS = RE_KM / KM_PER_UNIT;
 const PUFFS = 900;
-const SKYLIGHT = new THREE.Color(0.62, 0.8, 1.05);
-const ID = 'launch';
 
 /** What the rocket stands on until it leaves: a steel table on a slab of concrete, in metres. */
 function createStand() {
@@ -46,29 +39,17 @@ function makePuffs() {
 }
 
 /**
- * A Titan IIIE-Centaur leaving Cape Canaveral, for a guided tour: an object for
- * the world (see createWorld's addObject) that stands at the launch pad, its axes
- * east, up and south there, in metres. Everything in it follows from the time
- * since lift-off, so it can be paused and wound back. `release()` frees it all:
- * the pictures of the ground alone take over a hundred megabytes.
+ * Voyager 1's Titan IIIE-Centaur leaving Cape Canaveral, for its guided tour (see
+ * createSiteStage). Everything in it follows from the time since lift-off, so it
+ * can be paused and wound back.
  */
-export async function createLaunch({ scene, store, liftoffJd }) {
+export async function createLaunch({ scene, store }) {
   const light = createModelLight(); // shared, so the boosters and the core shade each other
-  const [rocketModel, boosterModel, ...maps] = await Promise.all([
+  const [rocketModel, boosterModel, stage] = await allOrNone([
     loadSpacecraftModel('models/titan', light), loadSpacecraftModel('models/titan-booster', light),
-    ...Object.values(LAUNCH_GROUND).map((g) => store.loadGround(g.path)),
+    createSiteStage({ id: 'launch', name: 'Titan IIIE-Centaur', scene, store, site: PAD_41, light, puffs: PUFFS }),
   ]);
-  const textures = Object.fromEntries(Object.keys(LAUNCH_GROUND).map((name, i) => [name, maps[i]]));
-
-  const group = new THREE.Group();
-  group.name = ID;
-  const site = new THREE.Group(); // metres
-  site.scale.setScalar(METRE);
-  group.add(site);
-  const ground = createLaunchGround(textures);
-  ground.mesh.scale.setScalar(1000);
-  site.add(ground.mesh);
-
+  const site = stage.metres;
   site.add(createStand());
 
   const rocket = new THREE.Group();
@@ -93,20 +74,7 @@ export async function createLaunch({ scene, store, liftoffJd }) {
     rocket.add(flame.mesh);
     return flame;
   });
-  const smoke = createSmoke(PUFFS);
-  site.add(smoke.mesh);
-  const sky = createLaunchSky();
-  sky.mesh.visible = false;
-  scene.add(sky.mesh);
-
   const puffs = makePuffs();
-  const materials = [...rocketModel.mesh.material, ...boosterModel.mesh.material];
-  for (const m of materials) m.userData.own = m.color.clone();
-
-  const basis = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
-  const toSun = new THREE.Vector3(), eye = new THREE.Vector3(), up = new THREE.Vector3();
-  let seconds = 0;
-  let trueKm = [0, 0, 0];
 
   /** The smoke `s` seconds after lift-off: rolling out over the ground at first, and a trail hanging in the air. */
   function writeSmoke(put, s) {
@@ -143,34 +111,6 @@ export async function createLaunch({ scene, store, liftoffJd }) {
     }
   }
 
-  const view = {
-    id: ID,
-    body: { name: 'Titan IIIE-Centaur', color: '#ffffff' },
-    group,
-    hidden: true,
-    pickables: [],
-    modelLight: light,
-    shadowCaster: { root: rocket, centre: new THREE.Vector3(), radius: 27 },
-    update({ sunPosUnits, camera }) {
-      const shown = group.visible;
-      sky.mesh.visible = shown;
-      if (!shown) return;
-      toSun.copy(sunPosUnits).sub(group.position).normalize();
-      eye.copy(camera.position).sub(group.position); // scene units from the pad
-      up.copy(eye).addScaledVector(Y, EARTH_RADIUS); // from Earth's centre
-      const heightKm = (up.length() - EARTH_RADIUS) * KM_PER_UNIT;
-      up.normalize();
-      sky.update({ cameraPosition: camera.position, up, toSun, heightKm });
-      ground.update({ heightKm, toSun });
-      eye.applyMatrix4(basis.clone().transpose()).divideScalar(METRE);
-      smoke.update({ write: (put) => writeSmoke(put, seconds), eye, camera, toSun, overGround: seconds < 20 });
-      // Light from the sky by day, and from the flames below.
-      const air = Math.exp(-heightKm / AIR_KM);
-      for (const m of materials) m.emissive.copy(m.userData.own).multiply(SKYLIGHT).multiplyScalar(0.05 + 0.3 * air);
-    },
-  };
-  group.visible = false;
-
   function pose(s) {
     const foot = rocketFootAt(s);
     const { boosters: burn, core } = burning(s);
@@ -188,39 +128,8 @@ export async function createLaunch({ scene, store, liftoffJd }) {
     for (const flame of coreFlames) flame.set({ reach: 26 + 14 * core, halfWidth: 11, spread: 0.07, strength: 0.5 * core, seconds: s });
   }
 
-  return {
-    /** For the world. */
-    object: {
-      id: ID,
-      view,
-      radiusKm: 0.03,
-      frameDistanceKm: 0.2,
-      lightsItself: true,
-      compute(jd, t, planets) {
-        seconds = (jd - liftoffJd) * 86400;
-        const site = siteFrame(jd);
-        basis.makeBasis(X.fromArray(site.x), Y.fromArray(site.y), Z.fromArray(site.z));
-        group.quaternion.setFromRotationMatrix(basis);
-        trueKm = planets.earth;
-        if (group.visible) pose(seconds);
-        return add(eclToScene(mapHeliocentric(planets.earth, t)), site.offsetKm);
-      },
-      trueHeliocentricKm: () => trueKm,
-    },
-    show(on) {
-      group.visible = on;
-      if (!on) sky.mesh.visible = false;
-    },
-    release() {
-      sky.mesh.removeFromParent();
-      for (const root of [group, sky.mesh]) {
-        root.traverse((o) => {
-          o.geometry?.dispose();
-          for (const m of [o.material ?? []].flat()) m.dispose();
-        });
-      }
-      smoke.release();
-      for (const { path } of Object.values(LAUNCH_GROUND)) store.release(path);
-    },
-  };
+  stage.play({
+    startJd: VOYAGER_1_LIFTOFF_JD, pose, root: rocket, radius: 27, materials: [...rocketModel.mesh.material, ...boosterModel.mesh.material], writeSmoke, offGround: 20,
+  });
+  return stage;
 }

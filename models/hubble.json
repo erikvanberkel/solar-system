@@ -1,0 +1,220 @@
+{
+ "source": "NASA 3D Resources, \"Hubble Space Telescope (A)\"; the wings of 2002 made for the app",
+ "units": "metres; +Y the way it looks, its solar wings along X",
+ "bounds": [
+  [
+   -5.819,
+   -6.757,
+   -6.367
+  ],
+  [
+   5.821,
+   6.59,
+   6.366
+  ]
+ ],
+ "vertexCount": 8331,
+ "indexCount": 23664,
+ "normalsOffset": 99972,
+ "uvsOffset": 124968,
+ "indicesOffset": 191616,
+ "materials": [
+  {
+   "name": "hbltel_1",
+   "color": [
+    1.9,
+    1.9,
+    1.95
+   ],
+   "metalness": 0.25,
+   "roughness": 0.55,
+   "map": "hubble-hbltel_1.webp"
+  },
+  {
+   "name": "hbltel_2",
+   "color": [
+    1.9,
+    1.9,
+    1.95
+   ],
+   "metalness": 0.25,
+   "roughness": 0.55,
+   "map": "hubble-hbltel_2.webp"
+  },
+  {
+   "name": "hbltel_4",
+   "color": [
+    1.9,
+    1.9,
+    1.95
+   ],
+   "metalness": 0.25,
+   "roughness": 0.55,
+   "map": "hubble-hbltel_4.webp"
+  },
+  {
+   "name": "hbltel_3",
+   "color": [
+    1.9,
+    1.9,
+    1.95
+   ],
+   "metalness": 0.25,
+   "roughness": 0.55,
+   "map": "hubble-hbltel_3.webp"
+  },
+  {
+   "name": "hbltel_wfc_1",
+   "color": [
+    1.9,
+    1.9,
+    1.95
+   ],
+   "metalness": 0.25,
+   "roughness": 0.55,
+   "map": "hubble-hbltel_wfc_1.webp"
+  },
+  {
+   "name": "mast now",
+   "color": [
+    0.55,
+    0.55,
+    0.56
+   ],
+   "metalness": 0.4,
+   "roughness": 0.5
+  },
+  {
+   "name": "cells now",
+   "color": [
+    0.035,
+    0.05,
+    0.12
+   ],
+   "metalness": 0.3,
+   "roughness": 0.4
+  },
+  {
+   "name": "backs now",
+   "color": [
+    0.55,
+    0.55,
+    0.56
+   ],
+   "metalness": 0.4,
+   "roughness": 0.5
+  }
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "groups": [
+    {
+     "start": 0,
+     "count": 17079,
+     "material": 0
+    },
+    {
+     "start": 17079,
+     "count": 3741,
+     "material": 1
+    },
+    {
+     "start": 20820,
+     "count": 300,
+     "material": 2
+    },
+    {
+     "start": 21120,
+     "count": 12,
+     "material": 3
+    },
+    {
+     "start": 21132,
+     "count": 768,
+     "material": 4
+    }
+   ]
+  },
+  {
+   "name": "wingRight",
+   "groups": [
+    {
+     "start": 21900,
+     "count": 324,
+     "material": 0
+    },
+    {
+     "start": 22224,
+     "count": 132,
+     "material": 3
+    }
+   ]
+  },
+  {
+   "name": "wingLeft",
+   "groups": [
+    {
+     "start": 22356,
+     "count": 324,
+     "material": 0
+    },
+    {
+     "start": 22680,
+     "count": 132,
+     "material": 3
+    }
+   ]
+  },
+  {
+   "name": "door",
+   "groups": [
+    {
+     "start": 22812,
+     "count": 204,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "wingRightNow",
+   "groups": [
+    {
+     "start": 23016,
+     "count": 36,
+     "material": 5
+    },
+    {
+     "start": 23052,
+     "count": 144,
+     "material": 6
+    },
+    {
+     "start": 23196,
+     "count": 144,
+     "material": 7
+    }
+   ]
+  },
+  {
+   "name": "wingLeftNow",
+   "groups": [
+    {
+     "start": 23340,
+     "count": 36,
+     "material": 5
+    },
+    {
+     "start": 23376,
+     "count": 144,
+     "material": 6
+    },
+    {
+     "start": 23520,
+     "count": 144,
+     "material": 7
+    }
+   ]
+  }
+ ]
+}

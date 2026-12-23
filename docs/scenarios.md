@@ -10,6 +10,9 @@ it ships and move it to **Built**.
 - [x] **Voyager 1** — launch to today, Jupiter and Saturn flybys, follow and on-board views.
   Has a guided tour: three minutes with a narrator and captions, from the rocket launch to
   today.
+- [x] **Discovery and Hubble** (STS-31, April 1990) — Hubble lifted out of the shuttle's cargo
+  bay and let go, the way home through the glowing air, and Hubble where it is today. Has a
+  guided tour: three minutes, from the launch at pad 39B to today.
 - [x] **Cassini** — launch to the plunge into Saturn: four gravity assists, then 294 orbits,
   127 Titan flybys and the dives through Enceladus's plume and between the rings and the
   planet. Added Titan, and a scale of its own for Saturn's system.

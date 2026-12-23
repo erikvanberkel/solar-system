@@ -1,8 +1,15 @@
 import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
-import { RE_KM } from '../scale.js';
+import { RE_KM, smoothstep } from '../scale.js';
 
 export const AIR_KM = 8; // the height over which the air thins to a third
+
+const FULL_DAY = 0.36; // sine of the Sun's height (21 degrees) from which it is broad daylight
+const LOW_SUN = new THREE.Color(0.62, 0.42, 0.3);
+/** Sets `color` to what daylight is left, per colour, with the Sun at a sine `height` over the horizon: less and redder as it is lower. */
+export function daylight(color, height) {
+  return color.setRGB(1, 1, 1).lerp(LOW_SUN, 1 - smoothstep(0, FULL_DAY, height)).multiplyScalar(smoothstep(-0.12, 0.05, height));
+}
 
 /**
  * How the air near a launch looks, for the sky and for the ground through it:
@@ -36,6 +43,7 @@ const FRAGMENT = /* glsl */ `
 uniform vec3 up;
 uniform vec3 toSun;
 uniform float heightKm;
+uniform vec3 daylight;
 varying vec3 vDir;
 ${AIR_GLSL}
 // The air along a line of sight from the ground, rising at the sine m: 38 times straight up at the horizon.
@@ -58,13 +66,13 @@ void main() {
   // The glare round the Sun, from haze near the ground.
   light += vec3(1.0, 0.93, 0.8) * here * (0.35 * pow(toward, 40.0) + 1.4 * pow(toward, 900.0) + 30.0 * smoothstep(0.99994, 0.99998, toward));
   float veil = clamp(max(scattered.b, scattered.r) * 1.6, 0.0, 1.0);
-  gl_FragColor = vec4(light, veil);
+  gl_FragColor = vec4(light * daylight, veil);
 }
 `;
 
 /** The sky as seen from inside the air, blue by day and thinning to black space: a dome round the camera, behind everything near Earth. */
 export function createLaunchSky() {
-  const uniforms = { up: { value: new THREE.Vector3(0, 1, 0) }, toSun: { value: new THREE.Vector3(1, 0, 0) }, heightKm: { value: 0 } };
+  const uniforms = { up: { value: new THREE.Vector3(0, 1, 0) }, toSun: { value: new THREE.Vector3(1, 0, 0) }, heightKm: { value: 0 }, daylight: { value: new THREE.Color(1, 1, 1) } };
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.BackSide, transparent: true, depthWrite: false,
     // The dome's own light over what shows through it.
@@ -75,12 +83,13 @@ export function createLaunchSky() {
   mesh.renderOrder = -10;
   return {
     mesh,
-    /** `up` and `toSun` are unit vectors in the scene; `heightKm` the camera's height over the ground. */
-    update({ cameraPosition, up, toSun, heightKm }) {
+    /** `up` and `toSun` are unit vectors in the scene; `heightKm` the camera's height over the ground, `sunHeight` the sine of the Sun's. */
+    update({ cameraPosition, up, toSun, heightKm, sunHeight }) {
       mesh.position.copy(cameraPosition);
       uniforms.up.value.copy(up);
       uniforms.toSun.value.copy(toSun);
       uniforms.heightKm.value = Math.max(0, heightKm);
+      daylight(uniforms.daylight.value, sunHeight);
     },
   };
 }

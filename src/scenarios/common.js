@@ -47,7 +47,7 @@ export function createCameraHold({ clock, controller }) {
 /**
  * Following craft `id` from outside, turns the camera with it round a body, so
  * the body stays where it is in the picture. `update` takes the direction from
- * the craft to the body each frame (scene frame, unit length).
+ * the craft to the body each frame (scene frame, unit length). A guided tour aims the camera itself.
  */
 export function createCameraSwing({ camera, controller, id }) {
   const last = new THREE.Vector3();
@@ -58,7 +58,7 @@ export function createCameraSwing({ camera, controller, id }) {
       last.set(0, 0, 0);
     },
     update(dir, enabled = true) {
-      if (enabled && last.lengthSq() > 0 && controller.focusId === id && !controller.firstPerson && !controller.isFlying()) {
+      if (enabled && last.lengthSq() > 0 && controller.focusId === id && !controller.firstPerson && !controller.isFlying() && !controller.directed) {
         camera.position.applyQuaternion(swing.setFromUnitVectors(last, dir));
         camera.lookAt(0, 0, 0);
       }

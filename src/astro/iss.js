@@ -20,6 +20,20 @@ const DRAG_DAYS = 30;
 // disc setting behind the horizon, reddened by the air, takes some seconds.
 const FADE_KM = 30;
 
+/** Latitude (geodetic), longitude and height above the ellipsoid of a place given in km from Earth's centre in the scene's axes. */
+export function geodetic(p, jd) {
+  const b = earthFixedBasis(jd);
+  const m = dot(p, b.meridian), e = dot(p, b.east), z = dot(p, b.pole);
+  const rho = Math.hypot(m, e);
+  let lat = Math.atan2(z, rho * (1 - E2));
+  let n = RE;
+  for (let k = 0; k < 4; k++) {
+    n = RE / Math.sqrt(1 - E2 * Math.sin(lat) ** 2);
+    lat = Math.atan2(z + E2 * n * Math.sin(lat), rho);
+  }
+  return { latDeg: lat / DEG, lonDeg: Math.atan2(e, m) / DEG, heightKm: rho / Math.cos(lat) - n };
+}
+
 /**
  * The station's orbit from its element set ({ epochJd, incDeg, raanDeg,
  * argLatDeg, revPerDay, revPerDay2 }, as parseTle gives it): a circle whose
@@ -59,20 +73,6 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
   function shaded(p, sun) {
     const along = dot(p, sun);
     return along < 0 && dot(p, p) - along * along < RE * RE;
-  }
-
-  /** Latitude (geodetic), longitude and height above the ellipsoid of a geocentric scene-frame position. */
-  function geodetic(p, jd) {
-    const b = earthFixedBasis(jd);
-    const m = dot(p, b.meridian), e = dot(p, b.east), z = dot(p, b.pole);
-    const rho = Math.hypot(m, e);
-    let lat = Math.atan2(z, rho * (1 - E2));
-    let n = RE;
-    for (let k = 0; k < 4; k++) {
-      n = RE / Math.sqrt(1 - E2 * Math.sin(lat) ** 2);
-      lat = Math.atan2(z + E2 * n * Math.sin(lat), rho);
-    }
-    return { latDeg: lat / DEG, lonDeg: Math.atan2(e, m) / DEG, heightKm: rho / Math.cos(lat) - n };
   }
 
   return {

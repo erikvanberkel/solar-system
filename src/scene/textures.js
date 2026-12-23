@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createGroundUsers } from './groundUsers.js';
 import { createQueue } from './queue.js';
 import { FULL_SIZE } from './textureSwitcher.js';
 
@@ -85,8 +86,10 @@ export function createTextureStore(renderer, { maxTextureSize = Infinity, startT
   const maxSize = Math.min(maxTextureSize, renderer.capabilities.maxTextureSize);
   /** Whether there is memory for the largest maps, and for what else is drawn finer where there is. */
   const roomy = maxSize >= 8192;
-  /** Loads a picture of the ground from close by, smaller on a device short of memory. */
-  const loadGround = (path) => loadOne(path, roomy ? {} : { width: SMALL_GROUND_PX });
-  return { loadAll, loadOne, loadGround, get, release, upload, maxSize, roomy, shrinks, ultra };
+  /** Loads a picture of the ground from close by (`size` pixels across, if known), at most `smallPx` across on a device short of memory. */
+  const loadGround = (path, { size = Infinity, smallPx = SMALL_GROUND_PX } = {}) => loadOne(path, roomy || size <= smallPx ? {} : { width: smallPx });
+  /** The same for the places a guided tour shows, which share some. */
+  const siteGround = createGroundUsers({ load: loadGround, release });
+  return { loadAll, loadOne, loadGround, siteGround, get, release, upload, maxSize, roomy, shrinks, ultra };
 }
 

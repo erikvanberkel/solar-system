@@ -1,0 +1,149 @@
+{
+ "seconds": 180,
+ "lines": [
+  {
+   "text": "Cape Canaveral, 1990. Discovery waits, with a telescope on board.",
+   "at": 0.8,
+   "from": 1.1,
+   "to": 6.99
+  },
+  {
+   "text": "And then… it goes.",
+   "at": 7.4,
+   "from": 7.7,
+   "to": 10.07
+  },
+  {
+   "text": "It rolls onto its back, and heads out over the Atlantic.",
+   "at": 12.6,
+   "from": 12.9,
+   "to": 17.12
+  },
+  {
+   "text": "Two minutes. The boosters have burned a thousand tonnes of fuel, and fall away.",
+   "at": 19.9,
+   "from": 20.2,
+   "to": 25.81
+  },
+  {
+   "text": "Nine minutes after lift-off, the great tank is empty. They let it go.",
+   "at": 29.6,
+   "from": 29.9,
+   "to": 35.16
+  },
+  {
+   "text": "More than six hundred kilometres up. No shuttle has ever been this high.",
+   "at": 37.8,
+   "from": 38.1,
+   "to": 43.31
+  },
+  {
+   "text": "Up here, there is no air to blur the stars.",
+   "at": 43.9,
+   "from": 44.2,
+   "to": 47.44
+  },
+  {
+   "text": "The cargo doors open. Inside lies Hubble, the size of a bus.",
+   "at": 49.9,
+   "from": 50.2,
+   "to": 55.61
+  },
+  {
+   "text": "Slowly, the robot arm lifts eleven tonnes of telescope out of the bay.",
+   "at": 61.8,
+   "from": 62.1,
+   "to": 67.54
+  },
+  {
+   "text": "It weighs nothing here. But once it moves, it is hard to stop.",
+   "at": 68.6,
+   "from": 68.9,
+   "to": 73.42
+  },
+  {
+   "text": "One solar wing unrolls. From now on, Hubble lives on sunlight.",
+   "at": 75.8,
+   "from": 76.1,
+   "to": 81.38
+  },
+  {
+   "text": "But the second one sticks. In the airlock, two astronauts stand ready to go out.",
+   "at": 84.8,
+   "from": 85.1,
+   "to": 90.73
+  },
+  {
+   "text": "The third try… works.",
+   "at": 94.7,
+   "from": 95.0,
+   "to": 97.71
+  },
+  {
+   "text": "The arm lets go. Hubble is on its own.",
+   "at": 100.8,
+   "from": 101.1,
+   "to": 104.3
+  },
+  {
+   "text": "Gently, Discovery backs away.",
+   "at": 106.4,
+   "from": 106.7,
+   "to": 109.31
+  },
+  {
+   "text": "For two days, Discovery stays near, just in case. Then it is time to go home.",
+   "at": 112.8,
+   "from": 113.1,
+   "to": 119.26
+  },
+  {
+   "text": "It meets the air at twenty-five times the speed of sound.",
+   "at": 121.8,
+   "from": 122.1,
+   "to": 126.02
+  },
+  {
+   "text": "Around it, the air itself begins to glow.",
+   "at": 127.6,
+   "from": 127.9,
+   "to": 131.12
+  },
+  {
+   "text": "And now it is a glider, with one chance to land. California, just after sunrise.",
+   "at": 134.8,
+   "from": 135.1,
+   "to": 141.93
+  },
+  {
+   "text": "But Hubble’s first pictures are blurred. Its mirror has the wrong shape… by a fiftieth of a hair.",
+   "at": 145.8,
+   "from": 146.1,
+   "to": 153.79
+  },
+  {
+   "text": "In 1993, seven astronauts fly up and correct its sight.",
+   "at": 154.1,
+   "from": 154.4,
+   "to": 159.91
+  },
+  {
+   "text": "The same galaxy, one month later.",
+   "at": 160.3,
+   "from": 160.6,
+   "to": 163.51
+  },
+  {
+   "text": "It has since seen light that travelled for more than thirteen billion years.",
+   "at": 165.8,
+   "from": 166.1,
+   "to": 170.76
+  },
+  {
+   "text": "Discovery stands in a museum now. But Hubble… is still looking.",
+   "at": 173.1,
+   "from": 173.4,
+   "to": 178.92
+  }
+ ]
+}

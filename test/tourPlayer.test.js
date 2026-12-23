@@ -21,7 +21,7 @@ function setup({ prepare = async () => {} } = {}) {
   const player = createTourPlayer({ clock, controller, world, scale, screen, sound, hooks });
   const tour = {
     name: 'Test', sound: 'test.mp3', prepare, shots: () => [shot('a'), shot('b', { lines: true, scale: 0 }), shot('c')],
-    end: () => did.push('end'), enter: (s) => did.push(`enter ${s.id}`),
+    end: () => did.push('end'), cancel: () => did.push('cancel'), enter: (s) => did.push(`enter ${s.id}`),
   };
   /** Plays on for so many seconds, frame by frame. */
   const run = (seconds) => { for (let i = 0; i < Math.round(seconds * 20); i++) player.update(0.05); };
@@ -51,6 +51,7 @@ test('at its end, or when closed, everything is as it was', async () => {
     assert.ok(!all.player.active && all.controller.poseNow === null);
     assert.deepEqual([all.clock.speed, all.clock.paused, all.scale.target], [60, false, 0]);
     assert.deepEqual(all.did.slice(-4), ['quiet', 'lines null', 'sharp  then ', 'end']);
+    assert.ok(!all.did.includes('cancel'));
   }
 });
 
@@ -156,6 +157,7 @@ test('it can be closed while it loads, and says so when loading fails', async ()
   ready();
   await playing;
   assert.ok(!slow.player.active && !slow.did.some((d) => d.startsWith('enter')));
+  assert.ok(slow.did.includes('cancel') && !slow.did.includes('end'), 'the tour is told that it will not be shown after all');
 
   const warn = console.warn;
   console.warn = () => {};
@@ -163,5 +165,6 @@ test('it can be closed while it loads, and says so when loading fails', async ()
   await broken.player.play(broken.tour);
   console.warn = warn;
   assert.ok(!broken.player.active && broken.did.includes('fail'));
+  assert.ok(broken.did.includes('cancel') && !broken.did.includes('end'));
   assert.equal(broken.clock.paused, false);
 });

@@ -1,9 +1,9 @@
-"""Makes the sound of Voyager 1's guided tour: sounds/voyager1-tour.mp3, and
-sounds/voyager1-tour.json, which says what is spoken when (a test compares it with the captions).
+"""Makes the sound of a guided tour, `voyager1` or `discovery`: sounds/<tour>-tour.mp3, and
+sounds/<tour>-tour.json, which says what is spoken when (a test compares it with the captions).
 
     python -m venv env
     env/Scripts/python -m pip install kokoro-onnx soundfile
-    env/Scripts/python scripts/build-tour-sound.py <folder>
+    env/Scripts/python scripts/build-tour-sound.py <folder> <tour>
 
 The folder keeps the voice model and NASA's recordings; what is missing there is
 downloaded (about 360 MB). The narrator is a blend of two voices of Kokoro-82M, a free
@@ -42,15 +42,16 @@ PAUSE = 0.15  # and is done at least this long before the next caption, or the s
 # Written one way and spoken another.
 SPOKEN = {
     'Voyager 1': 'Voyager One', '’': "'", '1977': 'nineteen seventy-seven', '2012': 'twenty twelve',
+    '1990': 'nineteen ninety', '1993': 'nineteen ninety-three',
     'about once in 175 years': 'about once in a hundred and seventy-five years',
     '13 to 24 km a second': 'thirteen to twenty-four kilometres a second',
 }
 # Names it would say wrong, as it writes their sound: what it makes of them, and how they are said.
-SOUNDS = {'kˈanɐvəɹəl': 'kɐnˈavəɹəl', 'ˈiːəʊ': 'ˈaɪəʊ'}
+SOUNDS = {'kˈanɐvəɹəl': 'kɐnˈavəɹəl', 'ˈiːəʊ': 'ˈaɪəʊ', 'lˈaɪvz ˌɒn': 'lˈɪvz ˌɒn'}
 
 R = 44100
-BED_SECONDS = 24.6  # the launch: its roar, its rumble and the swell
-SOUND_TAKES = 0.4  # seconds from the rocket to the camera, which stands 140 m away
+AFTER_LAUNCH = 7.6  # seconds the swell goes on once the engines are out of hearing
+SOUND_TAKES = 0.4  # seconds from the rocket to the camera, for the 140 m or so between them
 
 
 def fetch(folder):
@@ -91,23 +92,40 @@ def recording(path, seconds, start=0.3, fade=1.5):
     return y[:n]
 
 
-def launch(folder, t, cues):
+def launch(folder, t, cues, seconds):
     """The engines: a roar on the ground, that thins to a rumble as the air does, and is gone in space. `cues`: when, in the tour's seconds (see scripts/tour-lines.mjs)."""
     n = len(t)
     heard, climb, boosters_gone, space = cues['lit'] + SOUND_TAKES, cues['climb'], cues['boostersGone'], cues['space']
+    lit = cues.get('engines', heard)  # a shuttle's own engines start some seconds before its boosters
     roar = np.zeros((n, 2))
-    first = int(heard * R)
-    roar[first:] = recording(folder / 'shuttle.mp3', BED_SECONDS)[:n - first]
-    deep = recording(folder / 'atlas.mp3', BED_SECONDS)[:n]
+    first = int(lit * R)
+    roar[first:] = recording(folder / 'shuttle.mp3', seconds)[:n - first]
+    deep = recording(folder / 'atlas.mp3', seconds)[:n]
     strike = ramp(t, heard, heard + 0.12) * (0.55 + 0.45 * ramp(t, heard, heard + 1.6))
+    if lit < heard:
+        strike = np.maximum(strike, 0.3 * ramp(t, lit + 0.3, lit + 2.5))
     on_ground = strike * (1 - ramp(t, climb - 0.6, climb + 0.5))
     high_up = ramp(t, climb - 0.6, climb + 0.4) * (1 - ramp(t, boosters_gone - 0.5, boosters_gone + 3.4))
-    rumble = ramp(t, heard, 3.5) * (1 - ramp(t, boosters_gone, space - 0.4))
+    rumble = ramp(t, heard, heard + 2.04) * (1 - ramp(t, boosters_gone, space - 0.4))
     return 0.16 * roar * on_ground[:, None] + 0.13 * low_pass(roar, 260) * high_up[:, None] + 0.10 * low_pass(deep, 110) * rumble[:, None]
 
 
-# The swell's notes: Hz, when each comes in (from, to) and goes (from, to), loudness, brightness.
+def fall(folder, t, cues):
+    """Coming home: a deep rumble as the air glows, that thins to the wind round a glider."""
+    air, glide, landed = cues['air'], cues['glide'], cues['landed']
+    deep = low_pass(recording(folder / 'atlas.mp3', len(t) / R), 130)
+    noise = np.random.default_rng(1990).standard_normal((len(t), 2))
+    wind = low_pass(noise, 700) - low_pass(noise, 160)
+    wind /= np.sqrt((wind ** 2).mean())
+    gusts = 1 + 0.25 * np.sin(2 * np.pi * 0.23 * t) + 0.15 * np.sin(2 * np.pi * 0.61 * t + 1)
+    burning = ramp(t, air, air + 3) * (1 - 0.75 * ramp(t, glide - 0.6, glide + 0.8)) * (1 - ramp(t, landed - 1.5, landed - 0.1))
+    gliding = ramp(t, glide - 0.4, glide + 0.8) * (1 - ramp(t, landed - 1.5, landed - 0.1))
+    return 0.11 * deep * burning[:, None] + 0.013 * wind * (gusts * gliding)[:, None]
+
+
+# The swell's notes: Hz, when each comes in (from, to) and goes (from, to), loudness, brightness; for a launch of LAUNCH_SECONDS.
 # Open fifths on D, that become a major chord as the sky goes black.
+LAUNCH_SECONDS = 24.6
 NOTES = [
     (36.71, 0, 3, 14, 20, 1, 0.6), (55, 0, 3.5, 14, 20, 0.7, 0.6), (73.42, 0.5, 5, 15, 21, 0.7, 0.7),
     (110, 2, 6, 16, 22, 0.5, 0.8), (146.83, 3, 7.5, 17, 23, 0.42, 0.8), (220, 5, 9, 18, 23.5, 0.28, 0.7),
@@ -117,6 +135,7 @@ NOTES = [
 
 def swell(t, rng):
     n = len(t)
+    slow = n / R / LAUNCH_SECONDS  # the longer the launch, the slower
     dry = np.zeros((n, 2))
     for hz, in0, in1, out0, out1, loud, bright in NOTES:
         note = np.zeros((n, 2))
@@ -127,7 +146,7 @@ def swell(t, rng):
                 phase = 2 * np.pi * np.cumsum(hz * (1 + detune + waver)) / R + start
                 for h in range(1, 9):
                     note[:, side] += np.sin(h * phase) / h ** (2.4 - bright) / 3
-        dry += note * (loud * ramp(t, in0, in1) * (1 - ramp(t, out0, out1)))[:, None]
+        dry += note * (loud * ramp(t, slow * in0, slow * in1) * (1 - ramp(t, slow * out0, slow * out1)))[:, None]
     # A large hall round it.
     m = int(3.2 * R)
     echo = rng.standard_normal((m, 2)) * np.exp(-2.1 * np.arange(m) / R)[:, None]
@@ -189,35 +208,45 @@ def narrate(folder, script):
     return speech, spoken
 
 
+def talking(speech):
+    """Where a line is spoken, 0 to 1, with a soft edge."""
+    width = int(0.5 * R)
+    heard = np.concatenate([[0], np.cumsum(np.pad((np.abs(speech) > 0.01).astype(float), (width // 2, width - width // 2)))])
+    return np.clip(1.6 * (heard[width:] - heard[:-width])[:len(speech)] / width, 0, 1)[:, None]
+
+
 def main():
-    folder = Path(sys.argv[1])
+    folder, tour = Path(sys.argv[1]), sys.argv[2]
     fetch(folder)
-    script = json.loads(subprocess.run(['node', str(ROOT / 'scripts/tour-lines.mjs')], capture_output=True, check=True, encoding='utf-8').stdout)
+    script = json.loads(subprocess.run(['node', str(ROOT / 'scripts/tour-lines.mjs'), tour], capture_output=True, check=True, encoding='utf-8').stdout)
     speech, spoken = narrate(folder, script)
     speech = warm(speech)
     speech *= 0.11 / level(speech)
 
-    n = int(BED_SECONDS * R)
+    cues = script['cues']
+    seconds = cues['space'] + AFTER_LAUNCH
+    n = int(seconds * R)
     t = np.arange(n) / R
-    engines = launch(folder, t, script['cues'])
+    engines = launch(folder, t, cues, seconds)
+    talk = talking(speech)
     # While a line is spoken the engines step back, most of all where speech lies; their depth stays.
-    width = int(0.5 * R)
-    heard = np.concatenate([[0], np.cumsum(np.pad((np.abs(speech[:n]) > 0.01).astype(float), (width // 2, width - width // 2)))])
-    talk = np.clip(1.6 * (heard[width:] - heard[:-width])[:n] / width, 0, 1)[:, None]
     deep = low_pass(engines, 220)
-    bed = engines * (1 - talk) + (0.5 * deep + 0.16 * (engines - deep)) * talk
-    bed += swell(t, np.random.default_rng(1977)) * (1 - 0.5 * talk)
-    bed *= (1 - ramp(t, BED_SECONDS - 0.5, BED_SECONDS))[:, None]
+    bed = engines * (1 - talk[:n]) + (0.5 * deep + 0.16 * (engines - deep)) * talk[:n]
+    bed += swell(t, np.random.default_rng(1977)) * (1 - 0.5 * talk[:n])
+    bed *= (1 - ramp(t, seconds - 0.5, seconds))[:, None]
 
     mix = np.repeat(1.45 * speech[:, None], 2, axis=1)
     mix[:n] += bed
+    if 'air' in cues:
+        first, last = int(cues['air'] * R), int(cues['landed'] * R)
+        mix[first:last] += fall(folder, np.arange(first, last) / R, cues) * (1 - 0.45 * talk[first:last])
     mix = np.tanh(1.05 * mix) / 1.02  # rounds off the highest peaks
     out = ROOT / 'sounds'
     out.mkdir(exist_ok=True)
-    with sf.SoundFile(out / 'voyager1-tour.mp3', 'w', R, 2, format='MP3', subtype='MPEG_LAYER_III', compression_level=0.6, bitrate_mode='VARIABLE') as f:
+    with sf.SoundFile(out / f'{tour}-tour.mp3', 'w', R, 2, format='MP3', subtype='MPEG_LAYER_III', compression_level=0.6, bitrate_mode='VARIABLE') as f:
         f.write(mix)
-    (out / 'voyager1-tour.json').write_text(json.dumps({'seconds': script['seconds'], 'lines': spoken}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
-    print(f'{len(spoken)} lines, {sum(s["to"] - s["from"] for s in spoken):.0f} s spoken, peak {np.abs(mix).max():.2f}, {(out / "voyager1-tour.mp3").stat().st_size / 1e6:.1f} MB')
+    (out / f'{tour}-tour.json').write_text(json.dumps({'seconds': script['seconds'], 'lines': spoken}, ensure_ascii=False, indent=1) + '\n', encoding='utf-8', newline='\n')
+    print(f'{len(spoken)} lines, {sum(s["to"] - s["from"] for s in spoken):.0f} s spoken, peak {np.abs(mix).max():.2f}, {(out / f"{tour}-tour.mp3").stat().st_size / 1e6:.1f} MB')
 
 
 if __name__ == '__main__':

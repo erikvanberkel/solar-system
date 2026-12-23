@@ -380,6 +380,10 @@ export function createCameraController({ camera, domElement, world, onFocusChang
       return originKm;
     },
     direct,
+    /** True while a guided tour has the camera. */
+    get directed() {
+      return director !== null;
+    },
     focus,
     overview,
     update,

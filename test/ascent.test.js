@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ASCENT, ROCKET_M, STAND_M, VOYAGER_1_LIFTOFF_JD, ascentAt, boosterFall, burning, overGround, rocketFootAt, rocketMiddleAt,
 } from '../src/astro/ascent.js';
-import { LAUNCH_SITE, LAUNCH_GROUND, clearOfGround, fromSiteKm, heightKm, siteFrame, siteToScene } from '../src/astro/launchSite.js';
+import { EDWARDS, PAD_39B, PAD_41, clearOfGround, heightKm, siteToScene } from '../src/astro/launchSite.js';
 import { heliocentricPositions } from '../src/astro/ephemeris.js';
 import { eclToScene } from '../src/astro/frames.js';
 import { dateFromJd } from '../src/astro/time.js';
@@ -54,7 +54,7 @@ test('far downrange the ground has curved away under the rocket', () => {
 
 test('the site is where the globe has Cape Canaveral, its axes square, the morning Sun low in the east at lift-off', () => {
   assert.equal(dateFromJd(VOYAGER_1_LIFTOFF_JD).toISOString().slice(0, 19), '1977-09-05T12:56:01');
-  const f = siteFrame(VOYAGER_1_LIFTOFF_JD);
+  const f = PAD_41.frame(VOYAGER_1_LIFTOFF_JD);
   for (const [a, b] of [[f.x, f.y], [f.y, f.z], [f.z, f.x]]) near(dot(a, b), 0, 1e-9);
   cross(f.x, f.y).forEach((c, k) => near(c, f.z[k], 1e-9));
   near(len(f.offsetKm), 6373, 3);
@@ -64,19 +64,27 @@ test('the site is where the globe has Cape Canaveral, its axes square, the morni
 });
 
 test('places round the site lie where a map has them', () => {
-  fromSiteKm(LAUNCH_SITE.lat, LAUNCH_SITE.lon).forEach((c) => near(c, 0, 1e-9));
-  const [e, u, s] = fromSiteKm(LAUNCH_SITE.lat + 1, LAUNCH_SITE.lon + 1);
+  PAD_41.fromSiteKm(PAD_41.lat, PAD_41.lon).forEach((c) => near(c, 0, 1e-9));
+  const [e, u, s] = PAD_41.fromSiteKm(PAD_41.lat + 1, PAD_41.lon + 1);
   near(e, 97, 2); // a degree east
   near(s, -111, 2); // a degree north
   near(u, -1.7, 0.2); // and over the horizon a little
 });
 
-test('each picture of the ground lies within the next', () => {
-  const { region, cape, pad } = LAUNCH_GROUND;
-  for (const [inner, outer] of [[pad, cape], [cape, region]]) {
-    assert.ok(inner.bounds.west > outer.bounds.west && inner.bounds.east < outer.bounds.east);
-    assert.ok(inner.bounds.south > outer.bounds.south && inner.bounds.north < outer.bounds.north);
+test('each picture of the ground lies within the next, and has the site in it', () => {
+  for (const site of [PAD_41, PAD_39B, EDWARDS]) {
+    const { region, around, near } = site.ground;
+    for (const [inner, outer] of [[near, around], [around, region]]) {
+      assert.ok(inner.bounds.west > outer.bounds.west && inner.bounds.east < outer.bounds.east);
+      assert.ok(inner.bounds.south > outer.bounds.south && inner.bounds.north < outer.bounds.north);
+    }
+    for (const { bounds: b } of [region, around, near]) assert.ok(site.lon > b.west && site.lon < b.east && site.lat > b.south && site.lat < b.north);
   }
+});
+
+test('the shuttle’s pad is five km up the coast from the Titan’s', () => {
+  const [e, , s] = PAD_41.fromSiteKm(PAD_39B.lat, PAD_39B.lon);
+  assert.ok(e < -3 && e > -4.5 && s < -4 && s > -5.5, `${e} km east, ${-s} km north`);
 });
 
 test('the rocket stands upright on its stand, and in the climb its middle stays half its length from its foot', () => {
@@ -89,7 +97,7 @@ test('the rocket stands upright on its stand, and in the climb its middle stays 
 });
 
 test('places by the pad keep their distances in the scene, and the camera is lifted out of the ground', () => {
-  const frame = siteFrame(VOYAGER_1_LIFTOFF_JD);
+  const frame = PAD_41.frame(VOYAGER_1_LIFTOFF_JD);
   near(len(siteToScene(frame, [300, 400, 1200])), 1.3, 1e-9);
   near(heightKm(frame, siteToScene(frame, [0, 25, 0])), 0.025, 1e-6);
   // 100 km off the ground has curved 785 m away under the level line.

@@ -1,37 +1,19 @@
-import { VOYAGER_1_LIFTOFF_JD } from '../astro/ascent.js';
 import { jdFromDate } from '../astro/time.js';
 import { createLaunch } from '../scene/launch.js';
 import { createPlanetDots } from '../scene/planetDots.js';
-import { addShaderPatch } from '../scene/atmosphere.js';
+import { addFill } from '../scene/fillLight.js';
 import { createHeliosphere } from '../scene/heliosphere.js';
 import { createSmoothLine } from '../scene/smoothLine.js';
 import { KM_PER_UNIT } from '../scene/units.js';
 import { bodyOrientation, bodyToScene, sceneBasis } from '../astro/rotation.js';
 import { eclToScene } from '../astro/frames.js';
 import { heliocentricPositions } from '../astro/ephemeris.js';
+import { createScenery } from './scenery.js';
 import { HELIOSPHERE_KM, PORTRAIT_PLANETS, SLINGSHOT_DAYS, voyager1Shots } from './voyager1.js';
 
 // How wide the planets' points of light are, in points on the screen: Venus shines right beside Earth, which is the one to look at.
 const DOT_PT = { earth: 10, venus: 4 };
 const PATH_POINTS = 700;
-
-/**
- * Lights a craft softly from beside the camera, as a film crew would: seen from
- * its shaded side it is otherwise a black shape. Gives the uniform of its strength.
- */
-function addFill(materials) {
-  const fill = { value: 0 };
-  for (const material of materials) {
-    addShaderPatch(material, 'tourFill', (shader) => {
-      shader.uniforms.tourFill = fill;
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float tourFill;')
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-          totalEmissiveRadiance += diffuseColor.rgb * tourFill * (0.15 + 1.1 * pow(max(dot(normal, normalize(vec3(-0.55, 0.6, 0.58))), 0.0), 1.5));`);
-    });
-  }
-  return fill;
-}
 
 /**
  * The way of `positionKm(jd)` (scene axes) past Jupiter as the Sun sees it, for
@@ -68,8 +50,13 @@ function createSlingshotPath(around, color, widthPx, positionKm) {
  * createVoyager and addCraft); `end` is the scenario's own way of taking the view back.
  */
 export function createVoyager1Tour({ scene, world, store, clock, flight, craft, end }) {
-  let launch = null; // while the tour runs
-  let loading = null; // the launch, on its way
+  const scenery = createScenery({
+    world,
+    async load() {
+      const launch = await createLaunch({ scene, store });
+      return { launch, objects: [launch.object], release: launch.release };
+    },
+  });
   let dots = null;
   let paths = [];
   let bubble = null;
@@ -84,7 +71,7 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
     for (const path of paths) path.mesh.visible = !!ownPath;
     bubble.mesh.visible = false;
     fillLight.value = fill;
-    launch.show(!!atLaunch);
+    scenery.now.launch.show(!!atLaunch);
     dots.show(!!withDots);
     earth().showAir(!atLaunch); // the launch has a sky of its own, seen from inside
   }
@@ -94,12 +81,7 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
     minutes: 3,
     sound: 'sounds/voyager1-tour.mp3', // made by scripts/build-tour-sound.py
     async prepare() {
-      if (launch) return;
-      loading ??= createLaunch({ scene, store, liftoffJd: VOYAGER_1_LIFTOFF_JD }).finally(() => { loading = null; });
-      const made = await loading;
-      if (launch) return; // closed and played again meanwhile: the other play has set it up
-      launch = made;
-      world.addObject(launch.object);
+      await scenery.prepare();
       if (dots) return; // the rest is there from the last time
       const { jd } = flight().events.jupiter;
       paths = [
@@ -124,9 +106,8 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
     end() {
       stage({ craft: true, lines: true });
       end();
-      world.removeObject(launch.object.id);
-      launch.release();
-      launch = null;
+      scenery.drop();
     },
+    cancel: scenery.drop,
   };
 }

@@ -2,7 +2,7 @@
 // shot shows, how long, and what is said. The spacecraft, the planets and their
 // moons are where they were at the time given; the camera stands wherever the view is best.
 import { ASCENT, VOYAGER_1_LIFTOFF_JD, rocketMiddleAt } from '../astro/ascent.js';
-import { clearOfGround, siteFrame, siteToScene } from '../astro/launchSite.js';
+import { PAD_41, clearOfGround, siteToScene } from '../astro/launchSite.js';
 import { AU_KM, heliocentricPositions } from '../astro/ephemeris.js';
 import { INTERSTELLAR_JD, PORTRAIT_JD } from '../astro/voyager.js';
 import { RE_KM } from '../scale.js';
@@ -60,7 +60,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
   const afterLiftoff = (s) => VOYAGER_1_LIFTOFF_JD + s / 86400;
   /** A pose by the launch site, given in metres east, up and south of it. */
   const bySite = (s, { at, target, ...pose }) => {
-    const frame = siteFrame(afterLiftoff(s));
+    const frame = PAD_41.frame(afterLiftoff(s));
     return {
       ...lookingAt({ focus: 'launch', at: siteToScene(frame, at), target: siteToScene(frame, target), up: frame.y, ...pose }),
       clear: (place) => clearOfGround(frame, place),

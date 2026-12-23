@@ -24,6 +24,7 @@ import { createVoyagerScenario } from './scenarios/voyager.js';
 import { createVoyager2Scenario } from './scenarios/voyager2.js';
 import { createJwstScenario } from './scenarios/jwst.js';
 import { createParkerScenario } from './scenarios/parker.js';
+import { createDiscoveryScenario } from './scenarios/discovery.js';
 import { createCassiniScenario } from './scenarios/cassini.js';
 import { createIssScenario } from './scenarios/iss.js';
 import { createMessengerScenario } from './scenarios/messenger.js';
@@ -132,6 +133,7 @@ async function main() {
     // In order of launch.
     createVoyager2Scenario(deps), // August 1977
     createVoyagerScenario(deps), // September 1977
+    createDiscoveryScenario(deps), // April 1990
     createCassiniScenario(deps), // 1997
     createIssScenario(deps), // 1998
     createMessengerScenario(deps), // 2004

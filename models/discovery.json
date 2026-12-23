@@ -1,0 +1,879 @@
+{
+ "source": "NASA 3D Resources, \"Space Shuttle (D)\" and \"Space Shuttle Remote Manipulator System (Canadarm)\"",
+ "units": "metres; +Y toward the shuttle's nose, +Z out of its cargo bay, +X to its right; the origin is on the axis of the bay",
+ "arm": {
+  "shoulder": [
+   -2.743,
+   8.153,
+   1.143
+  ],
+  "elbow": [
+   -2.743,
+   2.057,
+   1.143
+  ],
+  "wrist": [
+   -2.743,
+   -4.039,
+   1.143
+  ],
+  "tip": [
+   -2.743,
+   -6.698,
+   1.143
+  ]
+ },
+ "bounds": [
+  [
+   -11.9,
+   -17.934,
+   -3.547
+  ],
+  [
+   11.9,
+   19.431,
+   10.559
+  ]
+ ],
+ "vertexCount": 27493,
+ "indexCount": 148368,
+ "normalsOffset": 329916,
+ "uvsOffset": 412396,
+ "indicesOffset": 632340,
+ "materials": [
+  {
+   "name": "shut-bay-win-ins",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-bay-win-sid",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-bay-win-out",
+   "color": [
+    0,
+    0,
+    0
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-glass",
+   "color": [
+    0.02,
+    0.02,
+    0.025
+   ],
+   "metalness": 0,
+   "roughness": 0.3
+  },
+  {
+   "name": "shut-bay",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-shut-bay.webp"
+  },
+  {
+   "name": "shut-bay-fwd",
+   "color": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-bay-aft",
+   "color": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-cam-cargo-l",
+   "color": [
+    0,
+    0,
+    0
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-cam-cargo",
+   "color": [
+    0.7373,
+    0.6275,
+    0.2627
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-handrails",
+   "color": [
+    1,
+    0.7765,
+    0
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "belly",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-belly.webp"
+  },
+  {
+   "name": "wingtop",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-wingtop.webp"
+  },
+  {
+   "name": "belly flap",
+   "color": [
+    0.03,
+    0.03,
+    0.032
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "wing flap top",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-wing-flap-top.webp"
+  },
+  {
+   "name": "fusolage aft fla",
+   "color": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "fusolage aft eng",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-fusolage-aft-eng.webp"
+  },
+  {
+   "name": "nose tip",
+   "color": [
+    0.16,
+    0.16,
+    0.165
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "nose top",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-nose-top.webp"
+  },
+  {
+   "name": "side prt",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-side-prt.webp"
+  },
+  {
+   "name": "side stb",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-side-stb.webp"
+  },
+  {
+   "name": "bay prt wedges",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay prt evarail",
+   "color": [
+    0.502,
+    0.502,
+    0.502
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay prt doorlatc",
+   "color": [
+    0.502,
+    0.502,
+    0.502
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay prt edges",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay stb wedges",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay stb evarail",
+   "color": [
+    0.502,
+    0.502,
+    0.502
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay stb edges",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "bay stb doorlatc",
+   "color": [
+    0.502,
+    0.502,
+    0.502
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "RCS aft stb",
+   "color": [
+    0.2627,
+    0.2392,
+    0.2392
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "RCS aft prt",
+   "color": [
+    0.2627,
+    0.2392,
+    0.2392
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "OMS pod prt back",
+   "color": [
+    0.251,
+    0.251,
+    0.251
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "OMS pod stb back",
+   "color": [
+    0.251,
+    0.251,
+    0.251
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "OMS pods side",
+   "color": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "OMS pod stb",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-oms-pod-stb.webp"
+  },
+  {
+   "name": "OMS pod prt",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-oms-pod-prt.webp"
+  },
+  {
+   "name": "arrows top",
+   "color": [
+    0.8353,
+    0.1686,
+    0.1686
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "winodws top whi1",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "winodws top blac",
+   "color": [
+    0,
+    0,
+    0
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "winodws top whit",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "winodws top whi2",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "cockpit side",
+   "color": [
+    0.1,
+    0.1,
+    0.1
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "tail",
+   "color": [
+    1,
+    1,
+    1
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "discovery-tail.webp"
+  },
+  {
+   "name": "doors edge",
+   "color": [
+    0.7,
+    0.7,
+    0.7
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "doors inside",
+   "color": [
+    0.5,
+    0.53,
+    0.56
+   ],
+   "metalness": 0.5,
+   "roughness": 0.35
+  },
+  {
+   "name": "shut-doors-side",
+   "color": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "shut-doors-top",
+   "color": [
+    0.82,
+    0.82,
+    0.8
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "eng in",
+   "color": [
+    0.12,
+    0.1,
+    0.09
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "eng out",
+   "color": [
+    0.2,
+    0.17,
+    0.15
+   ],
+   "metalness": 0.4,
+   "roughness": 0.9
+  },
+  {
+   "name": "RCS out",
+   "color": [
+    0.2,
+    0.17,
+    0.15
+   ],
+   "metalness": 0.4,
+   "roughness": 0.9
+  },
+  {
+   "name": "spstob_2",
+   "color": [
+    0.5843,
+    0.5843,
+    0.5843
+   ],
+   "metalness": 0,
+   "roughness": 0.8,
+   "map": "discovery-spstob_2.webp"
+  }
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "groups": [
+    {
+     "start": 0,
+     "count": 6216,
+     "material": 0
+    },
+    {
+     "start": 6216,
+     "count": 6216,
+     "material": 1
+    },
+    {
+     "start": 12432,
+     "count": 5778,
+     "material": 2
+    },
+    {
+     "start": 18210,
+     "count": 510,
+     "material": 3
+    },
+    {
+     "start": 18720,
+     "count": 840,
+     "material": 4
+    },
+    {
+     "start": 19560,
+     "count": 2424,
+     "material": 5
+    },
+    {
+     "start": 21984,
+     "count": 51,
+     "material": 6
+    },
+    {
+     "start": 22035,
+     "count": 408,
+     "material": 7
+    },
+    {
+     "start": 22443,
+     "count": 720,
+     "material": 8
+    },
+    {
+     "start": 23163,
+     "count": 11136,
+     "material": 9
+    },
+    {
+     "start": 34299,
+     "count": 1713,
+     "material": 10
+    },
+    {
+     "start": 36012,
+     "count": 1146,
+     "material": 11
+    },
+    {
+     "start": 37158,
+     "count": 417,
+     "material": 12
+    },
+    {
+     "start": 37575,
+     "count": 408,
+     "material": 13
+    },
+    {
+     "start": 37983,
+     "count": 126,
+     "material": 14
+    },
+    {
+     "start": 38109,
+     "count": 1458,
+     "material": 15
+    },
+    {
+     "start": 39567,
+     "count": 540,
+     "material": 16
+    },
+    {
+     "start": 40107,
+     "count": 1893,
+     "material": 17
+    },
+    {
+     "start": 42000,
+     "count": 324,
+     "material": 18
+    },
+    {
+     "start": 42324,
+     "count": 180,
+     "material": 19
+    },
+    {
+     "start": 42504,
+     "count": 309,
+     "material": 20
+    },
+    {
+     "start": 42813,
+     "count": 96,
+     "material": 21
+    },
+    {
+     "start": 42909,
+     "count": 552,
+     "material": 22
+    },
+    {
+     "start": 43461,
+     "count": 72,
+     "material": 23
+    },
+    {
+     "start": 43533,
+     "count": 306,
+     "material": 24
+    },
+    {
+     "start": 43839,
+     "count": 102,
+     "material": 25
+    },
+    {
+     "start": 43941,
+     "count": 66,
+     "material": 26
+    },
+    {
+     "start": 44007,
+     "count": 582,
+     "material": 27
+    },
+    {
+     "start": 44589,
+     "count": 114,
+     "material": 28
+    },
+    {
+     "start": 44703,
+     "count": 111,
+     "material": 29
+    },
+    {
+     "start": 44814,
+     "count": 486,
+     "material": 30
+    },
+    {
+     "start": 45300,
+     "count": 552,
+     "material": 31
+    },
+    {
+     "start": 45852,
+     "count": 9,
+     "material": 32
+    },
+    {
+     "start": 45861,
+     "count": 417,
+     "material": 33
+    },
+    {
+     "start": 46278,
+     "count": 408,
+     "material": 34
+    },
+    {
+     "start": 46686,
+     "count": 54,
+     "material": 35
+    },
+    {
+     "start": 46740,
+     "count": 2376,
+     "material": 36
+    },
+    {
+     "start": 49116,
+     "count": 2376,
+     "material": 37
+    },
+    {
+     "start": 51492,
+     "count": 2376,
+     "material": 38
+    },
+    {
+     "start": 53868,
+     "count": 2376,
+     "material": 39
+    },
+    {
+     "start": 56244,
+     "count": 1416,
+     "material": 40
+    },
+    {
+     "start": 57660,
+     "count": 474,
+     "material": 41
+    },
+    {
+     "start": 58134,
+     "count": 2970,
+     "material": 46
+    },
+    {
+     "start": 61104,
+     "count": 49392,
+     "material": 47
+    },
+    {
+     "start": 110496,
+     "count": 32928,
+     "material": 48
+    }
+   ]
+  },
+  {
+   "name": "doorLeft",
+   "groups": [
+    {
+     "start": 143424,
+     "count": 180,
+     "material": 42
+    },
+    {
+     "start": 143604,
+     "count": 336,
+     "material": 43
+    },
+    {
+     "start": 143940,
+     "count": 84,
+     "material": 44
+    },
+    {
+     "start": 144024,
+     "count": 252,
+     "material": 45
+    }
+   ]
+  },
+  {
+   "name": "doorRight",
+   "groups": [
+    {
+     "start": 144276,
+     "count": 180,
+     "material": 42
+    },
+    {
+     "start": 144456,
+     "count": 336,
+     "material": 43
+    },
+    {
+     "start": 144792,
+     "count": 84,
+     "material": 44
+    },
+    {
+     "start": 144876,
+     "count": 252,
+     "material": 45
+    }
+   ]
+  },
+  {
+   "name": "armShoulder",
+   "groups": [
+    {
+     "start": 145128,
+     "count": 600,
+     "material": 49
+    }
+   ]
+  },
+  {
+   "name": "armHand",
+   "groups": [
+    {
+     "start": 145728,
+     "count": 1296,
+     "material": 49
+    }
+   ]
+  },
+  {
+   "name": "armLower",
+   "groups": [
+    {
+     "start": 147024,
+     "count": 756,
+     "material": 49
+    }
+   ]
+  },
+  {
+   "name": "armUpper",
+   "groups": [
+    {
+     "start": 147780,
+     "count": 588,
+     "material": 49
+    }
+   ]
+  }
+ ]
+}

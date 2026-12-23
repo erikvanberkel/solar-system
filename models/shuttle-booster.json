@@ -1,0 +1,46 @@
+{
+ "source": "NASA 3D Resources, \"Space Shuttle Parts\": Solid Rocket Booster",
+ "units": "metres; +Y toward its nose",
+ "bounds": [
+  [
+   -2.913,
+   -22.621,
+   -2.913
+  ],
+  [
+   2.913,
+   22.621,
+   2.913
+  ]
+ ],
+ "vertexCount": 3597,
+ "indexCount": 12408,
+ "normalsOffset": 43164,
+ "uvsOffset": 53956,
+ "indicesOffset": 82732,
+ "materials": [
+  {
+   "name": "srb all",
+   "color": [
+    0.9961,
+    0.9451,
+    0.8863
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "shuttle-booster-srb-all.webp"
+  }
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "groups": [
+    {
+     "start": 0,
+     "count": 12408,
+     "material": 0
+    }
+   ]
+  }
+ ]
+}

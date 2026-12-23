@@ -10,7 +10,7 @@ import { eclToScene } from '../src/astro/frames.js';
 import { MOONS, moonOffsetKm } from '../src/astro/moons.js';
 import { bodyOrientation, bodyToScene, sceneBasis } from '../src/astro/rotation.js';
 import { rocketMiddleAt, VOYAGER_1_LIFTOFF_JD } from '../src/astro/ascent.js';
-import { heightKm, siteFrame, siteToScene } from '../src/astro/launchSite.js';
+import { PAD_41, heightKm, siteToScene } from '../src/astro/launchSite.js';
 import { jdFromUTC } from '../src/astro/time.js';
 import { SUN_RADIUS_KM } from '../src/scale.js';
 import { BODIES, BODY_BY_ID } from '../src/data/bodies.js';
@@ -35,7 +35,7 @@ function trueKm(id) {
 }
 function positionKm(id) {
   if (id !== 'launch') return eclToScene(trueKm(id));
-  const earth = eclToScene(trueKm('earth')), { offsetKm } = siteFrame(jd);
+  const earth = eclToScene(trueKm('earth')), { offsetKm } = PAD_41.frame(jd);
   return earth.map((x, k) => x + offsetKm[k]);
 }
 const line = createTimeline(voyager1Shots({
@@ -95,7 +95,7 @@ for (const [screen, aspect] of Object.entries(SCREENS)) {
         for (const [id, from, to, needs] of IN_PICTURE[s.id]) {
           if (u < from || u > to || (needs === 'wide' && aspect < 1)) continue;
           const at = id === 'rocket'
-            ? siteToScene(siteFrame(jd), rocketMiddleAt((jd - VOYAGER_1_LIFTOFF_JD) * 86400))
+            ? siteToScene(PAD_41.frame(jd), rocketMiddleAt((jd - VOYAGER_1_LIFTOFF_JD) * 86400))
             : sub(positionKm(id), positionKm(pose.focus));
           const { x, y, ahead } = placeInPicture(at, pose, aspect);
           if (!ahead || Math.abs(x) > 1 || y > 1 || y < -0.72) missed.push(`${s.id} at ${u.toFixed(2)}: ${id} at ${x.toFixed(2)}, ${y.toFixed(2)}`);
@@ -109,7 +109,7 @@ for (const [screen, aspect] of Object.entries(SCREENS)) {
     for (const s of shots) {
       through(s, aspect, (pose, u) => {
         const camera = pose.at.map((x, k) => x + positionKm(pose.focus)[k]);
-        if (s.launch) assert.ok(heightKm(siteFrame(jd), pose.at) > 0.002, `${s.id} at ${u.toFixed(2)}`);
+        if (s.launch) assert.ok(heightKm(PAD_41.frame(jd), pose.at) > 0.002, `${s.id} at ${u.toFixed(2)}`);
         for (const { id } of BODIES) {
           if (s.launch && id === 'earth') continue;
           const radius = id === 'sun' ? SUN_RADIUS_KM : BODY_BY_ID[id].equatorialRadiusKm;

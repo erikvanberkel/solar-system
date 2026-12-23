@@ -14,7 +14,8 @@ const NO_TURN = { yaw: 0, pitch: 0, zoom: 1 };
 /**
  * Plays a guided tour: takes over the clock, the scale and the camera, and shows
  * the shots one after another with their captions. `tour` is
- * { name, minutes, sound (the address of its recording, if it has one), prepare() → Promise, shots(), end(), enter(shot), place(originKm, moment) }; a shot is
+ * { name, minutes, sound (the address of its recording, if it has one), prepare() → Promise, shots(), enter(shot), place(originKm, moment),
+ *   end(), cancel() (instead of end, when it is closed or fails before its first shot: prepare may still be busy) }; a shot is
  * { id, seconds, captions, scale (0, or 1 unless given), lines (whether to draw orbits, paths and names),
  *   bodies (whose sharp maps it needs), jd(u), pose(u, aspect), line(u, jd) (the figures under the caption), note, sky(u) (how bright the stars are, 0 to 1) }.
  * All of a shot follows from how far into it the tour is, so the tour can be
@@ -115,7 +116,10 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
     screen.hide();
     sound.stop();
     tour = null;
-    if (!begun) return; // it was still loading, and had touched nothing yet
+    if (!begun) { // it was still loading, and had touched nothing yet
+      ended.cancel?.();
+      return;
+    }
     controller.direct(null);
     scale.jump(before.scale);
     clock.paused = before.paused;

@@ -1,22 +1,21 @@
-// Fetches the ground under a launch from Cape Canaveral, for the guided tour:
-// three pictures round Launch Complex 41, each sharper and smaller than the last,
-// written into textures/launch/. Dev tool only: the app itself never touches the
-// network. Needs Windows (see lib/windows-image.mjs).
-// Usage: node scripts/fetch-launch-ground.mjs
+// Fetches the ground under the launches and the landing in the guided tours: for
+// each place three pictures, each sharper and smaller than the last, written into
+// textures/launch/. Dev tool only: the app itself never touches the network. Needs
+// Windows (see lib/windows-image.mjs).
+// Usage: node scripts/fetch-launch-ground.mjs [name ...]   (region, cape, pad, pad39b, california, ...: all unless named)
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { encodeJpeg, resizeToBmp } from './lib/windows-image.mjs';
-import { LAUNCH_GROUND } from '../src/astro/launchSite.js';
+import { EDWARDS, PAD_39B, PAD_41 } from '../src/astro/launchSite.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'textures');
-const TERRA_DAY = '2019-09-21'; // a September morning with small clouds over Florida and none over the Cape
-
 const box = ({ west, south, east, north }) => [west, south, east, north].join(',');
-/** NASA's Terra satellite, true colour, clouds and all. */
-const terra = (bounds, size) => 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1'
-  + `&LAYERS=MODIS_Terra_CorrectedReflectance_TrueColor&SRS=EPSG:4326&BBOX=${box(bounds)}&WIDTH=${size}&HEIGHT=${size}&FORMAT=image/jpeg&TIME=${TERRA_DAY}`;
+/** A satellite's picture of one day in true colour, clouds and all, from NASA's GIBS. */
+const satellite = (layer, day) => (bounds, size) => 'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.1.1'
+  + `&LAYERS=${layer}&SRS=EPSG:4326&BBOX=${box(bounds)}&WIDTH=${size}&HEIGHT=${size}&FORMAT=image/jpeg&TIME=${day}`;
+const terra = (day) => satellite('MODIS_Terra_CorrectedReflectance_TrueColor', day);
 /** The US Geological Survey's aerial pictures. */
 const aerial = (bounds, size) => 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/export'
   + `?bbox=${box(bounds)}&bboxSR=4326&imageSR=4326&size=${size},${size}&format=png&f=image`;
@@ -53,16 +52,30 @@ function fillSea(bmp, size) {
   }
 }
 
-const SOURCES = { region: terra, cape: aerial, pad: aerial };
+// The aerial pictures leave out Edwards, a military base: there it is Sentinel-2's, sharp to ten metres.
+const desert = satellite('HLS_S30_Nadir_BRDF_Adjusted_Reflectance', '2021-05-03');
+const PICTURES = [
+  [PAD_41.ground.region, terra('2019-09-21')], // a September morning with small clouds over Florida and none over the Cape
+  [PAD_41.ground.around, aerial],
+  [PAD_41.ground.near, aerial],
+  [PAD_39B.ground.near, aerial],
+  [EDWARDS.ground.region, terra('2021-04-29')], // clear from the coast inland
+  [EDWARDS.ground.around, desert],
+  [EDWARDS.ground.near, desert],
+];
+
+const named = process.argv.slice(2);
+const wanted = PICTURES.filter(([{ path }]) => !named.length || named.includes(path.slice('launch/'.length, -'.jpg'.length)));
 const work = await mkdtemp(join(tmpdir(), 'launch-ground-'));
 try {
-  await Promise.all(Object.entries(LAUNCH_GROUND).map(async ([name, { bounds, size, path }]) => {
-    const res = await fetch(SOURCES[name](bounds, size));
+  await Promise.all(wanted.map(async ([{ bounds, size, path }, source]) => {
+    const name = path.slice('launch/'.length, -'.jpg'.length);
+    const res = await fetch(source(bounds, size));
     if (!res.ok || !/^image/.test(res.headers.get('content-type'))) throw new Error(`${name}: HTTP ${res.status}`);
-    const source = join(work, `${name}.img`), bmpPath = join(work, `${name}.bmp`), target = join(ROOT, path);
-    await writeFile(source, Buffer.from(await res.arrayBuffer()));
-    resizeToBmp(source, bmpPath, size, size);
-    if (SOURCES[name] === aerial) {
+    const picture = join(work, `${name}.img`), bmpPath = join(work, `${name}.bmp`), target = join(ROOT, path);
+    await writeFile(picture, Buffer.from(await res.arrayBuffer()));
+    resizeToBmp(picture, bmpPath, size, size);
+    if (source === aerial) {
       const bmp = await readFile(bmpPath);
       fillSea(bmp, size);
       await writeFile(bmpPath, bmp);

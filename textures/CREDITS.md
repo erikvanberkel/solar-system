@@ -160,11 +160,23 @@ out from public elevation data:
 The slopes are stored four times steeper than they are. Rebuild with
 `node scripts/fetch-relief-maps.mjs`.
 
-## The ground round Cape Canaveral
+## The ground round Cape Canaveral and Edwards
 
 `launch/region.jpg` is a true-colour picture by the MODIS instrument on NASA's Terra
 satellite, 21 September 2019, from NASA's Global Imagery Browse Services (GIBS), part of
-NASA's Earth Science Data and Information System. `launch/cape.jpg` and `launch/pad.jpg`
-are aerial pictures from The National Map (USGS), the sea beyond them painted in.
+NASA's Earth Science Data and Information System. `launch/cape.jpg`, `launch/pad.jpg`
+and `launch/pad39b.jpg` are aerial pictures from The National Map (USGS), the sea beyond them
+painted in. `launch/california.jpg` is by MODIS on Terra too, 29 April 2021. Public domain.
 
-Public domain. Rebuild with `node scripts/fetch-launch-ground.mjs`.
+`launch/antelope-valley.jpg` and `launch/edwards.jpg` are true-colour pictures by the Sentinel-2
+satellites, 3 May 2021 (Harmonized Landsat Sentinel-2, NASA GIBS): contains modified Copernicus
+Sentinel data 2021, free to use with that credit.
+
+Rebuild with `node scripts/fetch-launch-ground.mjs`.
+
+## The galaxy M100
+
+`tour/m100-before.jpg` and `tour/m100-after.jpg` are Hubble's pictures of the middle of M100
+from before and after its repair (27 November and 31 December 1993), cut out of the one NASA
+and the Space Telescope Science Institute published in January 1994 and laid exactly over
+each other. Credit: NASA, STScI. Public domain. Rebuild with `python scripts/cut-m100.py`.

@@ -34,6 +34,29 @@ export async function loadModelBuffers(baseUrl) {
   };
 }
 
+/** The texture files a model's materials name, beside the model, in their order (null for a material without). */
+export function loadModelMaps(baseUrl, header) {
+  const folder = baseUrl.slice(0, baseUrl.lastIndexOf('/') + 1);
+  return Promise.all(header.materials.map((m) => (m.map ? loadTexture(folder + m.map) : null)));
+}
+
+/** A material of a model's header, with its texture if it has one, lit by `light` (see createModelLight). */
+export function createModelMaterial(m, map, light) {
+  // Darkened a little: at full strength the sunlit side is bright enough to trip the Sun's bloom.
+  const color = new THREE.Color(m.color[0], m.color[1], m.color[2]).multiplyScalar(0.68);
+  const material = new THREE.MeshStandardMaterial({
+    color,
+    map,
+    metalness: m.metalness,
+    roughness: Math.max(m.roughness, 0.9),
+    // A trace of its own colour, so the side turned from the Sun is not a black hole.
+    emissive: color.clone().multiplyScalar(0.035),
+    side: THREE.DoubleSide,
+  });
+  addModelLight(material, light);
+  return material;
+}
+
 /**
  * Loads a spacecraft model (see loadModelBuffers), with a material per group.
  * A material may name a texture file beside the model.
@@ -43,29 +66,14 @@ export async function loadModelBuffers(baseUrl) {
  */
 export async function loadSpacecraftModel(baseUrl, light = createModelLight()) {
   const { header, position, normal, uv, index } = await loadModelBuffers(baseUrl);
-  const folder = baseUrl.slice(0, baseUrl.lastIndexOf('/') + 1);
-  const maps = await Promise.all(header.materials.map((m) => (m.map ? loadTexture(folder + m.map) : null)));
+  const maps = await loadModelMaps(baseUrl, header);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', position);
   geometry.setAttribute('normal', normal);
   if (uv) geometry.setAttribute('uv', uv);
   geometry.setIndex(index);
   for (const g of header.groups) geometry.addGroup(g.start, g.count, g.material);
-  const materials = header.materials.map((m, i) => {
-    // Darkened a little: at full strength the sunlit side is bright enough to trip the Sun's bloom.
-    const color = new THREE.Color(m.color[0], m.color[1], m.color[2]).multiplyScalar(0.68);
-    const material = new THREE.MeshStandardMaterial({
-      color,
-      map: maps[i],
-      metalness: m.metalness,
-      roughness: Math.max(m.roughness, 0.9),
-      // A trace of its own colour, so the side turned from the Sun is not a black hole.
-      emissive: color.clone().multiplyScalar(0.035),
-      side: THREE.DoubleSide,
-    });
-    addModelLight(material, light);
-    return material;
-  });
+  const materials = header.materials.map((m, i) => createModelMaterial(m, maps[i], light));
   geometry.computeBoundingSphere();
   const mesh = new THREE.Mesh(geometry, materials);
   return { mesh, radiusM: header.radiusM, parts: header.parts ?? {}, light, sphere: geometry.boundingSphere };

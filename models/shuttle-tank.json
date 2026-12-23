@@ -1,0 +1,391 @@
+{
+ "source": "NASA 3D Resources, \"Space Shuttle Parts\": External tank",
+ "units": "metres; +Y toward its nose, +Z toward the orbiter",
+ "bounds": [
+  [
+   -4.927,
+   -23.872,
+   -4.82
+  ],
+  [
+   4.927,
+   23.872,
+   4.82
+  ]
+ ],
+ "vertexCount": 4924,
+ "indexCount": 18978,
+ "normalsOffset": 59088,
+ "uvsOffset": 73860,
+ "indicesOffset": 113252,
+ "materials": [
+  {
+   "name": "et all",
+   "color": [
+    0.549,
+    0.3373,
+    0.2118
+   ],
+   "metalness": 0,
+   "roughness": 0.9,
+   "map": "shuttle-tank-et-all.webp"
+  },
+  {
+   "name": "et_attach_bar",
+   "color": [
+    0.2196,
+    0.2196,
+    0.2196
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_barbot",
+   "color": [
+    0.2196,
+    0.2196,
+    0.2196
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_barbo1",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_bartop",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_sideba",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_sidepa",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_srbs",
+   "color": [
+    0.7529,
+    0.7529,
+    0.7529
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_tube",
+   "color": [
+    0.2196,
+    0.2196,
+    0.2196
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_tube2",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_attach_tubend",
+   "color": [
+    0.6902,
+    0.4235,
+    0.2667
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_bot_cir",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_shutsup_bars",
+   "color": [
+    0.6471,
+    0.2549,
+    0.1216
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_shutsup_boxs",
+   "color": [
+    0.2196,
+    0.2196,
+    0.2196
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_shutsup_sideb",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_supline_curv",
+   "color": [
+    0.5529,
+    0.3255,
+    0.1725
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_supline_endca",
+   "color": [
+    0.7529,
+    0.7529,
+    0.7529
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_supline_main",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_supline_seps",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_supline_side",
+   "color": [
+    0.5529,
+    0.3255,
+    0.1725
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_supline_top",
+   "color": [
+    0.3529,
+    0.251,
+    0.1529
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_top_nose",
+   "color": [
+    0.5569,
+    0.3255,
+    0.1686
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_top_nose2",
+   "color": [
+    0.7725,
+    0.5922,
+    0.4118
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  },
+  {
+   "name": "et_top_tip",
+   "color": [
+    0.7529,
+    0.7529,
+    0.7529
+   ],
+   "metalness": 0,
+   "roughness": 0.9
+  }
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "groups": [
+    {
+     "start": 0,
+     "count": 12144,
+     "material": 0
+    },
+    {
+     "start": 12144,
+     "count": 36,
+     "material": 1
+    },
+    {
+     "start": 12180,
+     "count": 228,
+     "material": 2
+    },
+    {
+     "start": 12408,
+     "count": 288,
+     "material": 3
+    },
+    {
+     "start": 12696,
+     "count": 264,
+     "material": 4
+    },
+    {
+     "start": 12960,
+     "count": 948,
+     "material": 5
+    },
+    {
+     "start": 13908,
+     "count": 168,
+     "material": 6
+    },
+    {
+     "start": 14076,
+     "count": 120,
+     "material": 7
+    },
+    {
+     "start": 14196,
+     "count": 84,
+     "material": 8
+    },
+    {
+     "start": 14280,
+     "count": 84,
+     "material": 9
+    },
+    {
+     "start": 14364,
+     "count": 84,
+     "material": 10
+    },
+    {
+     "start": 14448,
+     "count": 72,
+     "material": 11
+    },
+    {
+     "start": 14520,
+     "count": 168,
+     "material": 12
+    },
+    {
+     "start": 14688,
+     "count": 108,
+     "material": 13
+    },
+    {
+     "start": 14796,
+     "count": 120,
+     "material": 14
+    },
+    {
+     "start": 14916,
+     "count": 840,
+     "material": 15
+    },
+    {
+     "start": 15756,
+     "count": 174,
+     "material": 16
+    },
+    {
+     "start": 15930,
+     "count": 1182,
+     "material": 17
+    },
+    {
+     "start": 17112,
+     "count": 336,
+     "material": 18
+    },
+    {
+     "start": 17448,
+     "count": 792,
+     "material": 19
+    },
+    {
+     "start": 18240,
+     "count": 378,
+     "material": 20
+    },
+    {
+     "start": 18618,
+     "count": 192,
+     "material": 21
+    },
+    {
+     "start": 18810,
+     "count": 96,
+     "material": 22
+    },
+    {
+     "start": 18906,
+     "count": 72,
+     "material": 23
+    }
+   ]
+  }
+ ]
+}

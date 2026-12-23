@@ -42,6 +42,7 @@ to try this on a computer, or `?full` to lift the limit.
 | Whole system | `0` or **Overview** |
 | Start / stop the Voyager 2 scenario | `G` (for its Grand Tour) or **Voyager 2** in the list |
 | Start / stop the Voyager 1 scenario | `V` or **Voyager 1** in the list |
+| Start / stop the Discovery and Hubble scenario | `D` or **Discovery and Hubble** in the list |
 | Start / stop the Cassini scenario | `C` or **Cassini** in the list |
 | Start / stop the ISS scenario | `X` or **ISS** in the list |
 | Start / stop the MESSENGER scenario | `Q` (for quicksilver) or **MESSENGER** in the list |
@@ -156,9 +157,10 @@ The address can open the app straight into a scenario, and at a step of it:
 - `http://localhost:8000/?scenario=starlink&step=flight` starts Starlink with the flight
   over the Pacific as the trip.
 - `?scenario=voyager2&step=neptune` starts Voyager 2 at its Neptune flyby.
-- `?scenario=voyager1&tour` plays Voyager 1's [guided tour](#guided-tours).
+- `?scenario=voyager1&tour` plays Voyager 1's [guided tour](#guided-tours), and
+  `?scenario=discovery&tour` Discovery's.
 
-`scenario` is one of `voyager2`, `voyager1`, `cassini`, `iss`, `messenger`, `newhorizons`, `juno`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
+`scenario` is one of `voyager2`, `voyager1`, `discovery`, `cassini`, `iss`, `messenger`, `newhorizons`, `juno`, `parker`, `starlink`, `jwst`, `artemis1`; `step` is
 optional, and capitals do not matter. The address bar follows along as you pick scenarios and steps and as milestones
 pass, so the quickest way to make a link is to go there and copy it. Steps by scenario:
 
@@ -166,6 +168,7 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 |---|---|
 | `voyager2` | `launch`, `jupiter`, `saturn`, `uranus`, `neptune`, `interstellar`, `today` |
 | `voyager1` | `launch`, `jupiter`, `saturn`, `portrait`, `interstellar`, `lightday`, `today` |
+| `discovery` | `orbit`, `doors`, `lift`, `wings`, `release`, `home`, `today` |
 | `cassini` | `launch`, `venus1`, `venus2`, `earth`, `jupiter`, `arrival`, `huygens`, `smile`, `plume`, `finale`, `end` |
 | `iss` | `now`, `sunset`, `sunrise` (the next after the current time) |
 | `messenger` | `launch`, `earth`, `venus1`, `venus2`, `mercury1`, `mercury2`, `mercury3`, `arrival`, `eight`, `low`, `end` |
@@ -179,11 +182,17 @@ pass, so the quickest way to make a link is to go there and copy it. Steps by sc
 ### Guided tours
 
 A scenario can have a guided tour: a short film in the live app, with a narrator and
-captions that say the same. Voyager 1
-has the first one, three minutes long: **Play the tour** on its card. It opens with the
-launch and ends where the spacecraft is today, in seventeen shots. Most show the worlds
-alone; four draw the orbits and the path, to explain the route, the slingshot past
-Jupiter, the way up out of the planets' plane, and the edge of the Sun's bubble.
+captions that say the same. Two have one, each three minutes long: **Play the tour** on
+the card.
+
+- **Voyager 1** opens with the launch and ends where the spacecraft is today, in seventeen
+  shots. Most show the worlds alone; four draw the orbits and the path, to explain the
+  route, the slingshot past Jupiter, the way up out of the planets' plane, and the edge of
+  the Sun's bubble.
+- **Discovery and Hubble** follows space shuttle mission STS-31 of April 1990 in sixteen
+  shots: the launch, Hubble lifted out of the cargo bay and let go, and the way home
+  through glowing air to California. Then Hubble's blurred sight, its repair, and where it
+  is today.
 
 | Action | During a tour |
 |---|---|
@@ -197,8 +206,8 @@ Jupiter, the way up out of the planets' plane, and the edge of the Sun's bubble.
 A tour opened from a link starts silent, as browsers let a page sound only after a click:
 **Tap for sound** turns it on.
 
-What it shows is real, at true scale: everything stands where it was at the time in the
-caption, lit by the Sun from where it was. Not real are these:
+What they show is real, at true scale: everything stands where it was at the time in the
+caption, lit by the Sun from where it was. Not real in Voyager 1's tour are these:
 
 - **The launch** is a reconstruction. JPL's track starts 64 minutes after lift-off, so the
   climb is worked out from the rocket's thrust and mass, with its events at the times of
@@ -211,6 +220,23 @@ caption, lit by the Sun from where it was. Not real are these:
 - **The planets as points of light** in the family portrait, and Earth in the pale blue
   dot, are drawn brighter than they would look.
 - **The Sun's bubble** (the heliosphere) is drawn as a ball; its true shape is not known.
+
+And in Discovery's:
+
+- **The climb and the way home** are reconstructed: NASA published when things happened and
+  how high and fast the climb was, but no track. The climb goes through the press kit's
+  table (`src/astro/shuttleAscent.js`), the fall from the edge of the air to the runway
+  through heights and distances as shuttles flew them (`src/astro/sts31.js`).
+- **The orbit** is worked out from its height and tilt, the pad and time it left from and
+  the runway and time it came back to. Over which country Discovery was may be somewhat off.
+- **The times of Hubble's second day** (the lift, the wings) are estimates: NASA's report
+  gives only their order.
+- **The launch pad** is a simple one made for the app; the ground is today's, in satellite
+  and aerial pictures. The lights and shadows are softened a little, as in Voyager's.
+- **Its sound** is that of a later launch of Discovery itself (STS-131, 2010) and an
+  Atlas V; the rumble and the wind on the way home are made up.
+- **The galaxy** is real, in the two pictures NASA published side by side: before the
+  repair and after it.
 
 ### The scenarios
 
@@ -265,6 +291,21 @@ caption, lit by the Sun from where it was. Not real are these:
   as it really did, about 20,000 km away on 5 March 1979. Titan is in the app too, but
   Voyager 1's pass 6,500 km from it is not drawn to the app's Titan, so in the viewable
   scale the two are far apart. `npm run fetch-voyager` re-downloads the trajectory.
+
+- **Discovery and Hubble** (with a [guided tour](#guided-tours)): space shuttle mission
+  STS-31, 24 to 29 April 1990. Discovery takes the Hubble Space Telescope more than 610 km up,
+  higher than a shuttle had ever been, lets it go, and comes home to Edwards in California.
+  Both are drawn at their real size, above the real Earth.
+  - **Steps** in the card: in orbit, the cargo doors open, Hubble is lifted out, its wings
+    unroll (the second one sticks), it is let go, Discovery comes home; and **Hubble today**,
+    where it is now, with the wings it has had since 2002.
+  - **Follow** and **On board** work as for the ISS, and **Auto pace** slows down for what
+    happens. The card shows what they fly over, how high and how fast, and on the way down
+    the distance to the runway.
+  - The flight is worked out from NASA's report, which gives no track: see
+    [guided tours](#guided-tours) for what is estimated. Hubble's place today comes from
+    tracking data, exact near the date in the card; `node scripts/fetch-hubble.mjs`
+    refreshes it.
 
 - **Cassini:** the orbiter's flight from launch on 15 October 1997 to its plunge into
   Saturn on 15 September 2017, along the trajectory JPL publishes: two Venus flybys,
@@ -630,6 +671,7 @@ on the elevation sources listed in `textures/CREDITS.md`.
 - `node scripts/fetch-cassini.mjs` re-downloads Cassini's trajectory from JPL Horizons,
   with every orbit of Saturn and every close flyby of Titan and Enceladus.
 - `node scripts/fetch-iss.mjs` refreshes the ISS element set from CelesTrak.
+- `node scripts/fetch-hubble.mjs` refreshes Hubble's, `data/hubble.json`.
 - `node scripts/fetch-new-horizons.mjs` re-downloads New Horizons' trajectory from JPL
   Horizons, and works out the flyby events from finer tracks.
 - `node scripts/fetch-juno.mjs` re-downloads Juno's trajectory from JPL Horizons, with
@@ -649,11 +691,17 @@ on the elevation sources listed in `textures/CREDITS.md`.
 - `node scripts/build-orion-model.mjs` builds the simple Orion model, `models/orion.*`.
 - `node scripts/build-titan-model.mjs` builds the simple Titan IIIE-Centaur, `models/titan.*`,
   and its boosters, `models/titan-booster.*`.
-- `python scripts/build-tour-sound.py <folder>` records the guided tour's narrator and mixes
-  the launch, `sounds/voyager1-tour.*`; run it after changing a caption (a test says so when
-  they differ). The script names what it needs.
+- `python scripts/build-tour-sound.py <folder> voyager1` (or `discovery`) records a guided
+  tour's narrator and mixes in its launch, `sounds/voyager1-tour.*` (or `discovery-tour.*`);
+  run it after changing a caption (a test says so when they differ). The script names what it needs.
 - `node scripts/fetch-launch-ground.mjs` re-downloads the pictures of the ground round
-  Cape Canaveral, `textures/launch/` (Windows only).
+  Cape Canaveral and Edwards, `textures/launch/` (Windows only).
+- `python scripts/cut-m100.py <picture> textures/tour` cuts Hubble's two pictures of M100 out
+  of the one NASA published.
+- `scripts/convert-shuttle-models.mjs` turned NASA's models into `models/discovery.*`,
+  `models/hubble.*`, `models/shuttle-tank.*` and `models/shuttle-booster.*`, split into the
+  parts that move and with some faults mended; `scripts/paint-discovery.py` then gives
+  Discovery the lettering it had in 1990.
 - `scripts/convert-jwst-model.mjs` turned NASA's Webb model into `models/jwst.*`, split
   into the parts that move (a one-off, like the Voyager converter).
 - `scripts/convert-parker-model.mjs` turned NASA's Parker model into `models/parker.*`,
@@ -695,9 +743,13 @@ flight from JPL tracks, hung on the app's planets near a flyby) and
 `src/scene/flightPath.js` (its drawn path).
 Guided tours are in `src/tour/`: `player.js` plays any of them (the clock, the scale and
 the camera follow from the second it is at), `timeline.js` and `pose.js` are the pure
-timetable and camera maths, `sound.js` keeps the recording in step with the picture, `voyager1.js` is Voyager 1's list of shots and captions, and
-`voyager1Tour.js` the scenery only it needs. A new tour is mostly a new list of shots. The launch is
-`src/astro/ascent.js` and `launchSite.js` (pure) and `src/scene/launch*.js`.
+timetable and camera maths, `sound.js` keeps the recording in step with the picture. `voyager1.js` is Voyager 1's list of
+shots and captions and `voyager1Tour.js` the scenery only it needs; `discovery.js` and
+`discoveryTour.js` are Discovery's. A new tour is mostly a new list of shots. A place on Earth
+seen from close by is a site (`src/astro/launchSite.js`) and its ground and sky
+(`src/scene/siteStage.js`, `launch*.js`); Voyager 1's launch there is `src/astro/ascent.js` and
+`src/scene/launch.js`, Discovery's `src/astro/shuttleAscent.js` and `src/scene/shuttleLaunch.js`.
+STS-31 itself, from orbit to runway, is `src/astro/sts31.js` (pure) and `src/scene/discovery.js`.
 The two rovers are one scenario given two missions (`src/scenarios/rover.js`, with
 `curiosity.js` and `perseverance.js`). Their logic is `src/astro/rover.js` (flight, landing
 and pace), `drive.js` (the route), `marsTime.js` (sols) and `craterGround.js` (the
@@ -730,7 +782,7 @@ the one hook a scenario has on the clock (`steerClock`).
   heights, NASA/JPL/GSFC. Of Mercury: MESSENGER global elevation model, USGS Astrogeology
   Science Center/NASA/JHUAPL/Carnegie Institution of Washington.
 - Orbital elements: E. M. Standish, JPL, "Approximate Positions of the Planets".
-- Starlink and ISS orbital data: [CelesTrak](https://celestrak.org). ISS model:
+- Starlink, ISS and Hubble orbital data: [CelesTrak](https://celestrak.org). ISS model:
   "International Space Station (ISS) (B)" from NASA 3D Resources.
 - Starlink ground stations: [Starlink Insider](https://starlinkinsider.com/starlink-gateway-locations/)
   and FCC filings, compiled as [juliensimon/starlink-ground-stations](https://huggingface.co/datasets/juliensimon/starlink-ground-stations)
@@ -745,6 +797,13 @@ the one hook a scenario has on the clock (`steerClock`).
   from The National Map (USGS); see `textures/CREDITS.md`. The sound: NASA's recordings of
   STS-131 and an Atlas V. The narrator: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
   (Apache 2.0); see `sounds/CREDITS.md`.
+- STS-31: times and events from NASA's [mission report](https://ibiblio.org/apollo/Shuttle/Reports/Mission%20Reports/STS-31%20National%20Space%20Transportation%20System%20Mission%20Report.pdf)
+  (NSTS-08207, May 1990); the climb from the press kit (90-44, April 1990). Models: "Space
+  Shuttle (D)", "Space Shuttle Parts", "Space Shuttle Remote Manipulator System (Canadarm)"
+  and "Hubble Space Telescope (A)" from NASA 3D Resources. The launch pad is made for the
+  app. The ground: MODIS on Terra and Sentinel-2 (modified Copernicus Sentinel data 2021),
+  NASA GIBS, and aerial pictures from The National Map (USGS). M100: NASA, STScI (1994). See
+  `textures/CREDITS.md` and `sounds/CREDITS.md`.
 - Webb trajectory: NASA/JPL Horizons. Deployment times: NASA's Webb blog (Dec 2021 – Jan 2022),
   ESA, Spaceflight Now and Scientific American. Model: "James Webb Space Telescope (A)" from
   NASA 3D Resources.
