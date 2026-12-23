@@ -133,7 +133,7 @@ that map itself. Rebuild with `node scripts/build-crater-ground.mjs gale` (and
 
 ## three.js example textures
 
-`earth_normal_2048.jpg` and `earth_specular_2048.jpg` come from the three.js
+`earth_specular_2048.jpg` comes from the three.js
 repository (https://github.com/mrdoob/three.js, `examples/textures/planets/`),
 MIT licensed, derived from NASA imagery.
 
@@ -146,7 +146,7 @@ Re-download the other maps, and remake Titan's, with `node scripts/fetch-texture
 
 ## Relief maps of the Moon, Mars and Mercury
 
-`2k_moon_normal.jpg`, `4k_moon_normal.jpg`, `2k_mars_normal.jpg`, `4k_mars_normal.jpg`,
+`2k_moon_normal.jpg`, `4k_moon_normal.jpg`, `2k_mars_normal.jpg`,
 `2k_mercury_normal.jpg` and `4k_mercury_normal.jpg` hold the slope of the ground, worked
 out from public elevation data:
 

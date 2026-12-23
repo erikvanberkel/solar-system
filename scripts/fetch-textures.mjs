@@ -22,10 +22,10 @@ const FILES = [
   ].map((f) => ({ dir: '2k', file: f, base: SSS })),
   ...[
     '8k_sun.jpg', '8k_mercury.jpg', '4k_venus_atmosphere.jpg', '8k_earth_daymap.jpg',
-    '8k_earth_nightmap.jpg', '8k_earth_clouds.jpg', '8k_moon.jpg', '8k_mars.jpg',
+    '8k_earth_nightmap.jpg', '8k_earth_clouds.jpg', '8k_mars.jpg',
     '8k_jupiter.jpg', '8k_saturn.jpg', '8k_saturn_ring_alpha.png',
   ].map((f) => ({ dir: '8k', file: f, base: SSS })),
-  ...['earth_normal_2048.jpg', 'earth_specular_2048.jpg'].map((f) => ({ dir: '2k', file: f, base: THREE })),
+  { dir: '2k', file: 'earth_specular_2048.jpg', base: THREE },
 ];
 
 // Titan: a plain haze, darker toward the north pole, which is all there is to

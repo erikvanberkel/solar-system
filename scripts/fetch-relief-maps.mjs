@@ -1,7 +1,8 @@
 // Builds the relief (normal) maps of the Moon, Mars and Mercury from their
 // measured heights: downloads each elevation grid once into .cache/relief/,
 // works out the slope of the ground at every point, and writes
-// textures/2k/2k_<id>_normal.jpg and textures/8k/4k_<id>_normal.jpg.
+// textures/2k/2k_<id>_normal.jpg and textures/8k/4k_<id>_normal.jpg (but for
+// Mars, whose larger maps are made by build-mars-normals.py).
 //   Moon: LRO LOLA gridded heights, 16 points per degree (33 MB).
 //   Mars: MGS MOLA gridded heights, 16 points per degree (33 MB).
 //   Mercury: USGS's MESSENGER global elevation model, 64 points per degree (530 MB).
@@ -39,7 +40,7 @@ const SOURCES = {
 
 const OUTPUTS = [
   { width: 2048, height: 1024, path: (id) => join(ROOT, 'textures', '2k', `2k_${id}_normal.jpg`) },
-  { width: 4096, height: 2048, path: (id) => join(ROOT, 'textures', '8k', `4k_${id}_normal.jpg`) },
+  { width: 4096, height: 2048, path: (id) => join(ROOT, 'textures', '8k', `4k_${id}_normal.jpg`), except: 'mars' },
 ];
 
 async function download(url, path) {
@@ -199,6 +200,7 @@ for (const id of wanted) {
   console.log(`${id}: reading ${source.file} (${Math.round(statSync(join(CACHE, source.file)).size / 1e6)} MB)`);
   const grid = fromDateLine(source.tiff ? readTiff(source, 4) : await readGrid(source), source.firstLonE);
   for (const out of OUTPUTS) {
+    if (out.except === id) continue;
     const bmpPath = join(CACHE, `${id}-${out.width}.bmp`);
     await writeFile(bmpPath, normalMapBmp(shrink(grid, out.width, out.height), source.metres, source.radiusKm));
     encodeJpeg(bmpPath, out.path(id), 93);
