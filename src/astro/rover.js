@@ -2,7 +2,7 @@
 // track, the landing, then the drive over the drawn ground. Pure logic, shared
 // by the Curiosity and Perseverance scenarios.
 import { createFlight, EARTH_DEPARTURE } from './flight.js';
-import { createDrive } from './drive.js';
+import { createDrive, lastAtOrBefore } from './drive.js';
 import { bodyPointKm, bodyToEcliptic } from './marsFixed.js';
 import { lmstHours } from './marsTime.js';
 import { heliocentricPositions } from './ephemeris.js';
@@ -100,15 +100,7 @@ export function createRover(data, { groundM = () => 0, mastM = 2.2 } = {}) {
   const waypoints = data.drive.waypoints;
   const highestM = [];
   for (const w of waypoints) highestM.push(Math.max(w[5], highestM.at(-1) ?? -Infinity));
-  function highestBy(driveJd) {
-    let lo = 0, hi = waypoints.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi + 1) >> 1;
-      if (waypoints[mid][2] <= driveJd) lo = mid;
-      else hi = mid - 1;
-    }
-    return highestM[lo];
-  }
+  const highestBy = (driveJd) => highestM[Math.max(0, lastAtOrBefore(waypoints, (w) => w[2], driveJd))];
 
   /** The numbers on the card while on the ground. `jd` is the clock's time, for the hour at the rover. */
   function liveNumbers(jd, driveJd = jd) {

@@ -50,10 +50,7 @@ SOUNDS = {'kˈanɐvəɹəl': 'kɐnˈavəɹəl', 'ˈiːəʊ': 'ˈaɪəʊ'}
 
 R = 44100
 BED_SECONDS = 24.6  # the launch: its roar, its rumble and the swell
-# When things happen, in the tour's seconds (see the shots "liftoff", "climb" and "away" in src/tour/voyager1.js).
-LIT = 1.4 / 10.6 * 8
-HEARD = LIT + 0.4  # the camera stands 140 m away, and sound takes this long
-CLIMB, BOOSTERS_GONE, SPACE = 8, 11.1, 17
+SOUND_TAKES = 0.4  # seconds from the rocket to the camera, which stands 140 m away
 
 
 def fetch(folder):
@@ -77,6 +74,11 @@ def low_pass(x, hz):
     return np.fft.irfft(np.fft.rfft(x, axis=0) * (1 / (1 + (f / hz) ** 8))[:, None], len(x), axis=0)
 
 
+def level(x):
+    """How loud a voice is where it speaks."""
+    return np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
+
+
 def recording(path, seconds, start=0.3, fade=1.5):
     """A recording at a loudness of 1, run on under its own end if it is too short."""
     x, rate = sf.read(path, always_2d=True)
@@ -89,17 +91,18 @@ def recording(path, seconds, start=0.3, fade=1.5):
     return y[:n]
 
 
-def launch(folder, t):
-    """The engines: a roar on the ground, that thins to a rumble as the air does, and is gone in space."""
+def launch(folder, t, cues):
+    """The engines: a roar on the ground, that thins to a rumble as the air does, and is gone in space. `cues`: when, in the tour's seconds (see scripts/tour-lines.mjs)."""
     n = len(t)
+    heard, climb, boosters_gone, space = cues['lit'] + SOUND_TAKES, cues['climb'], cues['boostersGone'], cues['space']
     roar = np.zeros((n, 2))
-    first = int(HEARD * R)
+    first = int(heard * R)
     roar[first:] = recording(folder / 'shuttle.mp3', BED_SECONDS)[:n - first]
     deep = recording(folder / 'atlas.mp3', BED_SECONDS)[:n]
-    strike = ramp(t, HEARD, HEARD + 0.12) * (0.55 + 0.45 * ramp(t, HEARD, HEARD + 1.6))
-    on_ground = strike * (1 - ramp(t, CLIMB - 0.6, CLIMB + 0.5))
-    high_up = ramp(t, CLIMB - 0.6, CLIMB + 0.4) * (1 - ramp(t, BOOSTERS_GONE - 0.5, BOOSTERS_GONE + 3.4))
-    rumble = ramp(t, HEARD, 3.5) * (1 - ramp(t, BOOSTERS_GONE, SPACE - 0.4))
+    strike = ramp(t, heard, heard + 0.12) * (0.55 + 0.45 * ramp(t, heard, heard + 1.6))
+    on_ground = strike * (1 - ramp(t, climb - 0.6, climb + 0.5))
+    high_up = ramp(t, climb - 0.6, climb + 0.4) * (1 - ramp(t, boosters_gone - 0.5, boosters_gone + 3.4))
+    rumble = ramp(t, heard, 3.5) * (1 - ramp(t, boosters_gone, space - 0.4))
     return 0.16 * roar * on_ground[:, None] + 0.13 * low_pass(roar, 260) * high_up[:, None] + 0.10 * low_pass(deep, 110) * rumble[:, None]
 
 
@@ -173,7 +176,7 @@ def narrate(folder, script):
         x = np.zeros(0)
         for phrase in text.split('…'):
             x = np.concatenate([x, np.zeros(int(REST * R) if len(x) else 0), say(kokoro, style, phrase.strip())])
-        x *= 0.11 / np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
+        x *= 0.11 / level(x)
         start = line['at'] + AFTER_CAPTION
         end = start + len(x) / R
         if end > line['until'] - PAUSE:
@@ -192,11 +195,11 @@ def main():
     script = json.loads(subprocess.run(['node', str(ROOT / 'scripts/tour-lines.mjs')], capture_output=True, check=True, encoding='utf-8').stdout)
     speech, spoken = narrate(folder, script)
     speech = warm(speech)
-    speech *= 0.11 / np.sqrt((speech[np.abs(speech) > 0.02] ** 2).mean())
+    speech *= 0.11 / level(speech)
 
     n = int(BED_SECONDS * R)
     t = np.arange(n) / R
-    engines = launch(folder, t)
+    engines = launch(folder, t, script['cues'])
     # While a line is spoken the engines step back, most of all where speech lies; their depth stays.
     width = int(0.5 * R)
     heard = np.concatenate([[0], np.cumsum(np.pad((np.abs(speech[:n]) > 0.01).astype(float), (width // 2, width - width // 2)))])

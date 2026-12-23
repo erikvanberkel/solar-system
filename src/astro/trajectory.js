@@ -2,7 +2,7 @@
 // cubic Hermite curves so widely spaced samples still give a smooth, accurate
 // path, or, for a spacecraft in orbit, by the orbit itself.
 
-import { cross, dot, len } from './vec3.js';
+import { add, cross, dist, dot, len } from './vec3.js';
 
 const DAY_S = 86400;
 
@@ -139,7 +139,7 @@ export function createTrack(rows, { orbitMu, arcMu } = {}) {
       const o = 7 * (n - 1), dt = (t - end) * DAY_S;
       const p = posAt(o), v = velAt(o);
       if (orbitMu) return keplerState(p, v, dt, orbitMu);
-      return { p: [p[0] + v[0] * dt, p[1] + v[1] * dt, p[2] + v[2] * dt], v };
+      return { p: add(p, v, dt), v };
     }
     const i = segment(t), a = 7 * i, b = a + 7;
     if (arced(a)) return arcState(a, t);
@@ -189,11 +189,11 @@ export function thinTrack(rows, { tolerance, maxAngleDeg, arcMu }) {
   const cosMax = Math.cos((maxAngleDeg * Math.PI) / 180);
   const fits = (i, j) => {
     const a = pos(i), b = pos(j);
-    if (!joinedByOrbit(rows, 7 * i, 7 * j, arcMu) && dot(a, b) < cosMax * Math.hypot(...a) * Math.hypot(...b)) return false;
+    if (!joinedByOrbit(rows, 7 * i, 7 * j, arcMu) && dot(a, b) < cosMax * len(a) * len(b)) return false;
     const curve = createTrack([...row(i), ...row(j)], { arcMu });
     for (let k = i + 1; k < j; k++) {
-      const p = pos(k), q = curve.at(rows[7 * k]);
-      if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) > tolerance(p)) return false;
+      const p = pos(k);
+      if (dist(p, curve.at(rows[7 * k])) > tolerance(p)) return false;
     }
     return true;
   };

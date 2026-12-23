@@ -67,8 +67,8 @@ const longDate = (jd) => dateFromJd(jd).toLocaleDateString('en-GB', { day: 'nume
 /**
  * The milestones of Juno's flight (see createJuno) in order, ending today
  * (`nowJd`, or the end of JPL's path if that comes first). `jd` is the moment
- * itself, `jumpJd` where the clock lands when you pick it, and `slow` how long
- * either side of it (days) Auto pace slows to `speed`.
+ * itself, `jumpJd` where the clock lands when you pick it, and `slow` is
+ * [days, speed]: Auto pace slows to that speed for so long either side of it.
  */
 export function milestones(juno, nowJd) {
   const { events } = juno;

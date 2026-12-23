@@ -4,9 +4,10 @@ import { dateFromJd } from '../astro/time.js';
 import { cross, sub, unit } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel, createSpacecraftView } from '../scene/spacecraft.js';
+import { overlaysShown } from '../scene/overlay.js';
 import { createPathLine } from '../scene/pathLine.js';
 import { formatKm, formatTimeUTC } from '../ui/format.js';
-import { createCameraSwing, cameraAboard, setCraftVisible, viewControl, facingControl } from './common.js';
+import { createCameraSwing, cameraAboard, setCraftVisible, craftControls } from './common.js';
 
 const ID = 'iss';
 const NAME = 'ISS';
@@ -43,7 +44,6 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
   let facing = 'down';
   let nextChange = null; // the next sunset or sunrise, kept until it has passed
   let baseColors = null;
-  const down = new THREE.Vector3();
   const swing = createCameraSwing({ camera, controller, id: ID });
   const basis = new THREE.Matrix4();
   const ax = new THREE.Vector3(), ay = new THREE.Vector3(), az = new THREE.Vector3();
@@ -168,13 +168,13 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
       view.mesh.material.forEach((m, i) => m.color.copy(baseColors[i]).multiplyScalar(light));
 
       // Following from outside, the camera turns with the station round Earth, so Earth stays put in the picture.
-      down.fromArray(toEarth);
-      swing.update(down);
+      swing.update(ax);
 
       view.mesh.visible = !cameraAboard(view, camera, controller);
 
       // One orbit behind and one ahead, round the drawn Earth; on board it would start in the eye.
       orbitLine.line.visible = !view.hidden && !controller.firstPerson;
+      if (!orbitLine.line.visible || !overlaysShown(camera)) return;
       const earth = world.positionKm('earth');
       const period = iss.periodMinutes / 1440;
       orbitLine.begin();
@@ -193,15 +193,8 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
     },
 
     card() {
-      const controls = [viewControl(controller, ID, () => lookDirFor(facing))];
-      if (controller.firstPerson) controls.push(facingControl(FACING, facing, setFacing));
-      controls.push({
-        label: 'Clock',
-        options: [
-          { label: 'Real time', active: clock.speed === 1, select: () => { clock.speed = 1; clock.paused = false; } },
-          { label: 'Orbit a minute', active: clock.speed === FAST, select: () => { clock.speed = FAST; clock.paused = false; } },
-        ],
-      });
+      const runAt = (label, speed) => ({ label, active: clock.speed === speed, select: () => { clock.speed = speed; clock.paused = false; } });
+      const clockControl = { label: 'Clock', options: [runAt('Real time', 1), runAt('Orbit a minute', FAST)] };
       const sunset = nextOf('sunset');
       const sunrise = nextOf('sunrise');
       return {
@@ -215,7 +208,7 @@ export function createIssScenario({ scene, camera, world, clock, controller, lab
           ['Size', '109 × 73 m'],
           ['Tracked on', trackedOn.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })],
         ],
-        controls,
+        controls: craftControls(controller, ID, { kind: facing, set: setFacing, lookDir: () => lookDirFor(facing) }, () => FACING, clockControl),
         steps: [
           { id: 'now', label: 'Now, in real time', note: 'where it is', current: false, go: () => { clock.setNow(); jumpTo(clock.jd, 1); } },
           { id: 'sunset', label: 'Next sunset', note: sunset ? `${clockTime(sunset.jd)} UTC` : 'none: in sunlight', current: false, go: () => goToLightChange('sunset') },

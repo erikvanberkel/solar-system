@@ -8,7 +8,7 @@ import { sub, unit } from '../astro/vec3.js';
 import { createSpacecraftView } from '../scene/spacecraft.js';
 import { createFlightPath } from '../scene/flightPath.js';
 import { KM_PER_UNIT } from '../scene/units.js';
-import { formatDateUTC } from '../ui/format.js';
+import { formatDateUTC, formatElapsed } from '../ui/format.js';
 import { lookKeepingInView } from '../camera/framing.js';
 
 export { createAutoPace } from './autoPace.js';
@@ -70,15 +70,15 @@ export function createCameraSwing({ camera, controller, id }) {
 /**
  * Puts a craft flying `flight` (see createFlight) in the world, so that it
  * can be focused, flown to and labelled like a body, with the line along its
- * path (`shows` as for createFlightPath). `model` and `magnify`
+ * path (`stretches` as for createFlightPath). `model` and `magnify`
  * are as for createSpacecraftView; the camera frames it from `frameRadii`
  * times its drawn size away; `carried` is as for createFlightPath. After `untilJd` it stays where it was then. Gives its `view` and
  * `path`, and where it (`truePos`, true heliocentric km) and the planets
  * (`planets`) were when the world was last worked out.
  */
-export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, shows, carried }) {
+export function addCraft({ scene, world, labels }, { id, name, color, model, magnify, flight, frameRadii = 4, untilJd = Infinity, stretches, carried }) {
   const view = createSpacecraftView({ id, name, color, model, magnify });
-  const path = createFlightPath({ flight, color, shows, carried });
+  const path = createFlightPath({ flight, color, stretches, carried });
   const craft = { view, path, truePos: [0, 0, 0], planets: null };
   scene.add(path.line);
   world.addObject({
@@ -110,7 +110,7 @@ export function setCraftVisible(view, line, on) {
 }
 
 /** The card's View control: following craft `id` from outside, or riding on board facing `lookDir()`. */
-export function viewControl(controller, id, lookDir) {
+function viewControl(controller, id, lookDir) {
   const onBoard = controller.firstPerson;
   return {
     label: 'View',
@@ -129,11 +129,23 @@ export function viewControl(controller, id, lookDir) {
 }
 
 /** The card's Facing control on board: `options` are [kind, label] pairs. */
-export function facingControl(options, facing, setFacing) {
+function facingControl(options, facing, setFacing) {
   return {
     label: 'Facing',
     options: options.map(([kind, label]) => ({ label, active: facing === kind, select: () => setFacing(kind) })),
   };
+}
+
+/**
+ * The card's controls for a craft that can be ridden: View, on board also
+ * Facing (`options()` gives its [kind, label] pairs), and `clockControl`.
+ * `facing` is { kind, set(kind), lookDir() }, as createFacing makes it.
+ */
+export function craftControls(controller, id, facing, options, clockControl) {
+  const controls = [viewControl(controller, id, facing.lookDir)];
+  if (controller.firstPerson) controls.push(facingControl(options(), facing.kind, facing.set));
+  controls.push(clockControl);
+  return controls;
 }
 
 /** The card's steps for a list of milestones, each going where `go(milestone)` takes it. */
@@ -240,9 +252,12 @@ export function createFacing({ world, camera, clock, controller }, { id, flight,
  * clock, recomputes the world for it and brings the camera to the craft, with a
  * `backdrop` (see backdropDir) behind it if given. On board, the view stays on
  * board. Given a `hold` (see createCameraHold) the clock waits for the camera to
- * arrive; a `swing` (see createCameraSwing) starts afresh.
+ * arrive; a `swing` (see createCameraSwing) starts afresh. `craftKm` and `bodyKm`
+ * are as for backdropDir, where the craft is not shown where `flight()` has it.
  */
-export function createJump({ world, clock, controller }, { id, flight, autoPace, facing, hold = null, swing = null }) {
+export function createJump({ world, clock, controller }, {
+  id, flight, autoPace, facing, hold = null, swing = null, craftKm = (at, planets) => flight().positionKm(at, planets), bodyKm,
+}) {
   return (jd, backdrop) => {
     clock.jd = jd;
     world.compute(clock.jd, world.t);
@@ -251,9 +266,14 @@ export function createJump({ world, clock, controller }, { id, flight, autoPace,
     else clock.paused = false;
     swing?.reset();
     if (controller.firstPerson) facing.set(facing.kind);
-    else controller.focus(id, backdrop ? { dir: backdropDir(clock.jd, backdrop, flight().positionKm) } : {});
+    else controller.focus(id, backdrop ? { dir: backdropDir(clock.jd, backdrop, craftKm, bodyKm) } : {});
   };
 }
+
+/** The live row with the time since launch; it stands still from `endJd`, where the flight ends. */
+export const missionTime = (jd, launchJd, endJd = Infinity) => [
+  'Mission time', jd >= launchJd ? formatElapsed(Math.min(jd, endJd) - launchJd) : 'Not yet launched',
+];
 
 /** The card's fact saying how much larger than life a craft is drawn. */
 export const drawnFact = (magnify) => ['Drawn', `${magnify.toLocaleString('en-US')}× real size`];

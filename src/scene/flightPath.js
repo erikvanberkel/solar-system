@@ -3,6 +3,7 @@ import { createPathLine } from './pathLine.js';
 import { createPathRefiner } from './pathRefine.js';
 import { turnDeg, piecesFor } from './pathCorners.js';
 import { createPathCarry } from './pathCarry.js';
+import { overlaysShown } from './overlay.js';
 import { KM_PER_UNIT } from './units.js';
 
 // Times around "now" at which the path gets extra points, so the line runs
@@ -17,7 +18,20 @@ const NEW_PER_FRAME = 300; // of those, how many may be worked out afresh in one
 const KEPT_MAX = 20000;
 const TRACKS_MAX = 30000; // points between the samples whose tracks are kept
 
+const ALL = [[-Infinity, Infinity]];
+
 const viewProjection = new THREE.Matrix4();
+
+/** The index of the first of `times` (in order) at or after jd. */
+function firstFrom(times, jd) {
+  let lo = 0, hi = times.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (times[mid] < jd) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 
 /**
  * A flight's whole path (see createFlight) drawn through the system: bright
@@ -31,8 +45,8 @@ const viewProjection = new THREE.Matrix4();
  * visibly from the curve as the camera sees it (see createPathRefiner). Where the
  * flight and the bodies it passes were at each point does not change with
  * the scale, so it is kept, and a change of scale only maps the points again.
- * `shows(sampleJd)`, if given, picks the stretches drawn, with breaks between
- * them (a flight that loops for years shows only the loops around now).
+ * `stretches()`, if given, gives those drawn, [[fromJd, toJd], …] in order, with breaks
+ * between them (a flight that loops for years shows only the loops around now).
  * The path starts at the flight's first sample: the wait on the ground before
  * it is not drawn.
  * While the spacecraft is near a planet it passes, the stretch of path near
@@ -45,7 +59,7 @@ const viewProjection = new THREE.Matrix4();
  * not strung out along the planet's own way round the Sun: Mercury moves a
  * hundred times the width of MESSENGER's orbit in the time of one turn.
  */
-export function createFlightPath({ flight, color, shows = () => true, carried = null }) {
+export function createFlightPath({ flight, color, stretches = () => ALL, carried = null }) {
   const n = flight.times.length;
   const carry = createPathCarry(flight, carried);
   // Samples as displayed at scale shownT[i]: points as createPathCarry gives them.
@@ -105,7 +119,10 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
      * the camera and the size of its picture, for which the line is smoothed.
      */
     draw(jd, t, originKm, nowKm, seenBy) {
+      if (!path.line.visible || !overlaysShown(seenBy.camera)) return;
       const times = flight.times;
+      const drawnNow = stretches();
+      const shows = (at) => drawnNow.some(([from, to]) => at >= from && at <= to);
       carry.drawAt(jd, t);
       /** A place (scene-frame km) in scene units from the origin. */
       const units = (km) => {
@@ -120,10 +137,6 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
         skipped = false;
       };
       const add = (point, pointJd) => addAt(drawn(point), pointJd);
-      const consider = (i) => {
-        if (shows(times[i])) add(sample(i, t), times[i]);
-        else skipped = true;
-      };
       refiner.begin();
       let f = 0;
       // The points around now that come before limitJd.
@@ -139,8 +152,14 @@ export function createFlightPath({ flight, color, shows = () => true, carried = 
       let extra = 0;
       for (let i = 0; i < n; i++) {
         fineBefore(times[i]);
-        consider(i);
-        if (i === n - 1 || !shows(times[i]) || !shows(times[i + 1])) continue;
+        if (!shows(times[i])) {
+          skipped = true;
+          // On to the next stretch: there may be tens of thousands of samples in between.
+          i = firstFrom(times, drawnNow.find(([from]) => from > times[i])?.[0] ?? Infinity) - 1;
+          continue;
+        }
+        add(sample(i, t), times[i]);
+        if (i === n - 1 || !shows(times[i + 1])) continue;
         const points = pointsBetween(i, t);
         if (extra + points.length > MAX_EXTRA) continue;
         extra += points.length;

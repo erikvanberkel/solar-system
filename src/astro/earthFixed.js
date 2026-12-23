@@ -4,18 +4,18 @@
 // globe, so a point lands exactly on its spot of the texture.
 import { bodyOrientation, sceneBasis } from './rotation.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { dot, len } from './vec3.js';
+import { dot, len, sub } from './vec3.js';
 
 const DEG = Math.PI / 180;
-const { equatorialRadiusKm: RE, polarRadiusKm: RP } = BODY_BY_ID.earth;
-const MEAN_RADIUS_KM = 6371;
+const { equatorialRadiusKm: RE, polarRadiusKm: RP, radiusKm: MEAN_RADIUS_KM } = BODY_BY_ID.earth;
+const SCENE_AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
 /**
  * Earth's axes at jd in `frame` coordinates (`frame` = scene unit vectors
- * { x, y, z }, as from equatorOfDateInScene): unit vectors toward latitude 0 /
+ * { x, y, z }, as from equatorOfDateInScene; the scene's own unless given): unit vectors toward latitude 0 /
  * longitude 0, latitude 0 / 90°E, and the north pole.
  */
-export function earthFixedBasis(jd, frame) {
+export function earthFixedBasis(jd, frame = SCENE_AXES) {
   const b = sceneBasis(bodyOrientation('earth', jd));
   const toFrame = (v) => [dot(v, frame.x), dot(v, frame.y), dot(v, frame.z)];
   // The globe's texture puts 90°E on its local −Z axis.
@@ -33,7 +33,7 @@ export function surfacePointKm(latDeg, lonDeg, basis, liftKm = 0) {
 
 /** Degrees of the target above the horizon of a ground point (vertical taken through Earth's centre). */
 export function elevationDeg(groundKm, targetKm) {
-  const d = [targetKm[0] - groundKm[0], targetKm[1] - groundKm[1], targetKm[2] - groundKm[2]];
+  const d = sub(targetKm, groundKm);
   const s = dot(d, groundKm) / (len(d) * len(groundKm));
   return Math.asin(Math.min(1, Math.max(-1, s))) / DEG;
 }

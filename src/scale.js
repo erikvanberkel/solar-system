@@ -4,7 +4,7 @@
 import { AU_KM } from './astro/ephemeris.js';
 import { MAX_FRAME_DT } from './astro/time.js';
 
-export const RE_KM = 6371;
+export const RE_KM = 6371; // Earth's mean radius
 export const SUN_RADIUS_KM = 695700;
 export const MOON_MEAN_DISTANCE_KM = 384400;
 const NEPTUNE_APHELION_KM = 30.33 * AU_KM;

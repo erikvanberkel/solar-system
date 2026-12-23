@@ -5,7 +5,7 @@ import { planetHeliocentric } from './ephemeris.js';
 import { orbitOffsetKm, orbitNormal, orbitPeriodDays } from './moonOrbits.js';
 import { J2000_JD } from './time.js';
 import { MOON_CATALOG } from '../data/moonCatalog.js';
-import { cross, dot } from './vec3.js';
+import { add, cross, dot, len, scaled, stretched, unit } from './vec3.js';
 
 const DEG = Math.PI / 180;
 const CATALOG = Object.fromEntries(MOON_CATALOG.map((m) => [m.id, m]));
@@ -78,10 +78,7 @@ export function periodDays(id) {
 export function lockedOrientation(id, jd) {
   const pole = orbitNormal(orbitOf(id), jd);
   const toPlanet = moonOffsetKm(id, jd).map((x) => -x);
-  const along = dot(toPlanet, pole);
-  const square = toPlanet.map((x, k) => x - along * pole[k]);
-  const l = Math.hypot(...square);
-  return { pole, meridian: square.map((x) => x / l) };
+  return { pole, meridian: unit(add(toPlanet, pole, -dot(toPlanet, pole))) };
 }
 
 /**
@@ -147,13 +144,11 @@ const PENUMBRA_KM = 600;
 export function planetShadowLight(offset, toSun, pole, { equatorKm, poleKm }) {
   // Stretch along the pole until the globe is a sphere.
   const k = equatorKm / poleKm - 1;
-  const round = (v) => v.map((x, i) => x + k * dot(v, pole) * pole[i]);
-  const p = round(offset);
-  const s = round(toSun);
-  const l = Math.hypot(...s);
-  const along = dot(p, s) / l;
+  const p = stretched(offset, pole, k);
+  const s = unit(stretched(toSun, pole, k));
+  const along = dot(p, s);
   if (along >= 0) return 1; // on the Sun's side of the planet
-  const miss = Math.hypot(...p.map((x, i) => x - (along * s[i]) / l));
+  const miss = len(add(p, s, -along));
   return Math.min(1, Math.max(0, (miss - equatorKm) / PENUMBRA_KM + 0.5));
 }
 
@@ -166,10 +161,8 @@ export function moonLight(id, jd) {
   const { planet } = MOONS[id];
   const offset = moonOffsetKm(id, jd);
   const centre = planetHeliocentric(planet, jd);
-  const r = Math.hypot(...centre);
-  const toSun = centre.map((x) => -x / r);
-  const d = Math.hypot(...offset);
-  const toPlanet = offset.map((x) => -x / d);
+  const toSun = unit(scaled(centre, -1));
+  const toPlanet = unit(scaled(offset, -1));
   return {
     toSun,
     toPlanet,

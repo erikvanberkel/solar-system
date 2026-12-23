@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KM_PER_UNIT } from './units.js';
+import { METRE } from './units.js';
 import { addModelLight, createModelLight } from './modelShadow.js';
 import { fetchJson, fetchOk } from '../fetchFile.js';
 
@@ -98,8 +98,7 @@ export function createPointer(object) {
 export function createSpacecraftView({ id, name, color, model, magnify }) {
   const group = new THREE.Group();
   group.name = id;
-  const metre = magnify / 1000 / KM_PER_UNIT; // one model metre in scene units
-  model.mesh.scale.setScalar(metre);
+  model.mesh.scale.setScalar(magnify * METRE);
   group.add(model.mesh);
 
   return {
@@ -113,7 +112,6 @@ export function createSpacecraftView({ id, name, color, model, magnify }) {
     /** Hidden objects get no label. */
     hidden: true,
     radiusKm: (model.radiusM * magnify) / 1000,
-    setTextureSet: async () => {},
     /** Shows or hides a named part of the model (see loadSpacecraftModel). */
     setPartVisible(name, on) {
       for (const i of model.parts[name] ?? []) model.mesh.material[i].visible = on;

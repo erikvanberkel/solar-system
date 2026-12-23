@@ -2,7 +2,7 @@ import { BODIES, BODY_BY_ID, planetOf } from '../data/bodies.js';
 import { smallMoonCard, smallMoonLiveRows } from './moonCard.js';
 import { createBodyList } from './bodyList.js';
 import { isTyping } from './moonList.js';
-import { formatKm, formatAu, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatMass } from './format.js';
+import { formatKm, formatDistance, formatLightTime, formatHours, formatDays, formatDateTimeUTC, formatMass } from './format.js';
 import { speedLabel, dateFromJd } from '../astro/time.js';
 import { plumeActivity } from '../astro/enceladus.js';
 import { MOONS, moonLight } from '../astro/moons.js';
@@ -217,6 +217,7 @@ export function createUI({ clock, controller, world, orbits, labels, scale, scen
     $('info-type').textContent = card.type;
     $('info-facts').innerHTML = dl(card.facts);
     $('info-tour').hidden = !scenario?.tour;
+    if (scenario?.tour) $('info-tour-length').textContent = `${scenario.tour.minutes} minutes`;
     $('info-legend').hidden = !card.legend;
     fillLegend($('info-legend'), card.legend ?? [], renderCard);
     $('info-controls').hidden = !card.controls;
@@ -265,12 +266,12 @@ export function createUI({ clock, controller, world, orbits, labels, scale, scen
     }
     if (focusId !== 'sun') {
       const d = distance(here, [0, 0, 0]);
-      rows.push(['From Sun', `${formatKm(d)} · ${formatAu(d)}`]);
+      rows.push(['From Sun', formatDistance(d)]);
       rows.push(['Sunlight takes', formatLightTime(d)]);
     }
     if (focusId !== 'earth') {
       const d = distance(here, world.trueHeliocentricKm('earth'));
-      rows.push(['From Earth', `${formatKm(d)} · ${formatAu(d)}`]);
+      rows.push(['From Earth', formatDistance(d)]);
       rows.push(['Light from Earth', formatLightTime(d)]);
     }
     showLive(dl(rows));

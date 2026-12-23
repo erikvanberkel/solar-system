@@ -5,11 +5,11 @@ import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, formatThousands } from '../ui/format.js';
+import { formatKm, formatDistance, formatLightTime, formatCountdown, formatThousands } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, orbitPathWindow,
-  createFacing, createJump, drawnFact,
+  craftControls, milestoneSteps, orbitPathWindow,
+  createFacing, createJump, missionTime, drawnFact,
 } from './common.js';
 
 /**
@@ -79,7 +79,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
     cruiseEnd = flight.arrivalJd - 30;
     craft = addCraft({ scene, world, labels }, {
       id, name, color, model, magnify: mission.magnify, flight, untilJd: flight.endJd,
-      shows: (jd) => jd < cruiseEnd || (jd >= pathFrom && jd <= pathTo),
+      stretches: () => [[-Infinity, cruiseEnd], [pathFrom, pathTo]],
     });
   }
 
@@ -146,15 +146,12 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, id, facing.lookDir)];
-      if (controller.firstPerson) controls.push(facingControl(facings, facing.kind, facing.set));
-      controls.push(autoPace.control());
       return {
         name,
         type: mission.type,
         color,
         facts: [...mission.facts, drawnFact(mission.magnify)],
-        controls,
+        controls: craftControls(controller, id, facing, () => facings, autoPace.control()),
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, mission.backdrop[m.id])),
         description: current ? current.text : mission.waiting,
       };
@@ -164,7 +161,7 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
       const { truePos } = craft;
       const jd = Math.min(clock.jd, flight.endJd);
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));
-      const rows = [['Mission time', clock.jd >= flight.launchJd ? formatElapsed(jd - flight.launchJd) : 'Not yet launched']];
+      const rows = [missionTime(clock.jd, flight.launchJd, flight.endJd)];
       if (inOrbit(jd)) {
         const dPlanet = len(sub(truePos, world.trueHeliocentricKm(planet)));
         rows.push(dPlanet < 3 * planetRadiusKm
@@ -179,10 +176,10 @@ export function createOrbiterScenario({ scene, camera, world, clock, controller,
         }
       } else {
         const dSun = len(truePos);
-        rows.push(['From Sun', `${formatKm(dSun)} · ${formatAu(dSun)}`]);
+        rows.push(['From Sun', formatDistance(dSun)]);
         rows.push(['Speed', `${flight.speedKmS(jd).toFixed(1)} km/s`]);
       }
-      rows.push(['From Earth', `${formatKm(dEarth)} · ${formatAu(dEarth)}`]);
+      rows.push(['From Earth', formatDistance(dEarth)]);
       rows.push(['Signal takes', formatLightTime(dEarth)]);
       const next = mission.nextStop(flight.events, jd);
       if (next && mission.passesAreStops && next.body === planet && inOrbit(jd)) rows.push(['Next close pass', formatCountdown(next.jd - jd)]);

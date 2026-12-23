@@ -1,6 +1,6 @@
 // What the plumes of the different moons share: places on a moon, the flight of
 // a grain thrown from one, and the arrays the renderer draws. Pure logic.
-import { cross } from './vec3.js';
+import { cross, dot, len, unit } from './vec3.js';
 
 const DEG = Math.PI / 180;
 
@@ -31,9 +31,7 @@ export function seededRandom(seed) {
  */
 export function tilted(axis, angle, turn) {
   const side = Math.abs(axis[0]) < 0.9 ? [1, 0, 0] : [0, 0, 1];
-  const u = cross(axis, side);
-  const l = Math.hypot(...u);
-  const e1 = u.map((x) => x / l);
+  const e1 = unit(cross(axis, side));
   const e2 = cross(axis, e1);
   return axis.map((x, k) => Math.cos(angle) * x + Math.sin(angle) * (Math.cos(turn) * e1[k] + Math.sin(turn) * e2[k]));
 }
@@ -42,31 +40,20 @@ export function tilted(axis, angle, turn) {
 export const MAX_FLIGHT_S = 3600;
 
 /**
- * Seconds a grain thrown from `from` (km) at `velocity` (km/s) flies before it
- * falls back to the height it left, at most MAX_FLIGHT_S. `gm` is the moon's
- * gravity, km³/s².
+ * Seconds a grain thrown upward from `from` (km) at `velocity` (km/s) flies
+ * before it falls back to the height it left, at most MAX_FLIGHT_S. `gm` is the
+ * moon's gravity, km³/s². The flight is the far part of an ellipse round the
+ * moon's centre: from the place it leaves, over the top, and as far down again.
  */
 export function flightSeconds(from, velocity, gm) {
-  // Plain numbers rather than arrays: this runs millions of times as the plumes are built.
-  let [px, py, pz] = from;
-  let [vx, vy, vz] = velocity;
-  const start = Math.sqrt(px * px + py * py + pz * pz);
-  const STEP = 10;
-  for (let t = STEP; t <= MAX_FLIGHT_S; t += STEP) {
-    let r = Math.sqrt(px * px + py * py + pz * pz);
-    vx -= ((gm * px) / (r * r * r)) * (STEP / 2);
-    vy -= ((gm * py) / (r * r * r)) * (STEP / 2);
-    vz -= ((gm * pz) / (r * r * r)) * (STEP / 2);
-    px += vx * STEP;
-    py += vy * STEP;
-    pz += vz * STEP;
-    r = Math.sqrt(px * px + py * py + pz * pz);
-    vx -= ((gm * px) / (r * r * r)) * (STEP / 2);
-    vy -= ((gm * py) / (r * r * r)) * (STEP / 2);
-    vz -= ((gm * pz) / (r * r * r)) * (STEP / 2);
-    if (r < start) return t;
-  }
-  return MAX_FLIGHT_S;
+  const r = len(from);
+  const energy = dot(velocity, velocity) / 2 - gm / r;
+  if (energy >= 0) return MAX_FLIGHT_S; // faster than escape velocity
+  const a = -gm / (2 * energy); // half the ellipse's long axis
+  // The eccentricity times the sine and cosine of the eccentric anomaly where it leaves.
+  const eSin = dot(from, velocity) / Math.sqrt(gm * a), eCos = 1 - r / a;
+  const swept = 2 * (Math.PI - Math.atan2(eSin, eCos) + eSin); // of the mean anomaly
+  return Math.min(MAX_FLIGHT_S, swept * Math.sqrt(a ** 3 / gm));
 }
 
 /**

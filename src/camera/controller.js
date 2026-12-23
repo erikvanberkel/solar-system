@@ -379,7 +379,6 @@ export function createCameraController({ camera, domElement, world, onFocusChang
     get originKm() {
       return originKm;
     },
-    controls,
     direct,
     focus,
     overview,

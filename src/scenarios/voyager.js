@@ -7,10 +7,10 @@ import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { createVoyager1Tour } from '../tour/voyager1Tour.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { formatKm, formatAu, formatLightTime, formatElapsed, formatDateUTC, formatCountdown } from '../ui/format.js';
+import { formatKm, formatDistance, formatLightTime, formatDateUTC, formatCountdown } from '../ui/format.js';
 import {
-  createAutoPace, addCraft, cameraAboard, setCraftVisible, viewControl, facingControl,
-  createFacing, createJump, drawnFact, backdropDir, LEAVING_EARTH,
+  createAutoPace, addCraft, cameraAboard, setCraftVisible, craftControls,
+  createFacing, createJump, missionTime, drawnFact, backdropDir, LEAVING_EARTH,
 } from './common.js';
 
 /** What sets one Voyager's scenario apart from the other's (see voyager2.js). */
@@ -78,20 +78,17 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
   });
   const jumpTo = createJump({ world, clock, controller }, { id, flight: () => voyager, autoPace, facing });
 
-  let paced = false; // whether the clock paced itself before the guided tour took it
   const tour = mission.tour?.({
     scene, world, store, clock, flight: () => voyager, craft: () => craft,
-    begin() {
-      paced = autoPace.on;
-      autoPace.stop();
-    },
     /** From where the tour ended, the flight goes on as it was watched before. */
     end() {
       clock.jd = Math.max(clock.jd, voyager.launchJd);
       world.compute(clock.jd, world.t);
       const backdrop = BACKDROP[currentMilestone(list, clock.jd)?.id] ?? { body: 'earth' };
       controller.focus(id, { instant: true, dir: backdropDir(clock.jd, backdrop, voyager.positionKm) });
-      if (paced) autoPace.start();
+      if (!autoPace.on) return;
+      autoPace.stop();
+      autoPace.start(); // at its own pace, for the time it is now
     },
   }) ?? null;
 
@@ -126,7 +123,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       view.mesh.visible = !cameraAboard(view, camera, controller);
       facing.update();
 
-      if (path.line.visible) path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
+      path.draw(jd, world.t, controller.originKm, world.positionKm(id), { camera, widthPx, heightPx });
     },
 
     /** Changes whenever the card needs redrawing. */
@@ -137,13 +134,10 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
     card() {
       const current = currentMilestone(list, clock.jd);
       const ahead = planetAhead();
-      const controls = [viewControl(controller, id, facing.lookDir)];
-      if (controller.firstPerson) {
-        const options = [['planet', ahead === 'sun' ? 'Sun' : BODY_BY_ID[ahead].name], ['earth', 'Earth'], ['ahead', 'Ahead']];
-        if (ahead !== 'sun') options.push(['next', 'Next stop']);
-        controls.push(facingControl(options, facing.kind, facing.set));
-      }
-      controls.push(autoPace.control());
+      const facings = () => [
+        ['planet', ahead === 'sun' ? 'Sun' : BODY_BY_ID[ahead].name], ['earth', 'Earth'], ['ahead', 'Ahead'],
+        ...(ahead === 'sun' ? [] : [['next', 'Next stop']]),
+      ];
       return {
         name,
         type: 'Interplanetary probe · NASA/JPL',
@@ -154,7 +148,7 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
           ['Dish', '3.7 m across'],
           drawnFact(MAGNIFY),
         ],
-        controls,
+        controls: craftControls(controller, id, facing, facings, autoPace.control()),
         steps: list.map((m) => ({
           id: m.id,
           label: m.label,
@@ -172,9 +166,9 @@ export function createVoyagerScenario({ scene, camera, world, clock, controller,
       const dSun = len(truePos);
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));
       const rows = [
-        ['Mission time', jd >= voyager.launchJd ? formatElapsed(jd - voyager.launchJd) : 'Not yet launched'],
-        ['From Sun', `${formatKm(dSun)} · ${formatAu(dSun)}`],
-        ['From Earth', `${formatKm(dEarth)} · ${formatAu(dEarth)}`],
+        missionTime(jd, voyager.launchJd),
+        ['From Sun', formatDistance(dSun)],
+        ['From Earth', formatDistance(dEarth)],
         ['Signal takes', formatLightTime(dEarth)],
         ['Speed', `${voyager.speedKmS(jd).toFixed(1)} km/s`],
       ];

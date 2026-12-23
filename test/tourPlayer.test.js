@@ -21,7 +21,7 @@ function setup({ prepare = async () => {} } = {}) {
   const player = createTourPlayer({ clock, controller, world, scale, screen, sound, hooks });
   const tour = {
     name: 'Test', sound: 'test.mp3', prepare, shots: () => [shot('a'), shot('b', { lines: true, scale: 0 }), shot('c')],
-    begin: () => did.push('begin'), end: () => did.push('end'), enter: (s) => did.push(`enter ${s.id}`),
+    end: () => did.push('end'), enter: (s) => did.push(`enter ${s.id}`),
   };
   /** Plays on for so many seconds, frame by frame. */
   const run = (seconds) => { for (let i = 0; i < Math.round(seconds * 20); i++) player.update(0.05); };
@@ -31,7 +31,7 @@ function setup({ prepare = async () => {} } = {}) {
 test('it takes the clock, the camera and the scale, and shows each shot in turn', async () => {
   const { player, tour, clock, scale, controller, did, run } = setup();
   await player.play(tour);
-  assert.deepEqual(did.slice(0, 3), ['unlock', 'sound test.mp3', 'begin']);
+  assert.deepEqual(did.slice(0, 2), ['unlock', 'sound test.mp3']);
   assert.deepEqual(did.slice(-3), ['lines false', 'sharp a then b,c', 'enter a']);
   assert.ok(clock.paused && scale.target === 1 && controller.poseNow);
   run(5);
@@ -155,7 +155,7 @@ test('it can be closed while it loads, and says so when loading fails', async ()
   slow.player.stop();
   ready();
   await playing;
-  assert.ok(!slow.player.active && !slow.did.includes('begin'));
+  assert.ok(!slow.player.active && !slow.did.some((d) => d.startsWith('enter')));
 
   const warn = console.warn;
   console.warn = () => {};

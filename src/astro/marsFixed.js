@@ -4,7 +4,7 @@
 // exactly on its spot of the map.
 import { bodyOrientation } from './rotation.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { cross, len } from './vec3.js';
+import { cross, len, unit } from './vec3.js';
 
 const DEG = Math.PI / 180;
 export const MARS = { equatorialKm: BODY_BY_ID.mars.equatorialRadiusKm, polarKm: BODY_BY_ID.mars.polarRadiusKm };
@@ -24,9 +24,7 @@ export function bodyPointKm(latDeg, lonDeg, heightKm = 0) {
 /** Unit vectors up (the radial of the drawn point), east and north at a place, in the body frame. */
 export function localFrame(latDeg, lonDeg) {
   const lam = lonDeg * DEG;
-  const p = bodyPointKm(latDeg, lonDeg);
-  const r = len(p);
-  const up = p.map((x) => x / r);
+  const up = unit(bodyPointKm(latDeg, lonDeg));
   const east = [-Math.sin(lam), 0, -Math.cos(lam)];
   return { up, east, north: cross(up, east) };
 }

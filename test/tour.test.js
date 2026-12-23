@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createTimeline } from '../src/tour/timeline.js';
-import { add, directionAt, lensFor, lookingAt, lookPutting, overShoulder, placeInPicture, scaled, withTurn } from '../src/tour/pose.js';
-import { dot, len, sub, unit } from '../src/astro/vec3.js';
+import { directionAt, lensFor, lookingAt, lookPutting, overShoulder, placeInPicture, withTurn } from '../src/tour/pose.js';
+import { add, dot, len, scaled, sub, unit } from '../src/astro/vec3.js';
 import { assertClose } from './helpers.js';
 
 const near = (a, b, tol) => assertClose([a], [b], tol); // the helper compares lists
 
 const shots = [
   { id: 'a', seconds: 10, captions: [{ at: 0, text: 'one' }, { at: 6, text: 'two' }] },
-  { id: 'b', seconds: 5, captions: [{ at: 1, text: 'three' }], cutIn: false },
+  { id: 'b', seconds: 5, captions: [{ at: 1, text: 'three' }] },
   { id: 'c', seconds: 5, captions: [] },
 ];
 
@@ -23,11 +23,11 @@ test('a moment of the tour has its shot, its place in it and its caption', () =>
   assert.equal(line.at(-1).shot.id, 'a');
 });
 
-test('the picture dips to black at a cut, and not where a shot runs on', () => {
+test('the picture dips to black at every cut', () => {
   const line = createTimeline(shots);
   assert.equal(line.at(0).black, 1);
   assert.equal(line.at(5).black, 0);
-  assert.equal(line.at(10).black, 0);
+  assert.equal(line.at(10).black, 1);
   assert.equal(line.at(15).black, 1);
   assert.ok(line.at(14.8).black > 0 && line.at(14.8).black < 1);
   assert.equal(line.at(20).black, 1);

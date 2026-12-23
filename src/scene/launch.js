@@ -1,25 +1,25 @@
 import * as THREE from 'three';
-import { KM_PER_UNIT } from './units.js';
+import { KM_PER_UNIT, METRE } from './units.js';
 import { loadSpacecraftModel } from './spacecraft.js';
 import { createModelLight } from './modelShadow.js';
 import { createLaunchGround } from './launchGround.js';
-import { createLaunchSky } from './launchSky.js';
+import { AIR_KM, createLaunchSky } from './launchSky.js';
 import { createSmoke } from './launchSmoke.js';
 import { createFlame } from './launchFlame.js';
 import { ASCENT, ROCKET_M, STAND_M, boosterFall, burning, rocketFootAt } from '../astro/ascent.js';
 import { LAUNCH_GROUND, siteFrame } from '../astro/launchSite.js';
 import { eclToScene } from '../astro/frames.js';
 import { seededRandom } from '../astro/plume.js';
-import { mapHeliocentric } from '../scale.js';
+import { add } from '../astro/vec3.js';
+import { RE_KM, mapHeliocentric, smoothstep } from '../scale.js';
 
-const METRE = 1e-3 / KM_PER_UNIT; // in scene units
 const ROCKET_HALF_M = ROCKET_M / 2; // the model is centred on the middle of its length
 const BOOSTER_HALF_M = 12.95;
 const BOOSTER_OUT_M = 3.12; // a booster's axis from the core's
-const EARTH_KM = 6371;
+const EARTH_RADIUS = RE_KM / KM_PER_UNIT;
 const PUFFS = 900;
-
-const smooth = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
+const SKYLIGHT = new THREE.Color(0.62, 0.8, 1.05);
+const ID = 'launch';
 
 /** What the rocket stands on until it leaves: a steel table on a slab of concrete, in metres. */
 function createStand() {
@@ -49,18 +49,19 @@ function makePuffs() {
  * A Titan IIIE-Centaur leaving Cape Canaveral, for a guided tour: an object for
  * the world (see createWorld's addObject) that stands at the launch pad, its axes
  * east, up and south there, in metres. Everything in it follows from the time
- * since lift-off, so it can be paused and wound back.
+ * since lift-off, so it can be paused and wound back. `release()` frees it all:
+ * the pictures of the ground alone take over a hundred megabytes.
  */
-export async function createLaunch({ scene, store, id = 'launch', liftoffJd }) {
+export async function createLaunch({ scene, store, liftoffJd }) {
   const light = createModelLight(); // shared, so the boosters and the core shade each other
   const [rocketModel, boosterModel, ...maps] = await Promise.all([
     loadSpacecraftModel('models/titan', light), loadSpacecraftModel('models/titan-booster', light),
-    ...Object.values(LAUNCH_GROUND).map((g) => store.loadOne(g.path, store.roomy ? {} : { width: 2048 })),
+    ...Object.values(LAUNCH_GROUND).map((g) => store.loadGround(g.path)),
   ]);
   const textures = Object.fromEntries(Object.keys(LAUNCH_GROUND).map((name, i) => [name, maps[i]]));
 
   const group = new THREE.Group();
-  group.name = id;
+  group.name = ID;
   const site = new THREE.Group(); // metres
   site.scale.setScalar(METRE);
   group.add(site);
@@ -72,6 +73,7 @@ export async function createLaunch({ scene, store, id = 'launch', liftoffJd }) {
 
   const rocket = new THREE.Group();
   site.add(rocket);
+  rocketModel.mesh.rotation.y = Math.PI / 2; // the boosters stand north and south of the core, square to its way east
   rocket.add(rocketModel.mesh);
   const boosters = [1, -1].map((side) => {
     const hung = new THREE.Group();
@@ -101,7 +103,6 @@ export async function createLaunch({ scene, store, id = 'launch', liftoffJd }) {
   const materials = [...rocketModel.mesh.material, ...boosterModel.mesh.material];
   for (const m of materials) m.userData.own = m.color.clone();
 
-  const frame = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
   const basis = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
   const toSun = new THREE.Vector3(), eye = new THREE.Vector3(), up = new THREE.Vector3();
   let seconds = 0;
@@ -119,8 +120,8 @@ export async function createLaunch({ scene, store, id = 'launch', liftoffJd }) {
         const angle = p.b < 0.7 ? (p.side > 0 ? 0 : Math.PI) + 0.8 * (p.angle / Math.PI - 1) : p.angle;
         const size = (3.5 + 8.5 * p.c) * (0.5 + 0.8 * Math.sqrt(age));
         const y = 0.35 * size + (1.6 * p.c + 1.8 * p.a * p.b) * age;
-        put(far * Math.cos(angle), y, far * Math.sin(angle), size, 0.95 * smooth(0, 0.25, age), 0.95 * Math.exp(-2.6 * age) * (1 - p.a * 0.6), p.picture, p.turn + 0.05 * p.side * age,
-          smooth(-1, 1, 0.55 * Math.cos(angle) * Math.min(1, far / 45) + 0.9 * Math.min(1, y / 26) - 0.45 + 0.5 * (p.c - 0.5)));
+        put(far * Math.cos(angle), y, far * Math.sin(angle), size, 0.95 * smoothstep(0, 0.25, age), 0.95 * Math.exp(-2.6 * age) * (1 - p.a * 0.6), p.picture, p.turn + 0.05 * p.side * age,
+          smoothstep(-1, 1, 0.55 * Math.cos(angle) * Math.min(1, far / 45) + 0.9 * Math.min(1, y / 26) - 0.45 + 0.5 * (p.c - 0.5)));
       } else {
         // Left behind along the climb, more of it lately.
         const reach = Math.min(s, 45);
@@ -137,41 +138,38 @@ export async function createLaunch({ scene, store, id = 'launch', liftoffJd }) {
         const x = foot.x - drop * Math.sin(foot.lean) + (p.b - 0.5) * size * 0.9 + drift * 0.3;
         const y = foot.y - drop * Math.cos(foot.lean);
         if (y < 0.3 * size && s < 20) continue;
-        put(x, y, (p.c - 0.5) * size * 0.9 + p.side * 1.6, size, 0.85 * thin * smooth(0, 0.2, old), Math.exp(-3.2 * old) * thin, p.picture, p.turn + 0.1 * p.side * old, smooth(-0.5, 0.5, p.b - 0.5 + 0.3 * (p.a - 0.5)));
+        put(x, y, (p.c - 0.5) * size * 0.9 + p.side * 1.6, size, 0.85 * thin * smoothstep(0, 0.2, old), Math.exp(-3.2 * old) * thin, p.picture, p.turn + 0.1 * p.side * old, smoothstep(-0.5, 0.5, p.b - 0.5 + 0.3 * (p.a - 0.5)));
       }
     }
   }
 
   const view = {
-    id,
+    id: ID,
     body: { name: 'Titan IIIE-Centaur', color: '#ffffff' },
     group,
     hidden: true,
     pickables: [],
     modelLight: light,
     shadowCaster: { root: rocket, centre: new THREE.Vector3(), radius: 27 },
-    setTextureSet: async () => {},
     update({ sunPosUnits, camera }) {
       const shown = group.visible;
       sky.mesh.visible = shown;
       if (!shown) return;
       toSun.copy(sunPosUnits).sub(group.position).normalize();
-      up.fromArray(frame.y);
       eye.copy(camera.position).sub(group.position); // scene units from the pad
-      const heightKm = (eye.clone().addScaledVector(up, EARTH_KM / KM_PER_UNIT).length() - EARTH_KM / KM_PER_UNIT) * KM_PER_UNIT;
-      const upHere = eye.clone().addScaledVector(up, EARTH_KM / KM_PER_UNIT).normalize();
-      sky.update({ cameraPosition: camera.position, up: upHere, toSun, heightKm });
-      ground.update({ heightKm: Math.max(heightKm, 0.002), toSun });
+      up.copy(eye).addScaledVector(Y, EARTH_RADIUS); // from Earth's centre
+      const heightKm = (up.length() - EARTH_RADIUS) * KM_PER_UNIT;
+      up.normalize();
+      sky.update({ cameraPosition: camera.position, up, toSun, heightKm });
+      ground.update({ heightKm, toSun });
       eye.applyMatrix4(basis.clone().transpose()).divideScalar(METRE);
-      const s = seconds;
-      smoke.update({ write: (put) => writeSmoke(put, s), eye, camera, toSun, overGround: s < 20 });
+      smoke.update({ write: (put) => writeSmoke(put, seconds), eye, camera, toSun, overGround: seconds < 20 });
       // Light from the sky by day, and from the flames below.
-      const air = Math.exp(-heightKm / 8);
+      const air = Math.exp(-heightKm / AIR_KM);
       for (const m of materials) m.emissive.copy(m.userData.own).multiply(SKYLIGHT).multiplyScalar(0.05 + 0.3 * air);
     },
   };
   group.visible = false;
-  const SKYLIGHT = new THREE.Color(0.62, 0.8, 1.05);
 
   function pose(s) {
     const foot = rocketFootAt(s);
@@ -179,44 +177,50 @@ export async function createLaunch({ scene, store, id = 'launch', liftoffJd }) {
     // The model hangs from its middle.
     rocket.position.set(foot.x + ROCKET_HALF_M * Math.sin(foot.lean), foot.y + ROCKET_HALF_M * Math.cos(foot.lean), 0);
     rocket.rotation.set(0, 0, -foot.lean);
-    rocketModel.mesh.rotation.y = Math.PI / 2; // the boosters stand north and south of the core, square to its way east
     const height = foot.y / 1000;
     const wide = 1 + Math.min(4.5, height / 9);
     const fall = boosterFall(s);
     for (const { hung, flame, side } of boosters) {
       hung.position.set(0, -ROCKET_HALF_M + BOOSTER_HALF_M - fall.back, side * (BOOSTER_OUT_M + fall.out));
-      hung.rotation.set(side * fall.tumble, side === 1 ? -Math.PI / 2 : -Math.PI / 2, 0, 'XYZ');
+      hung.rotation.set(side * fall.tumble, -Math.PI / 2, 0);
       flame.set({ reach: 62 * (0.6 + 0.4 * burn), halfWidth: 4.2 * wide, spread: 0.34 / Math.sqrt(wide), strength: burn, seconds: s });
     }
     for (const flame of coreFlames) flame.set({ reach: 26 + 14 * core, halfWidth: 11, spread: 0.07, strength: 0.5 * core, seconds: s });
   }
 
   return {
-    id,
-    view,
     /** For the world. */
     object: {
-      id,
+      id: ID,
       view,
       radiusKm: 0.03,
       frameDistanceKm: 0.2,
       lightsItself: true,
       compute(jd, t, planets) {
         seconds = (jd - liftoffJd) * 86400;
-        const at = siteFrame(jd);
-        Object.assign(frame, { x: at.x, y: at.y, z: at.z });
-        basis.makeBasis(X.fromArray(at.x), Y.fromArray(at.y), Z.fromArray(at.z));
+        const site = siteFrame(jd);
+        basis.makeBasis(X.fromArray(site.x), Y.fromArray(site.y), Z.fromArray(site.z));
         group.quaternion.setFromRotationMatrix(basis);
         trueKm = planets.earth;
         if (group.visible) pose(seconds);
-        const earth = eclToScene(mapHeliocentric(planets.earth, t));
-        return [0, 1, 2].map((k) => earth[k] + at.offsetKm[k]);
+        return add(eclToScene(mapHeliocentric(planets.earth, t)), site.offsetKm);
       },
       trueHeliocentricKm: () => trueKm,
     },
     show(on) {
       group.visible = on;
       if (!on) sky.mesh.visible = false;
+    },
+    release() {
+      sky.mesh.removeFromParent();
+      for (const root of [group, sky.mesh]) {
+        root.traverse((o) => {
+          o.geometry?.dispose();
+          for (const m of [o.material ?? []].flat()) m.dispose();
+        });
+      }
+      smoke.release();
+      for (const { path } of Object.values(LAUNCH_GROUND)) store.release(path);
     },
   };
 }

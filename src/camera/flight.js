@@ -3,20 +3,7 @@
 // Distances are interpolated in log space with a rise in the middle, which
 // gives the "zoom out, travel, zoom in" feel on long hops.
 import { MAX_FRAME_DT } from '../astro/time.js';
-import { cross, dot, len, sub } from '../astro/vec3.js';
-
-const norm = (v) => {
-  const l = len(v);
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
-
-/** Rotate v about unit axis k by angle a (Rodrigues). */
-function rotate(v, k, a) {
-  const c = Math.cos(a), s = Math.sin(a);
-  const kxv = cross(k, v);
-  const kdv = dot(k, v);
-  return [0, 1, 2].map((i) => v[i] * c + kxv[i] * s + k[i] * kdv * (1 - c));
-}
+import { angleBetween, cross, dot, len, sub, turned, unit } from '../astro/vec3.js';
 
 export function easeInOutCubic(u) {
   return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
@@ -38,23 +25,22 @@ export function flightDistance(s, d0, d1, separation) {
 
 /** Spherical interpolation between unit vectors; opposite vectors turn about +Y. */
 export function slerpDir(a, b, s) {
-  const d = Math.min(1, Math.max(-1, dot(a, b)));
-  const theta = Math.acos(d);
+  const theta = angleBetween(a, b);
   if (theta < 1e-9) return [...a];
   let axis = cross(a, b);
   if (len(axis) < 1e-9) {
     axis = cross(a, [0, 1, 0]);
     if (len(axis) < 1e-9) axis = cross(a, [1, 0, 0]);
   }
-  return norm(rotate(a, norm(axis), theta * s));
+  return unit(turned(a, unit(axis), theta * s));
 }
 
 /** Viewing direction (from body toward camera) that shows a lit, gibbous body. */
 export function arrivalDirection(towardSun) {
-  const flat = len([towardSun[0], 0, towardSun[2]]) > 1e-9 ? norm([towardSun[0], 0, towardSun[2]]) : [1, 0, 0];
-  const h = rotate(flat, [0, 1, 0], (35 * Math.PI) / 180);
+  const flat = len([towardSun[0], 0, towardSun[2]]) > 1e-9 ? unit([towardSun[0], 0, towardSun[2]]) : [1, 0, 0];
+  const h = turned(flat, [0, 1, 0], (35 * Math.PI) / 180);
   const e = (15 * Math.PI) / 180;
-  return norm([h[0] * Math.cos(e), Math.sin(e), h[2] * Math.cos(e)]);
+  return unit([h[0] * Math.cos(e), Math.sin(e), h[2] * Math.cos(e)]);
 }
 
 /**
@@ -63,10 +49,10 @@ export function arrivalDirection(towardSun) {
  */
 export function arrivalFromSun(towardSun, pole, { fromSunDeg, latitudeDeg }) {
   const k = dot(towardSun, pole);
-  const noon = norm([0, 1, 2].map((i) => towardSun[i] - k * pole[i]));
-  const h = rotate(noon, pole, (fromSunDeg * Math.PI) / 180);
+  const noon = unit([0, 1, 2].map((i) => towardSun[i] - k * pole[i]));
+  const h = turned(noon, pole, (fromSunDeg * Math.PI) / 180);
   const e = (latitudeDeg * Math.PI) / 180;
-  return norm([0, 1, 2].map((i) => Math.cos(e) * h[i] + Math.sin(e) * pole[i]));
+  return unit([0, 1, 2].map((i) => Math.cos(e) * h[i] + Math.sin(e) * pole[i]));
 }
 
 export function createFlight({ from, toDistanceKm, toDir, separationKm }) {

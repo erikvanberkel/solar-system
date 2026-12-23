@@ -9,8 +9,7 @@
 // real ones were, so close to one the path has to be anchored to it. The passes
 // by Charon and Arrokoth, and the minutes in which Pluto hid the Sun and then
 // Earth from the spacecraft, are worked out here from finer tracks not kept.
-import { createTrack, minimize } from '../src/astro/trajectory.js';
-import { createHorizons, pack, writeTracks } from './lib/horizons.mjs';
+import { closest, createHorizons, pack, writeTracks } from './lib/horizons.mjs';
 
 const SPACECRAFT = '-98';
 const CENTERS = { sun: '500@10', earth: '500@399', jupiter: '500@599', pluto: '500@999', charon: '500@901', arrokoth: '500@2486958' };
@@ -54,15 +53,6 @@ const { vectors, dense } = createHorizons(SPACECRAFT, { timeType: 'UT', log: tru
 const track = async (center, spans) => pack(await dense(center, spans), [6, 1, 7]);
 
 /** The closest approach in a track around a body: { jd, distanceKm, speedKmS } (speed relative to the body). */
-function closestApproach(rows) {
-  const t = createTrack(rows);
-  const dist = (jd) => Math.hypot(...t.at(jd));
-  let best = t.start;
-  for (const jd of t.times) if (dist(jd) < dist(best)) best = jd;
-  const jd = minimize(dist, best - 0.02, best + 0.02);
-  return { jd: Number(jd.toFixed(6)), distanceKm: Math.round(dist(jd)), speedKmS: Number(Math.hypot(...t.state(jd).v).toFixed(2)) };
-}
-
 /**
  * When Pluto hid a body from the spacecraft: { start, end } (JD), from tracks
  * of the spacecraft around Pluto and around that body, at the same times.
@@ -90,10 +80,10 @@ for (const [name, spans] of Object.entries(SPANS)) tracks[name] = await track(CE
 
 const events = {
   launch: tracks.sun[0],
-  jupiter: closestApproach(tracks.jupiter),
-  pluto: closestApproach(tracks.pluto),
-  charon: closestApproach(await track(CENTERS.charon, [['2015-07-14 11:30', '2015-07-14 12:40', '1 m']])),
-  arrokoth: closestApproach(await track(CENTERS.arrokoth, [['2019-01-01 05:00', '2019-01-01 06:00', '1 m']])),
+  jupiter: closest(tracks.jupiter),
+  pluto: closest(tracks.pluto),
+  charon: closest(await track(CENTERS.charon, [['2015-07-14 11:30', '2015-07-14 12:40', '1 m']])),
+  arrokoth: closest(await track(CENTERS.arrokoth, [['2019-01-01 05:00', '2019-01-01 06:00', '1 m']])),
 };
 const WINDOW = ['2015-07-14 12:00', '2015-07-14 14:00', '1 m'];
 const fromPluto = await vectors(CENTERS.pluto, ...WINDOW);

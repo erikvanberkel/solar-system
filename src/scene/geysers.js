@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GEYSERS, RISING, RADIUS_KM, geyserFrame, geyserGrains } from '../astro/triton.js';
+import { createSprites, trackPictureHeight } from './sprites.js';
 import { KM_PER_UNIT } from './units.js';
 
 // Seconds a grain's whole rise and drift take on screen.
@@ -103,9 +104,7 @@ void main() {
 /** Triton's geysers; add to the moon's spin group. */
 export function createGeysers() {
   const grains = geyserGrains();
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const geometry = createSprites();
   geometry.setAttribute('grain', new THREE.InstancedBufferAttribute(grains.grain, 4));
   geometry.instanceCount = grains.count;
 
@@ -121,7 +120,6 @@ export function createGeysers() {
     sunlight: { value: 1 },
     viewportHeight: { value: 1000 },
   };
-  const buffer = new THREE.Vector2();
 
   const group = new THREE.Group();
   group.name = 'geysers';
@@ -138,10 +136,7 @@ export function createGeysers() {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false; // the shader moves the grains
     mesh.renderOrder = shadow ? 2.1 : 2.2; // over the haze
-    mesh.onBeforeRender = (renderer) => {
-      const target = renderer.getRenderTarget();
-      shared.viewportHeight.value = target ? target.height : renderer.getDrawingBufferSize(buffer).y;
-    };
+    trackPictureHeight(mesh, shared.viewportHeight);
     group.add(mesh);
   }
 

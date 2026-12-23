@@ -41,6 +41,9 @@ export function formatAu(km) {
   return `${au.toFixed(au < 0.1 ? 4 : 2)} AU`;
 }
 
+/** A distance both ways: "1.2 million km · 0.0080 AU". */
+export const formatDistance = (km) => `${formatKm(km)} · ${formatAu(km)}`;
+
 export function formatLightTime(km) {
   const s = km / LIGHT_KM_S;
   if (s < 60) return `${s.toFixed(1)} s`;

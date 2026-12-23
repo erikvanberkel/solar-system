@@ -2,14 +2,17 @@
 // long, joined by a dip to black. Pure logic: the same moment of the tour always
 // gives the same picture, so it can be paused, wound back and tested anywhere.
 
+/** What a shot is unless it says otherwise. */
+const PLAIN = { scale: 1, lines: false, bodies: [] };
 const DIP_SECONDS = 0.45; // the picture darkens this long before a cut, and brightens as long after it
 
 /**
- * `shots`: [{ seconds, captions: [{ at, text }], cutIn (false: runs on from
- * the shot before without a dip), … }]; a caption shows from `at` seconds into
- * its shot until the next one.
+ * `list`: [{ seconds, captions: [{ at, text }], … }] (all that a shot can have
+ * is told at createTourPlayer); a caption shows from `at` seconds into its shot
+ * until the next one.
  */
-export function createTimeline(shots) {
+export function createTimeline(list) {
+  const shots = list.map((s) => ({ ...PLAIN, ...s }));
   const starts = [];
   let total = 0;
   for (const s of shots) {
@@ -22,7 +25,6 @@ export function createTimeline(shots) {
     while (i > 0 && time < starts[i]) i--;
     return i;
   };
-  const dips = (i) => i === shots.length || shots[i].cutIn !== false;
 
   return {
     shots,
@@ -34,10 +36,7 @@ export function createTimeline(shots) {
       const index = indexAt(t);
       const shot = shots[index];
       const local = t - starts[index];
-      const left = shot.seconds - local;
-      let black = 0;
-      if (dips(index)) black = Math.max(black, 1 - local / DIP_SECONDS);
-      if (dips(index + 1)) black = Math.max(black, 1 - left / DIP_SECONDS);
+      const black = Math.max(0, 1 - local / DIP_SECONDS, 1 - (shot.seconds - local) / DIP_SECONDS);
       const caption = shot.captions.findLast((c) => local >= c.at)?.text ?? '';
       return { index, shot, local, u: Math.min(1, local / shot.seconds), black, caption };
     },

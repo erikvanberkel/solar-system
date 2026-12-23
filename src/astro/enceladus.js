@@ -2,7 +2,7 @@
 // Pure logic.
 import { meanAnomaly } from './moons.js';
 import { bodyDirection, seededRandom, tilted, grainArrays } from './plume.js';
-import { dot } from './vec3.js';
+import { add, angleBetween, sub, unit } from './vec3.js';
 
 const DEG = Math.PI / 180;
 export const GM_KM3_S2 = 7.21;
@@ -43,8 +43,6 @@ export const TIGER_STRIPES = [
   },
 ];
 
-const angleBetween = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
-
 /** A point `u` (0…1) of the way along a stripe, as a unit vector in the body frame. */
 function pointAlong(stripe, u) {
   const dirs = stripe.points.map(([lat, lon]) => bodyDirection(lat, lon));
@@ -53,10 +51,10 @@ function pointAlong(stripe, u) {
   let i = 0;
   while (i < lengths.length - 1 && left > lengths[i]) left -= lengths[i++];
   const f = Math.min(1, left / lengths[i]);
-  const v = dirs[i].map((x, k) => x + f * (dirs[i + 1][k] - x));
-  const l = Math.hypot(...v);
-  return v.map((x) => x / l);
+  return unit(add(dirs[i], sub(dirs[i + 1], dirs[i]), f));
 }
+
+const JETS = 100;
 
 /**
  * Jets spread along the stripes, more on the busier ones (Cassini counted about
@@ -65,12 +63,12 @@ function pointAlong(stripe, u) {
  * strength 0.25…1 }, all in the body frame. Most fire close to straight up, some
  * lean as far as 25°.
  */
-export function ventJets(count = 100, seed = 7) {
-  const random = seededRandom(seed);
+export function ventJets() {
+  const random = seededRandom(7);
   const total = TIGER_STRIPES.reduce((sum, s) => sum + s.activity, 0);
   const jets = [];
   for (const stripe of TIGER_STRIPES) {
-    const n = Math.round((count * stripe.activity) / total);
+    const n = Math.round((JETS * stripe.activity) / total);
     for (let i = 0; i < n; i++) {
       const at = pointAlong(stripe, (i + random()) / n);
       const aim = tilted(at, 25 * DEG * random() ** 2, 2 * Math.PI * random());
@@ -83,9 +81,7 @@ export function ventJets(count = 100, seed = 7) {
 /** A unit vector near `aim`, scattered by about `spread` radians. */
 function scatter(aim, spread, random) {
   const gauss = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
-  const v = aim.map((x) => x + spread * gauss());
-  const l = Math.hypot(...v);
-  return v.map((x) => x / l);
+  return unit(aim.map((x) => x + spread * gauss()));
 }
 
 /**
@@ -94,17 +90,17 @@ function scatter(aim, spread, random) {
  * than escape velocity (0.24 km/s) and would fall back; the fastest leave for
  * the E ring.
  */
-export function plumeGrains({ perJet = 220, curtain = 9000, seed = 11 } = {}) {
-  const random = seededRandom(seed);
+export function plumeGrains({ perJet = 220, curtain = 9000 } = {}) {
+  const random = seededRandom(11);
   const jets = ventJets();
   const grains = grainArrays(jets.length * perJet + curtain, GM_KM3_S2, random);
-  const add = (at, direction, speed, brightness) =>
+  const throwGrain = (at, direction, speed, brightness) =>
     grains.add(at.map((x, k) => x * AXES_KM[k]), direction.map((x) => x * speed), brightness);
   for (const jet of jets) {
     for (let i = 0; i < perJet; i++) {
       const fast = random() < 0.2;
       const speed = fast ? 0.2 + 0.2 * random() : 0.06 + 0.14 * random();
-      add(jet.at, scatter(jet.aim, 0.05, random), speed, jet.strength);
+      throwGrain(jet.at, scatter(jet.aim, 0.05, random), speed, jet.strength);
     }
   }
   const total = TIGER_STRIPES.reduce((sum, s) => sum + s.activity, 0);
@@ -114,7 +110,7 @@ export function plumeGrains({ perJet = 220, curtain = 9000, seed = 11 } = {}) {
     given += share;
     for (let j = 0; j < share; j++) {
       const at = pointAlong(stripe, random());
-      add(at, scatter(at, 0.22, random), 0.04 + 0.12 * random(), 0.35);
+      throwGrain(at, scatter(at, 0.22, random), 0.04 + 0.12 * random(), 0.35);
     }
   });
   return grains.done();

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   createJwstTrack, deployState, paceSpeed, STEPS, MOTIONS, SEPARATION_JD, currentStep, activeMotion, l2OffsetKm,
 } from '../src/astro/jwst.js';
-import { heliocentricPositions, AU_KM } from '../src/astro/ephemeris.js';
+import { heliocentricPositions } from '../src/astro/ephemeris.js';
 import { jdFromDate } from '../src/astro/time.js';
 import { len, sub, angleDeg } from './helpers.js';
 

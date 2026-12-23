@@ -3,6 +3,7 @@
 // Wikipedia's "List of natural satellites" (wikitext); and the timing the
 // elements table itself gives a moon. Pure functions.
 import { J2000_JD } from '../../src/astro/time.js';
+import { wrap360 } from './orbit-fit.mjs';
 
 const ENTITIES = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', pm: '±', times: '×' };
 
@@ -218,7 +219,6 @@ export const moonId = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').r
 /** The key the tables are matched on: the name without spaces, slashes or underscores, in lower case. */
 export const matchKey = (name) => name.replace(/[\s/_]/g, '').toLowerCase();
 
-const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 
 /** Degrees per day for a period in days, by its size; 0 when the table gives none. */
 const perDay = (periodDays) => (periodDays ? 360 / Math.abs(periodDays) : 0);

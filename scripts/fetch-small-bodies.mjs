@@ -1,9 +1,8 @@
 // Downloads the orbits of the larger asteroids and of a handful of well-known
 // comets from JPL's Small-Body Database (https://ssd-api.jpl.nasa.gov/doc/sbdb_query.html)
-// and writes data/asteroids.bin (seven numbers an asteroid, see
-// src/astro/smallBodies.js) and data/small-bodies.json (what the numbers mean,
-// the counts, and the comets). Dev tool only: the app itself never touches the
-// network.
+// and writes data/asteroids.bin (seven numbers an asteroid) and
+// data/small-bodies.json (what the numbers mean, the counts, and the comets).
+// Dev tool only: the app itself never touches the network.
 // Usage: node scripts/fetch-small-bodies.mjs
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -30,7 +29,7 @@ const GROUP_OF = {
 };
 
 // The comets, by JPL's primary designation, with how long a tail each is given at 1 AU
-// from the Sun relative to Halley's (the app's choice: see src/astro/smallBodies.js).
+// from the Sun relative to Halley's (a choice, not a measurement).
 const COMETS = [
   { pdes: '1P', id: 'halley', tail: 1, text: 'The most famous comet, back every 75 years or so and recorded since 240 BC. Edmond Halley worked out in 1705 that the comets of 1531, 1607 and 1682 were one and the same. In 1986 the Giotto probe flew within 600 km of its nucleus, a dark lump 15 km long.' },
   { pdes: '2P', id: 'encke', tail: 0.3, text: 'The comet with the shortest known period, 3.3 years, never farther out than the asteroid belt. Dust it has shed makes the Taurid meteors every autumn.' },

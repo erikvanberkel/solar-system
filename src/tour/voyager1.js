@@ -4,19 +4,19 @@
 import { ASCENT, VOYAGER_1_LIFTOFF_JD, rocketMiddleAt } from '../astro/ascent.js';
 import { clearOfGround, siteFrame, siteToScene } from '../astro/launchSite.js';
 import { AU_KM, heliocentricPositions } from '../astro/ephemeris.js';
+import { INTERSTELLAR_JD, PORTRAIT_JD } from '../astro/voyager.js';
+import { RE_KM } from '../scale.js';
 import { dateFromJd, jdFromUTC } from '../astro/time.js';
 import { eclToScene } from '../astro/frames.js';
 import { VOLCANOES, volcanoDirection } from '../astro/io.js';
-import { cross, len, sub, unit } from '../astro/vec3.js';
+import { add, cross, len, scaled, sub, turned, unit } from '../astro/vec3.js';
 import { formatDateUTC, formatKm } from '../ui/format.js';
-import { NORTH, add, ease, lookingAt, mix, mixLog, overShoulder, ramp, scaled, turned } from './pose.js';
+import { NORTH, ease, lookingAt, mix, mixLog, overShoulder, ramp } from './pose.js';
 
 const HOUR = 1 / 24;
 const DEG = Math.PI / 180;
 
 const EARTH_AND_MOON_JD = jdFromUTC(1977, 8, 18, 19); // when it was the 11.66 million km away that NASA gives for the picture
-const PALE_BLUE_DOT_JD = jdFromUTC(1990, 1, 14, 4, 48);
-const INTERSTELLAR_JD = jdFromUTC(2012, 7, 25);
 /** The slingshot is shown from this long before it to this long after. */
 export const SLINGSHOT_DAYS = 8;
 /** Where the bubble the Sun blows ends: Voyager 1 came out of it 121.6 times as far out as Earth is (NASA/JPL). */
@@ -45,11 +45,11 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
   const from = (a, b) => sub(positionKm(b), positionKm(a)); // a to b
   const towardSun = (id) => unit(scaled(positionKm(id), -1));
   const date = (jd) => formatDateUTC(dateFromJd(jd));
-  const speed = (jd) => `${voyager.speedKmS(jd).toFixed(voyager.speedKmS(jd) < 100 ? 1 : 0)} km/s`;
+  const speed = (jd) => `${voyager.speedKmS(jd).toFixed(1)} km/s`;
   const between = (a, b) => (u) => mix(a, b, u);
   const CRAFT = 'voyager1';
 
-  const interstellarJd = (u) => mix(PALE_BLUE_DOT_JD, INTERSTELLAR_JD, ramp(u, 0, 0.75)) + 365.25 * 5 * ramp(u, 0.7, 1);
+  const interstellarJd = (u) => mix(PORTRAIT_JD, INTERSTELLAR_JD, ramp(u, 0, 0.75)) + 365.25 * 5 * ramp(u, 0.7, 1);
 
   /** Slowest at the meeting itself, where it all happens. */
   const slingshotJd = (u) => jupiterJd + SLINGSHOT_DAYS * Math.sign(u - 0.5) * Math.abs(2 * u - 1) ** 1.35;
@@ -73,9 +73,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
   };
   const suns = (jd) => `${date(jd)} · ${Math.round(fromSunKm(jd) / AU_KM)} times as far from the Sun as Earth`;
 
-  const shots = [
+  return [
     {
-      id: 'liftoff', seconds: 8, scale: 1, launch: true, sky: () => 0, bodies: ['earth'],
+      id: 'liftoff', seconds: 8, launch: true, sky: () => 0, bodies: ['earth'],
       jd: (u) => afterLiftoff(liftoffS(u)),
       line: () => '5 September 1977 · 8:56 in the morning',
       note: RECONSTRUCTED,
@@ -87,7 +87,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'climb', seconds: 9, scale: 1, launch: true, sky: () => 0.25, bodies: ['earth'],
+      id: 'climb', seconds: 9, launch: true, sky: () => 0.25, bodies: ['earth'],
       jd: (u) => afterLiftoff(climbS(u)),
       line: (u) => { const s = climbS(u); return `${Math.floor(s / 60)} min ${String(Math.floor(s % 60)).padStart(2, '0')} s after lift-off`; },
       note: RECONSTRUCTED,
@@ -101,18 +101,18 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'away', seconds: 7, scale: 1, craft: true, fill: 0.3, bodies: ['earth'],
+      id: 'away', seconds: 7, craft: true, fill: 0.3, bodies: ['earth'],
       jd: between(events.launch + 0.75 * HOUR, events.launch + 1.5 * HOUR),
-      line: (u) => `${formatKm(fromEarthKm(mix(events.launch + 0.75 * HOUR, events.launch + 1.5 * HOUR, u)) - 6371)} above Earth`,
+      line: (u, jd) => `${formatKm(fromEarthKm(jd) - RE_KM)} above Earth`,
       captions: [{ at: 0.6, text: 'Two hours later, Voyager 1 is alone. It will never come back.' }],
       pose: (u, aspect) => overShoulder({
         focus: CRAFT, toFar: from(CRAFT, 'earth'), farAt: [mix(-0.55, -0.7, u), 0.16], nearAt: [mix(0.62, 0.5, u), -0.08], distance: mix(2.7, 3.4, u) * craftKm, fov: 38, aspect,
       }),
     },
     {
-      id: 'earth-and-moon', seconds: 8, scale: 1, sky: (u) => mix(1, 0.12, ramp(u, 0.15, 0.6)), bodies: ['earth', 'moon'],
+      id: 'earth-and-moon', seconds: 8, sky: (u) => mix(1, 0.12, ramp(u, 0.15, 0.6)), bodies: ['earth', 'moon'],
       jd: () => EARTH_AND_MOON_JD,
-      line: () => `${date(EARTH_AND_MOON_JD)} · ${formatKm(fromEarthKm(EARTH_AND_MOON_JD))} away`,
+      line: (u, jd) => `${date(jd)} · ${formatKm(fromEarthKm(jd))} away`,
       captions: [{ at: 0.8, text: 'It looks back… Earth and Moon, in one picture for the first time.' }],
       pose(u, aspect) {
         const back = from('earth', CRAFT), moon = from('earth', 'moon'), sight = unit(scaled(back, -1));
@@ -125,9 +125,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'route', seconds: 16, scale: 1, lines: true, bodies: ['jupiter'],
+      id: 'route', seconds: 16, lines: true, bodies: ['jupiter'],
       jd: between(events.launch + 1, jupiterJd - 25),
-      line: (u) => date(mix(events.launch + 1, jupiterJd - 25, u)),
+      line: (u, jd) => date(jd),
       captions: [
         { at: 0.8, text: 'Ahead lies Jupiter. All the way, the Sun pulls at it, bending its path.' },
         { at: 8.1, text: 'The outer planets line up like this about once in 175 years.' },
@@ -138,7 +138,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'approach', seconds: 13, scale: 1, bodies: ['jupiter'],
+      id: 'approach', seconds: 13, bodies: ['jupiter'],
       jd: between(jupiterJd - 31 * HOUR, jupiterJd - 26 * HOUR),
       line: () => date(jupiterJd - 28 * HOUR),
       captions: [
@@ -151,9 +151,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'closest', seconds: 13, scale: 1, craft: true, fill: 0.3, bodies: ['jupiter', 'io'],
+      id: 'closest', seconds: 13, craft: true, fill: 0.3, bodies: ['jupiter', 'io'],
       jd: between(jupiterJd - 2.6 * HOUR, jupiterJd + 1.7 * HOUR),
-      line: (u) => { const jd = mix(jupiterJd - 2.6 * HOUR, jupiterJd + 1.7 * HOUR, u); return `${date(jd)} · ${speed(jd)}`; },
+      line: (u, jd) => `${date(jd)} · ${speed(jd)}`,
       captions: [
         { at: 0.8, text: 'Voyager 1 sweeps past, closer than our Moon is to us.' },
         { at: 7.4, text: 'And in just a few hours, day becomes night.' },
@@ -163,7 +163,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       }),
     },
     {
-      id: 'io', seconds: 11, scale: 1, sky: () => 0.4, bodies: ['io', 'jupiter'],
+      id: 'io', seconds: 11, sky: () => 0.4, bodies: ['io', 'jupiter'],
       jd: between(jupiterJd + 2.7 * HOUR, jupiterJd + 3.1 * HOUR),
       line: (u) => `${formatKm(len(from('io', CRAFT)))} from Io`,
       captions: [
@@ -180,7 +180,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'sunset', seconds: 8, scale: 1, bodies: ['jupiter'],
+      id: 'sunset', seconds: 8, bodies: ['jupiter'],
       jd: between(jupiterJd + 4.36 * HOUR, jupiterJd + 4.66 * HOUR),
       line: () => date(jupiterJd),
       captions: [{ at: 0.8, text: 'The Sun sets behind Jupiter. For two hours, Voyager 1 flies in shadow.' }],
@@ -191,9 +191,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'slingshot', seconds: 14, scale: 1, lines: true, ownPath: true, bodies: ['jupiter'],
+      id: 'slingshot', seconds: 14, lines: true, ownPath: true, bodies: ['jupiter'],
       jd: slingshotJd,
-      line: (u) => `${date(slingshotJd(u))} · ${speed(slingshotJd(u))} round the Sun`,
+      line: (u, jd) => `${date(jd)} · ${speed(jd)} round the Sun`,
       captions: [
         { at: 0.3, text: 'The slingshot. Jupiter races round the Sun, and Voyager 1 swings close behind.' },
         { at: 7.45, text: 'Flung on, from 13 to 24 km a second… without fuel.' },
@@ -208,7 +208,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'titan', seconds: 7, scale: 1, bodies: ['titan', 'saturn'],
+      id: 'titan', seconds: 7, bodies: ['titan', 'saturn'],
       jd: between(saturnJd - 18.7 * HOUR, saturnJd - 18.3 * HOUR),
       line: () => date(saturnJd - 18 * HOUR),
       captions: [{ at: 0.6, text: 'Saturn’s moon Titan. To see it, the team gave up Pluto.' }],
@@ -218,9 +218,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'rings', seconds: 10, scale: 1, craft: true, fill: 0.15, bodies: ['saturn'],
+      id: 'rings', seconds: 10, craft: true, fill: 0.15, bodies: ['saturn'],
       jd: between(saturnJd - 3.6 * HOUR, saturnJd - 0.7 * HOUR),
-      line: (u) => { const jd = mix(saturnJd - 3.6 * HOUR, saturnJd - 0.7 * HOUR, u); return `${date(jd)} · ${speed(jd)}`; },
+      line: (u, jd) => `${date(jd)} · ${speed(jd)}`,
       captions: [
         { at: 0.7, text: 'And then, down. Beneath the rings of Saturn.' },
         { at: 5.6, text: 'Here, there is only the light that filters through.' },
@@ -230,7 +230,7 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       }),
     },
     {
-      id: 'crescent', seconds: 13, scale: 1, bodies: ['saturn'],
+      id: 'crescent', seconds: 13, bodies: ['saturn'],
       jd: between(saturnJd + 30 * HOUR, saturnJd + 33 * HOUR),
       line: () => date(saturnJd + 31 * HOUR),
       captions: [
@@ -243,9 +243,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'upward', seconds: 12, scale: 1, lines: true, bodies: [],
-      jd: between(saturnJd + 10, PALE_BLUE_DOT_JD),
-      line: (u) => suns(mix(saturnJd + 10, PALE_BLUE_DOT_JD, u)),
+      id: 'upward', seconds: 12, lines: true,
+      jd: between(saturnJd + 10, PORTRAIT_JD),
+      line: (u, jd) => suns(jd),
       captions: [
         { at: 0.8, text: 'Saturn bends its path upward, out of the plane of the planets.' },
         { at: 6.8, text: 'There is nothing left to visit. Only distance.' },
@@ -257,9 +257,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'pale-blue-dot', seconds: 12, scale: 1, dots: true, sky: (u) => mix(1, 0.05, ramp(u, 0.3, 0.55)), bodies: [],
-      jd: () => PALE_BLUE_DOT_JD,
-      line: () => `${date(PALE_BLUE_DOT_JD)} · ${(fromEarthKm(PALE_BLUE_DOT_JD) / 1e9).toFixed(0)} billion km from home`,
+      id: 'pale-blue-dot', seconds: 12, dots: true, sky: (u) => mix(1, 0.05, ramp(u, 0.3, 0.55)),
+      jd: () => PORTRAIT_JD,
+      line: (u, jd) => `${date(jd)} · ${(fromEarthKm(jd) / 1e9).toFixed(0)} billion km from home`,
       captions: [
         { at: 0.7, text: 'One last time, it turns to look back.' },
         { at: 5.5, text: 'That speck… is Earth. Everyone you have ever heard of lived there.' },
@@ -276,9 +276,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'interstellar', seconds: 9, scale: 1, lines: true, bubble: (u) => ramp(u, 0.12, 0.5), bodies: [],
+      id: 'interstellar', seconds: 9, lines: true, bubble: (u) => ramp(u, 0.12, 0.5),
       jd: interstellarJd,
-      line: (u) => suns(interstellarJd(u)),
+      line: (u, jd) => suns(jd),
       note: 'The bubble’s edge is drawn as a ball; its true shape is not known.',
       captions: [{ at: 0.8, text: 'In 2012, it leaves the Sun’s bubble… the first spacecraft between the stars.' }],
       pose(u, aspect) {
@@ -288,9 +288,9 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       },
     },
     {
-      id: 'today', seconds: 10, scale: 1, craft: true, fill: 0.4, bodies: [],
+      id: 'today', seconds: 10, craft: true, fill: 0.4,
       jd: between(nowJd - 0.01, nowJd),
-      line: () => `Today · ${(fromEarthKm(nowJd) / 1e9).toFixed(1)} billion km from Earth`,
+      line: (u, jd) => `Today · ${(fromEarthKm(jd) / 1e9).toFixed(1)} billion km from Earth`,
       captions: [
         { at: 0.8, text: 'Today, even light takes about a day to reach it.' },
         { at: 5.75, text: 'And still… Voyager 1 calls home.' },
@@ -300,5 +300,4 @@ export function voyager1Shots({ voyager, positionKm, moonPlace, craftKm, nowJd }
       }),
     },
   ];
-  return shots.map((s) => ({ lines: false, ...s }));
 }

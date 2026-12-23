@@ -17,3 +17,6 @@ export function showOverlays(camera, on) {
   if (on) camera.layers.enable(OVERLAY_LAYER);
   else camera.layers.disable(OVERLAY_LAYER);
 }
+
+/** Whether the camera draws them now: if not, a line need not be worked out. */
+export const overlaysShown = (camera) => camera.layers.isEnabled(OVERLAY_LAYER);

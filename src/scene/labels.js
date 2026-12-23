@@ -91,11 +91,9 @@ export function createLabels(container, world, { onPick, canvas }) {
     },
     /** Labels something added to the world after start-up. */
     add,
-    update(camera, focusId) {
+    /** `widthPx` and `heightPx`: the size of the view. */
+    update({ camera, focusId, widthPx, heightPx }) {
       if (!visible) return;
-      // Read once, before any tag is changed: reading them after a change would make the page lay itself out again.
-      const w = container.clientWidth;
-      const h = container.clientHeight;
       const focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
       const focusPos = world.views.get(focusId)?.group.position;
       // A focus standing on a body (a rover on Mars): the body hides the names behind it, and its own.
@@ -110,7 +108,7 @@ export function createLabels(container, world, { onPick, canvas }) {
         }
         const pos = world.views.get(id).group.position;
         const dist = camera.position.distanceTo(pos);
-        const rpx = screenRadiusPx(world.radiusKm(id) / KM_PER_UNIT, dist, camera.fov, h);
+        const rpx = screenRadiusPx(world.radiusKm(id) / KM_PER_UNIT, dist, camera.fov, heightPx);
         let show = fitTag(obj, rpx);
         if (show && id !== focusId) show = !hiddenBehind(pos, camera.position, ORIGIN, focusRadius); // the focus sits at the origin
         if (show && ground && id !== focusId) show = id !== ground && !hiddenBehind(pos, camera.position, groundPos, groundRadius);
@@ -124,7 +122,7 @@ export function createLabels(container, world, { onPick, canvas }) {
             focusToPlanetKm: focusPos ? focusPos.distanceTo(planetPos) * KM_PER_UNIT : Infinity,
             moonToPlanetKm: pos.distanceTo(planetPos) * KM_PER_UNIT,
           });
-          if (show) show = screenGapPx(pos, planetPos, camera, w, h) >= MOON_MIN_SEPARATION_PX;
+          if (show) show = screenGapPx(pos, planetPos, camera, widthPx, heightPx) >= MOON_MIN_SEPARATION_PX;
         }
         obj.visible = show;
       }

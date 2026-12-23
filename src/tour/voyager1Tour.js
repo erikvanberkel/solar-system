@@ -63,12 +63,12 @@ function createSlingshotPath(around, color, widthPx, positionKm) {
 /**
  * Voyager 1's guided tour, for createTourPlayer: the shots, and the scenery only
  * they need (the rocket and its launch site, the planets as points of light),
- * made when the tour first plays. `flight()` and `craft()` give the scenario's
- * flight and craft (see createVoyager and addCraft); `begin` and `end` are the
- * scenario's own: it lets go of the clock, and takes the view back.
+ * made when the tour first plays (the launch each time: it takes too much memory
+ * to keep). `flight()` and `craft()` give the scenario's flight and craft (see
+ * createVoyager and addCraft); `end` is the scenario's own way of taking the view back.
  */
-export function createVoyager1Tour({ scene, world, store, clock, flight, craft, begin, end }) {
-  let launch = null;
+export function createVoyager1Tour({ scene, world, store, clock, flight, craft, end }) {
+  let launch = null; // while the tour runs
   let loading = null; // the launch, on its way
   let dots = null;
   let paths = [];
@@ -91,6 +91,7 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
 
   return {
     name: 'Voyager 1: a guided tour',
+    minutes: 3,
     sound: 'sounds/voyager1-tour.mp3', // made by scripts/build-tour-sound.py
     async prepare() {
       if (launch) return;
@@ -99,6 +100,7 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
       if (launch) return; // closed and played again meanwhile: the other play has set it up
       launch = made;
       world.addObject(launch.object);
+      if (dots) return; // the rest is there from the last time
       const { jd } = flight().events.jupiter;
       paths = [
         createSlingshotPath(jd, '#ffd27d', 2.2, (at) => eclToScene(flight().positionKm(at))),
@@ -112,7 +114,6 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
     shots: () => voyager1Shots({
       voyager: flight(), positionKm: world.positionKm, moonPlace: (id, place) => bodyToScene(place, sceneBasis(bodyOrientation(id, clock.jd))), craftKm: craft().view.radiusKm, nowJd: jdFromDate(new Date()),
     }),
-    begin,
     enter: stage,
     /** Each frame, once everything stands where it will be drawn. */
     place(originKm, { shot, u }) {
@@ -123,6 +124,9 @@ export function createVoyager1Tour({ scene, world, store, clock, flight, craft, 
     end() {
       stage({ craft: true, lines: true });
       end();
+      world.removeObject(launch.object.id);
+      launch.release();
+      launch = null;
     },
   };
 }

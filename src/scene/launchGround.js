@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import { AIR_GLSL } from './launchSky.js';
+import { gridTriangles } from '../astro/craterGround.js';
 import { LAUNCH_GROUND, LAUNCH_SITE, fromSiteKm } from '../astro/launchSite.js';
 
 const AROUND = 128;
 const RINGS = 96;
 const NEAR_DEG = 0.0002; // the first ring, some 20 m out
-const FAR_DEG = 10;
+/** Half a picture's width and height, in degrees. */
+const half = ({ bounds }) => new THREE.Vector2((bounds.east - bounds.west) / 2, (bounds.north - bounds.south) / 2);
+const FAR_DEG = half(LAUNCH_GROUND.region).y;
 
 const VERTEX = /* glsl */ `
 #include <common>
@@ -27,9 +30,9 @@ const FRAGMENT = /* glsl */ `
 uniform sampler2D region;
 uniform sampler2D cape;
 uniform sampler2D pad;
-uniform vec4 regionBox;   // half its height and width in degrees, for each picture
-uniform vec4 capeBox;
-uniform vec4 padBox;
+uniform vec2 regionBox;   // half its width and height in degrees, for each picture
+uniform vec2 capeBox;
+uniform vec2 padBox;
 uniform float heightKm;
 uniform vec3 toSun;
 varying vec2 vPlace;      // degrees east and north of the pad
@@ -39,7 +42,7 @@ float edge(vec2 at, float soft) { vec2 a = smoothstep(vec2(1.0), vec2(1.0 - soft
 vec2 uvOf(vec2 at) { return at * 0.5 + 0.5; }
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 r = vPlace / regionBox.xy, c = vPlace / capeBox.xy, p = vPlace / padBox.xy;
+  vec2 r = vPlace / regionBox, c = vPlace / capeBox, p = vPlace / padBox;
   // The satellite sees through more air than the aeroplane: a little darker and less blue to match.
   vec3 col = max(texture2D(region, uvOf(r)).rgb - vec3(0.004, 0.006, 0.012), 0.0) * vec3(1.15, 1.1, 0.95);
   vec3 capeCol = texture2D(cape, uvOf(c)).rgb;
@@ -50,14 +53,12 @@ void main() {
   // Through the air between here and the camera.
   float away = distance(cameraPosition, vWorld) * 1000.0;
   float h = max(heightKm, 0.002);
-  float air = away * (1.0 - exp(-h / 8.0)) / h;
+  float air = away * (1.0 - exp(-h / AIR_KM)) / h;
   vec3 left = throughAir(air);
   float toward = max(dot(normalize(vWorld - cameraPosition), toSun), 0.0);
-  gl_FragColor = vec4(col * left + AIR_LIGHT * (0.72 + 0.28 * toward * toward) * (1.0 - left), edge(r, 0.12));
+  gl_FragColor = vec4(col * left + airGlow(1.0 - left, toward), edge(r, 0.12));
 }
 `;
-
-const half = ({ bounds }) => new THREE.Vector4((bounds.east - bounds.west) / 2, (bounds.north - bounds.south) / 2, 0, 0);
 
 /**
  * The ground round the launch site, laid over the globe: rings of points out to
@@ -65,7 +66,7 @@ const half = ({ bounds }) => new THREE.Vector4((bounds.east - bounds.west) / 2, 
  * (see LAUNCH_GROUND). Its axes are the site's, in km.
  */
 export function createLaunchGround(textures) {
-  const positions = [], places = [], index = [];
+  const positions = [], places = [];
   for (let i = 0; i <= RINGS; i++) {
     const deg = i === 0 ? 0 : NEAR_DEG * (FAR_DEG * 1.41 / NEAR_DEG) ** ((i - 1) / (RINGS - 1));
     for (let k = 0; k <= AROUND; k++) {
@@ -79,14 +80,10 @@ export function createLaunchGround(textures) {
       places.push(east, north);
     }
   }
-  const row = AROUND + 1;
-  for (let i = 0; i < RINGS; i++) {
-    for (let k = 0; k < AROUND; k++) index.push(i * row + k, (i + 1) * row + k, i * row + k + 1, i * row + k + 1, (i + 1) * row + k, (i + 1) * row + k + 1);
-  }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('place', new THREE.Float32BufferAttribute(places, 2));
-  geometry.setIndex(index);
+  geometry.setIndex(new THREE.BufferAttribute(gridTriangles(AROUND + 1, RINGS + 1), 1));
   const uniforms = {
     region: { value: textures.region }, cape: { value: textures.cape }, pad: { value: textures.pad },
     regionBox: { value: half(LAUNCH_GROUND.region) }, capeBox: { value: half(LAUNCH_GROUND.cape) }, padBox: { value: half(LAUNCH_GROUND.pad) },

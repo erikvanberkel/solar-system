@@ -1,9 +1,9 @@
 // Launch Complex 41 at Cape Canaveral, where both Voyagers left from: where it
 // is, and the pictures of the ground round it (scripts/fetch-launch-ground.mjs).
-import { bodyOrientation, sceneBasis } from './rotation.js';
-import { surfacePointKm } from './earthFixed.js';
+import { bodyToScene } from './rotation.js';
+import { earthFixedBasis, surfacePointKm } from './earthFixed.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { cross, dot, len, sub, unit } from './vec3.js';
+import { add, cross, dot, len, scaled, sub, unit } from './vec3.js';
 
 export const LAUNCH_SITE = { lat: 28.5834, lon: -80.583 };
 
@@ -19,8 +19,7 @@ export const LAUNCH_GROUND = {
 };
 
 const DEG = Math.PI / 180;
-const add = (a, b, k) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
-const { equatorialRadiusKm: RE, polarRadiusKm: RP } = BODY_BY_ID.earth;
+const { equatorialRadiusKm: RE, polarRadiusKm: RP, radiusKm: EARTH_KM } = BODY_BY_ID.earth;
 
 /** Earth's axes in the frame of the site: x east, y up, z south, as they always are there. */
 const FIXED = { meridian: [1, 0, 0], east: [0, 1, 0], pole: [0, 0, 1] };
@@ -45,17 +44,13 @@ export function fromSiteKm(lat, lon, liftKm = 0) {
 
 /** The site at jd in the scene's axes: `offsetKm` from Earth's centre, and the unit vectors `x` (east), `y` (up) and `z` (south). */
 export function siteFrame(jd) {
-  const b = sceneBasis(bodyOrientation('earth', jd));
-  const basis = { meridian: b.x, east: b.z.map((c) => -c), pole: b.y };
+  const basis = earthFixedBasis(jd);
   return { offsetKm: surfacePointKm(LAUNCH_SITE.lat, LAUNCH_SITE.lon, basis), ...axesAt(basis) };
 }
 
 /** A place in metres east, up and south of the site, as km from it in the scene's axes. */
-export const siteToScene = (frame, [east, high, south]) => (
-  [0, 1, 2].map((k) => (east * frame.x[k] + high * frame.y[k] + south * frame.z[k]) / 1000)
-);
+export const siteToScene = (frame, place) => bodyToScene(place, frame).map((m) => m / 1000);
 
-const EARTH_KM = 6371;
 const CLEAR_KM = 0.003;
 
 /** How high over the ground a place is, given as km from the site in the scene's axes. */
@@ -66,5 +61,5 @@ export function clearOfGround(frame, at) {
   const high = heightKm(frame, at);
   if (high >= CLEAR_KM) return at;
   const lift = (EARTH_KM + CLEAR_KM) / (EARTH_KM + high);
-  return add(add(at, frame.y, EARTH_KM).map((c) => c * lift), frame.y, -EARTH_KM);
+  return add(scaled(add(at, frame.y, EARTH_KM), lift), frame.y, -EARTH_KM);
 }

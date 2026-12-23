@@ -24,15 +24,16 @@ export function createModel(materials) {
    * Surfaces of revolution round the y axis, in `around` segments. The profile
    * is a list of [material, outline], an outline being [radius, height] points,
    * bottom to top. Each segment of it gets its own rings, so edges stay sharp.
+   * `[dx, dz]` moves the axis sideways, for an engine beside the middle.
    */
-  function revolve(profile, around) {
+  function revolve(profile, around, [dx, dz] = [0, 0]) {
     for (const [material, outline] of profile) {
       for (let s = 1; s < outline.length; s++) {
         const [r1, y1] = outline[s - 1], [r2, y2] = outline[s];
         const nr = y2 - y1, ny = -(r2 - r1); // outward, as the outline climbs with the axis on its left
         const ring = (r, y) => Array.from({ length: around + 1 }, (_, k) => {
           const a = (2 * Math.PI * k) / around;
-          return vertex([r * Math.cos(a), y, r * Math.sin(a)], [nr * Math.cos(a), ny, nr * Math.sin(a)]);
+          return vertex([dx + r * Math.cos(a), y, dz + r * Math.sin(a)], [nr * Math.cos(a), ny, nr * Math.sin(a)]);
         });
         const lo = ring(r1, y1), hi = ring(r2, y2);
         for (let k = 0; k < around; k++) byMaterial[material].push(lo[k], hi[k], lo[k + 1], lo[k + 1], hi[k], hi[k + 1]);

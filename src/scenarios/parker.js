@@ -5,11 +5,11 @@ import { jdFromDate } from '../astro/time.js';
 import { len, sub } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
-import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
+import { formatKm, formatLightTime, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps,
-  createFacing, createJump, drawnFact, LEAVING_EARTH,
+  craftControls, milestoneSteps,
+  createFacing, createJump, missionTime, drawnFact, LEAVING_EARTH,
 } from './common.js';
 
 const ID = 'parker';
@@ -120,9 +120,6 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, ID, facing.lookDir)];
-      if (controller.firstPerson) controls.push(facingControl(FACING, facing.kind, facing.set));
-      controls.push(autoPace.control());
       return {
         name: NAME,
         type: 'Solar probe · NASA / Johns Hopkins APL',
@@ -133,7 +130,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
           ['Heat shield', '2.3 m · 11.4 cm thick'],
           drawnFact(MAGNIFY),
         ],
-        controls,
+        controls: craftControls(controller, ID, facing, () => FACING, autoPace.control()),
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, BACKDROP[m.id])),
         description: current
           ? current.text
@@ -148,7 +145,7 @@ export function createParkerScenario({ scene, camera, world, clock, controller, 
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));
       const light = sunlightFactor(dSun);
       const rows = [
-        ['Mission time', jd >= parker.launchJd ? formatElapsed(jd - parker.launchJd) : 'Not yet launched'],
+        missionTime(jd, parker.launchJd),
         ['From Sun', formatKm(dSun)],
         ['Speed', `${parker.speedKmS(jd).toFixed(1)} km/s`],
         ['Sunlight', `${light < 10 ? light.toFixed(1) : Math.round(light)}× Earth's`],

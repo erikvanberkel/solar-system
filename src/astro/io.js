@@ -51,8 +51,8 @@ const WIDEST = 50 * DEG; // from straight up
  * nearly one speed in a wide cone, so their arcs outline an umbrella, as Io's
  * plumes do; a few straight up make the central column.
  */
-export function plumeGrains({ perPlume = 2600, seed = 5 } = {}) {
-  const random = seededRandom(seed);
+export function plumeGrains({ perPlume = 2600 } = {}) {
+  const random = seededRandom(5);
   const erupting = VOLCANOES.filter((v) => v.plume);
   const grains = grainArrays(erupting.length * perPlume, GM_KM3_S2, random);
   for (const volcano of erupting) {

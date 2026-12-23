@@ -165,6 +165,12 @@ export function createWorld(scene, store) {
       posKm.set(object.id, object.compute(jdNow, world.t, helio));
     },
 
+    /** Takes such a thing away again. */
+    removeObject(id) {
+      views.get(id).group.removeFromParent();
+      for (const kept of [objects, views, posKm]) kept.delete(id);
+    },
+
     /** How a planet's moons are shown now: a moon's offset from it (km) to heliocentric ecliptic km (see moonMapper). */
     moonMapper: mapperFor,
 

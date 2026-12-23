@@ -1,6 +1,6 @@
 // Framing for first-person views: which way to look so that something stays
 // in the picture without being stared at.
-import { dot, unit } from '../astro/vec3.js';
+import { angleBetween, dot, unit } from '../astro/vec3.js';
 
 /**
  * Half-angle (radians) of the widest cone round the line of sight that fits
@@ -29,7 +29,7 @@ export function lookKeepingInView(ahead, target, camera) {
  * vectors.
  */
 export function keepInView(ahead, target, maxAngle) {
-  const angle = Math.acos(Math.max(-1, Math.min(1, dot(ahead, target))));
+  const angle = angleBetween(ahead, target);
   if (angle <= maxAngle) return ahead;
   if (Math.PI - angle < 1e-6) {
     // Straight behind: any way round will do; turn over the top.

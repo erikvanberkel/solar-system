@@ -38,10 +38,10 @@ function positionKm(id) {
   const earth = eclToScene(trueKm('earth')), { offsetKm } = siteFrame(jd);
   return earth.map((x, k) => x + offsetKm[k]);
 }
-const shots = voyager1Shots({
+const line = createTimeline(voyager1Shots({
   voyager, positionKm, craftKm: CRAFT_KM, nowJd: NOW, moonPlace: (id, place) => bodyToScene(place, sceneBasis(bodyOrientation(id, jd))),
-});
-const line = createTimeline(shots);
+}));
+const { shots } = line;
 const shot = (id) => shots.find((s) => s.id === id);
 
 /** Every pose of a shot, sampled: fn(pose, u). */

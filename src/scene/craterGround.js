@@ -8,7 +8,6 @@ import {
   createGroundHeights, gridSampler, gridPositions, gridTriangles, gridEdge, circleDeg, distanceKm,
 } from '../astro/craterGround.js';
 
-const SMALL_PICTURE_PX = 2048; // the ground pictures, on a device short of memory
 const PATCH_SKIRT_KM = 0.05; // hangs from the patch's edge, over any crack between it and the ring
 const RING_SKIRT_KM = 0.2; // hangs from the ring's edge, over the globe's sag between its corners
 const RING_EDGE_POINTS = 720;
@@ -63,6 +62,9 @@ function skirtGeometry(points, centreKm, dropKm) {
 // The share of the sunlight that Mars's dusty sky still sheds into a shadow on the ground.
 const SKYLIGHT = 0.3;
 
+/** The pictures of a crater's patch and ring, for this device. */
+const picturesOf = ({ patch, ring }, store) => [store.roomy ? patch.picture.hi : patch.picture.lo, ring.picture];
+
 /** A grid with every other row and column left out. */
 const halved = (grid) => ({ ...grid, cols: (grid.cols + 1) / 2, rows: (grid.rows + 1) / 2 });
 
@@ -71,21 +73,21 @@ const halved = (grid) => ({ ...grid, cols: (grid.cols + 1) / 2, rows: (grid.rows
  * rover's drive and a coarser ring out past the crater's rim, both at their true
  * heights on the drawn globe. `header` and `heights` are the bundled ground (see
  * src/astro/craterGround.js). Returns:
- *  - `group`: to be added to Mars's spin group once `load()` has resolved;
+ *  - `group`: to be added to Mars's spin group;
  *  - `hole`: the hole to cut in the globe for it (view.setHole in mars.js);
  *  - `heightM(lat, lon)`: the ground's height, metres above Mars's mean level;
  *  - `patchCentreKm`: the group's place in Mars's body frame;
  *  - `release()`: frees the meshes and the pictures.
- * A device short of memory gets the smaller picture and every other height.
+ * `maps` are its pictures, as `picturesOf` names them. A device short of memory
+ * gets the smaller picture and every other height.
  * `light`, if given, is the light of the rover that stands on the patch (see
  * createModelLight): its shadow falls on the ground.
  */
-function createCraterGround({ store, header, heights, light = null }) {
+function createCraterGround({ store, header, heights, maps: [patchMap, ringMap], light = null }) {
   const { patch, ring } = header;
   const ground = createGroundHeights(header, heights);
   const ringHeightM = gridSampler(ring, heights, patch.cols * patch.rows);
   const small = !store.roomy;
-  const patchPicture = small ? patch.picture.lo : patch.picture.hi;
 
   const centreDeg = [(patch.latDeg[0] + patch.latDeg[1]) / 2, (patch.lonDeg[0] + patch.lonDeg[1]) / 2];
   const patchCentreKm = bodyPointKm(...centreDeg, ground.heightM(...centreDeg) / 1000);
@@ -110,58 +112,52 @@ function createCraterGround({ store, header, heights, light = null }) {
     }));
   }
 
-  async function load() {
-    const size = small ? { width: SMALL_PICTURE_PX } : {};
-    const [patchMap, ringMap] = await Promise.all([store.loadOne(patchPicture, size), store.loadOne(ring.picture, size)]);
+  // The patch, and a skirt round its edge.
+  const patchGrid = small ? halved(patch) : patch;
+  const patchMaterial = new THREE.MeshStandardMaterial({ map: patchMap, roughness: 1, metalness: 0 });
+  if (light) addModelLight(patchMaterial, light, { sunlight: false, skylight: SKYLIGHT });
+  const patchGeometry = gridGeometry(patchGrid, ground.heightM, patchCentreKm);
+  mesh(patchGeometry, patchMaterial);
+  mesh(skirtGeometry(edgePoints(patchGrid, patchGeometry), patchCentreKm, PATCH_SKIRT_KM), patchMaterial);
 
-    // The patch, and a skirt round its edge.
-    const patchGrid = small ? halved(patch) : patch;
-    const patchMaterial = new THREE.MeshStandardMaterial({ map: patchMap, roughness: 1, metalness: 0 });
-    if (light) addModelLight(patchMaterial, light, { sunlight: false, skylight: SKYLIGHT });
-    const patchGeometry = gridGeometry(patchGrid, ground.heightM, patchCentreKm);
-    mesh(patchGeometry, patchMaterial);
-    mesh(skirtGeometry(edgePoints(patchGrid, patchGeometry), patchCentreKm, PATCH_SKIRT_KM), patchMaterial);
-
-    // The ring, cut to a circle: beyond it the globe shows.
-    const ringGrid = small ? halved(ring) : ring;
-    const ringMaterial = new THREE.MeshStandardMaterial({ map: ringMap, roughness: 1, metalness: 0 });
-    addShaderPatch(ringMaterial, 'ringEdge', (shader) => {
-      shader.uniforms.ringRadiusKm = { value: ring.radiusKm };
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float fromCentreKm;\nvarying float vFromCentreKm;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFromCentreKm = fromCentreKm;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float ringRadiusKm;\nvarying float vFromCentreKm;')
-        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vFromCentreKm > ringRadiusKm) discard;');
-    });
-    const ringGeometry = gridGeometry(ringGrid, ringHeightM, patchCentreKm);
-    const fromCentreKm = new Float32Array(ringGrid.cols * ringGrid.rows);
-    const [s, n] = ring.latDeg, [w, e] = ring.lonDeg;
-    for (let r = 0, i = 0; r < ringGrid.rows; r++) {
-      const lat = n - ((n - s) * r) / (ringGrid.rows - 1);
-      for (let c = 0; c < ringGrid.cols; c++) {
-        fromCentreKm[i++] = distanceKm(ring.centreDeg[0], ring.centreDeg[1], lat, w + ((e - w) * c) / (ringGrid.cols - 1));
-      }
+  // The ring, cut to a circle: beyond it the globe shows.
+  const ringGrid = small ? halved(ring) : ring;
+  const ringMaterial = new THREE.MeshStandardMaterial({ map: ringMap, roughness: 1, metalness: 0 });
+  addShaderPatch(ringMaterial, 'ringEdge', (shader) => {
+    shader.uniforms.ringRadiusKm = { value: ring.radiusKm };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float fromCentreKm;\nvarying float vFromCentreKm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFromCentreKm = fromCentreKm;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float ringRadiusKm;\nvarying float vFromCentreKm;')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vFromCentreKm > ringRadiusKm) discard;');
+  });
+  const ringGeometry = gridGeometry(ringGrid, ringHeightM, patchCentreKm);
+  const fromCentreKm = new Float32Array(ringGrid.cols * ringGrid.rows);
+  const [s, n] = ring.latDeg, [w, e] = ring.lonDeg;
+  for (let r = 0, i = 0; r < ringGrid.rows; r++) {
+    const lat = n - ((n - s) * r) / (ringGrid.rows - 1);
+    for (let c = 0; c < ringGrid.cols; c++) {
+      fromCentreKm[i++] = distanceKm(ring.centreDeg[0], ring.centreDeg[1], lat, w + ((e - w) * c) / (ringGrid.cols - 1));
     }
-    ringGeometry.setAttribute('fromCentreKm', new THREE.BufferAttribute(fromCentreKm, 1));
-    mesh(ringGeometry, ringMaterial);
-
-    // A skirt round the ring's circle, at the globe's level there. (It has no distances from the centre: none of it is cut.)
-    const circle = circleDeg(ring.centreDeg, ring.radiusKm, RING_EDGE_POINTS).map(([lat, lon]) => ({
-      p: bodyPointKm(lat, lon).map((x, k) => x - patchCentreKm[k]),
-      uv: [(lon - w) / (e - w), (lat - s) / (n - s)],
-    }));
-    mesh(skirtGeometry(circle, patchCentreKm, RING_SKIRT_KM), ringMaterial);
-
-    disposables.push(patchMaterial, ringMaterial);
   }
+  ringGeometry.setAttribute('fromCentreKm', new THREE.BufferAttribute(fromCentreKm, 1));
+  mesh(ringGeometry, ringMaterial);
+
+  // A skirt round the ring's circle, at the globe's level there. (It has no distances from the centre: none of it is cut.)
+  const circle = circleDeg(ring.centreDeg, ring.radiusKm, RING_EDGE_POINTS).map(([lat, lon]) => ({
+    p: bodyPointKm(lat, lon).map((x, k) => x - patchCentreKm[k]),
+    uv: [(lon - w) / (e - w), (lat - s) / (n - s)],
+  }));
+  mesh(skirtGeometry(circle, patchCentreKm, RING_SKIRT_KM), ringMaterial);
+
+  disposables.push(patchMaterial, ringMaterial);
 
   function release() {
     group.removeFromParent();
     group.clear();
     for (const d of disposables.splice(0)) d.dispose();
-    store.release(patchPicture);
-    store.release(ring.picture);
+    for (const path of picturesOf(header, store)) store.release(path);
   }
 
   return {
@@ -169,14 +165,15 @@ function createCraterGround({ store, header, heights, light = null }) {
     hole: capFor(ring.centreDeg[0], ring.centreDeg[1], ring.radiusKm),
     heightM: ground.heightM,
     patchCentreKm,
-    load,
     release,
   };
 }
 
-/** The bundled ground of a crater ('gale', 'jezero'), read and ready to load; `light` as for createCraterGround. */
+/** The bundled ground of a crater ('gale', 'jezero'); `light` as for createCraterGround. */
 export async function fetchCraterGround(store, crater, light = null) {
   const header = await fetchJson(`data/ground/${crater}.json`);
-  const bytes = await (await fetchOk(`data/${header.heights}`)).arrayBuffer();
-  return createCraterGround({ store, header, heights: new Int16Array(bytes), light });
+  const [bytes, ...maps] = await Promise.all([
+    fetchOk(`data/${header.heights}`).then((res) => res.arrayBuffer()), ...picturesOf(header, store).map(store.loadGround),
+  ]);
+  return createCraterGround({ store, header, heights: new Int16Array(bytes), maps, light });
 }

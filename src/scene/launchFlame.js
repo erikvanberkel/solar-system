@@ -54,7 +54,7 @@ void main() {
 }
 `;
 
-/** A rocket's flame, from its own origin down its -Y axis, in metres; `look` as the shader's uniforms. */
+/** A rocket's flame, from its own origin down its -Y axis, in metres; how it looks as the shader's uniforms. */
 export function createFlame({ core, fringe, flicker, falloff }) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
@@ -71,9 +71,10 @@ export function createFlame({ core, fringe, flicker, falloff }) {
   mesh.renderOrder = 4;
   return {
     mesh,
-    set({ reach, halfWidth, spread, strength, seconds }) {
-      mesh.visible = strength > 0.001;
-      Object.entries({ reach, halfWidth, spread, strength, seconds }).forEach(([k, v]) => { uniforms[k].value = v; });
+    /** `now`: { reach, halfWidth, spread, strength, seconds }, as the shader's uniforms. */
+    set(now) {
+      mesh.visible = now.strength > 0.001;
+      for (const k in now) uniforms[k].value = now[k];
     },
   };
 }

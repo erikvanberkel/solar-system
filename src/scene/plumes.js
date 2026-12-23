@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSprites, trackPictureHeight } from './sprites.js';
 import { KM_PER_UNIT } from './units.js';
 
 const HIDE_BEYOND_KM = 2e6;
@@ -108,9 +109,7 @@ void main() {
  * a second they would only flicker.
  */
 export function createPlumes(grains, style) {
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const geometry = createSprites();
   for (const name of ['origin', 'velocity', 'grain']) {
     geometry.setAttribute(name, new THREE.InstancedBufferAttribute(grains[name], 3));
   }
@@ -139,11 +138,7 @@ export function createPlumes(grains, style) {
   mesh.name = 'plumes';
   mesh.frustumCulled = false; // the shader moves the grains
   mesh.renderOrder = 2;
-  const size = new THREE.Vector2();
-  mesh.onBeforeRender = (renderer) => {
-    const target = renderer.getRenderTarget();
-    material.uniforms.viewportHeight.value = target ? target.height : renderer.getDrawingBufferSize(size).y;
-  };
+  trackPictureHeight(mesh, material.uniforms.viewportHeight);
 
   return {
     mesh,

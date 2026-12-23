@@ -15,6 +15,20 @@ export const surfaceMaterial = (body, store) => new THREE.MeshStandardMaterial({
   ...(body.relief && { normalMap: store.get(body.textures.normal.lo), normalScale: new THREE.Vector2(body.relief, body.relief) }),
 });
 
+const unitGlobes = new Map(); // by how finely they are divided
+
+/** A globe: those as finely divided share all but their points, which are quicker to scale than to work out afresh for every moon. */
+function globeGeometry(radius, segments) {
+  const key = segments.join();
+  if (!unitGlobes.has(key)) unitGlobes.set(key, new THREE.SphereGeometry(1, ...segments));
+  const { index, attributes: { position, normal, uv } } = unitGlobes.get(key);
+  const geometry = new THREE.BufferGeometry().setIndex(index);
+  geometry.setAttribute('position', new THREE.BufferAttribute(position.array.map((x) => x * radius), 3));
+  geometry.setAttribute('normal', normal);
+  geometry.setAttribute('uv', uv);
+  return geometry;
+}
+
 /**
  * Generic textured body. `group` is positioned in the world each frame; `spin`
  * carries the IAU orientation (local +Y = pole, +X = prime meridian); the mesh
@@ -31,7 +45,7 @@ export function createPlanetView(body, store, { material = surfaceMaterial(body,
   group.add(spin);
 
   const radius = body.equatorialRadiusKm / KM_PER_UNIT;
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, ...segments), material);
+  const mesh = new THREE.Mesh(globeGeometry(radius, segments), material);
   mesh.scale.y = body.polarRadiusKm / body.equatorialRadiusKm;
   mesh.scale.z = (body.sideRadiusKm ?? body.equatorialRadiusKm) / body.equatorialRadiusKm;
   mesh.userData.bodyId = body.id;
@@ -81,7 +95,6 @@ export function createPlanetView(body, store, { material = surfaceMaterial(body,
     mesh,
     material,
     pickables: [mesh],
-    rings,
     casters,
     eclipse,
     /** Its glow shell, if it has an atmosphere (see createAtmosphere). */

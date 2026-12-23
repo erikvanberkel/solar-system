@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createSprites } from './sprites.js';
 import { seededRandom } from '../astro/plume.js';
 
 const ATLAS = 2; // pictures of a puff, across and down
@@ -102,13 +103,13 @@ const FRAGMENT = /* glsl */ `
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D puffs;
 uniform vec3 toSunView;
-uniform vec3 skyColour;
 uniform float overGround;
 varying vec2 vCorner;
 varying vec2 vUv;
 varying vec3 vLook;
 varying float vTurn;
 varying float vHeight;
+const vec3 SKY = vec3(0.42, 0.52, 0.66);
 // Low in the cloud less of the sky and the Sun gets through.
 float shade(float height) { return overGround > 0.5 ? mix(0.62, 1.0, smoothstep(0.0, 45.0, height)) : 1.0; }
 void main() {
@@ -123,7 +124,7 @@ void main() {
   float lit = smoothstep(-0.75, 1.0, sun);
   // The heads of the billows catch the light, the creases between them keep to themselves.
   float open = mix(0.55, 1.0, smoothstep(0.15, 0.95, t.b));
-  vec3 col = (vec3(1.0, 0.94, 0.86) * 0.78 * lit + skyColour * (0.42 + 0.2 * n.y)) * open * shade(vHeight) * mix(0.62, 1.18, fract(vLook.z));
+  vec3 col = (vec3(1.0, 0.94, 0.86) * 0.78 * lit + SKY * (0.42 + 0.2 * n.y)) * open * shade(vHeight) * mix(0.62, 1.18, fract(vLook.z));
   // Young smoke is still aglow with the flame inside it.
   col = mix(col, vec3(7.0, 3.6, 1.2), vLook.y * vLook.y) + vec3(1.0, 0.42, 0.12) * vLook.y;
   float alpha = vLook.x * smoothstep(0.0, 0.9, t.b);
@@ -139,16 +140,15 @@ void main() {
  * in metres; `light` is how much of the Sun its place in the cloud gives it, 0 to 1. They are drawn from the farthest to the nearest.
  */
 export function createSmoke(count) {
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const texture = puffTexture();
+  const geometry = createSprites();
   const puff = new THREE.InstancedBufferAttribute(new Float32Array(4 * count), 4).setUsage(THREE.DynamicDrawUsage);
   const look = new THREE.InstancedBufferAttribute(new Float32Array(4 * count), 4).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('puff', puff);
   geometry.setAttribute('look', look);
   const uniforms = {
-    puffs: { value: puffTexture() }, toSunView: { value: new THREE.Vector3(1, 0, 0) },
-    skyColour: { value: new THREE.Color(0.42, 0.52, 0.66) }, overGround: { value: 1 },
+    puffs: { value: texture }, toSunView: { value: new THREE.Vector3(1, 0, 0) },
+    overGround: { value: 1 },
   };
   const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false }));
   mesh.frustumCulled = false;
@@ -156,6 +156,7 @@ export function createSmoke(count) {
   const list = [];
   return {
     mesh,
+    release: () => texture.dispose(),
     /** `eye` is the camera's place in the smoke's own axes, metres; `toSun` a unit vector in the scene. */
     update({ write, eye, camera, toSun, overGround }) {
       list.length = 0;

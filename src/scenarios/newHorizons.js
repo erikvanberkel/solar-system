@@ -7,11 +7,11 @@ import { PLUTO_RADIUS_KM } from '../scale.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { BODY_BY_ID } from '../data/bodies.js';
-import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
+import { formatKm, formatDistance, formatLightTime, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps,
-  createFacing, createJump, drawnFact, LEAVING_EARTH,
+  craftControls, milestoneSteps,
+  createFacing, createJump, missionTime, drawnFact, LEAVING_EARTH,
 } from './common.js';
 
 const ID = 'newhorizons';
@@ -121,14 +121,10 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, ID, facing.lookDir)];
-      if (controller.firstPerson) {
-        const stop = BODY_BY_ID[nextStop(nh.events, clock.jd).body].name;
-        const options = [['stop', stop], ['charon', 'Charon'], ['earth', 'Earth'], ['ahead', 'Ahead']];
-        if (!pastLastStop(clock.jd)) options.push(['next', 'Next stop']);
-        controls.push(facingControl(options, facing.kind, facing.set));
-      }
-      controls.push(autoPace.control());
+      const facings = () => [
+        ['stop', BODY_BY_ID[nextStop(nh.events, clock.jd).body].name], ['charon', 'Charon'], ['earth', 'Earth'], ['ahead', 'Ahead'],
+        ...(pastLastStop(clock.jd) ? [] : [['next', 'Next stop']]),
+      ];
       return {
         name: NAME,
         type: 'Interplanetary probe · NASA / Johns Hopkins APL',
@@ -139,7 +135,7 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
           ['Dish', '2.1 m across'],
           drawnFact(MAGNIFY),
         ],
-        controls,
+        controls: craftControls(controller, ID, facing, facings, autoPace.control()),
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, BACKDROP[m.id])),
         description: current ? current.text : 'On the launch pad at Cape Canaveral, waiting for 19 January 2006.',
       };
@@ -151,9 +147,9 @@ export function createNewHorizonsScenario({ scene, camera, world, clock, control
       const dSun = len(truePos);
       const dEarth = len(sub(truePos, world.trueHeliocentricKm('earth')));
       const rows = [
-        ['Mission time', jd >= LIFTOFF_JD ? formatElapsed(jd - LIFTOFF_JD) : 'Not yet launched'],
-        ['From Sun', `${formatKm(dSun)} · ${formatAu(dSun)}`],
-        ['From Earth', `${formatKm(dEarth)} · ${formatAu(dEarth)}`],
+        missionTime(jd, LIFTOFF_JD),
+        ['From Sun', formatDistance(dSun)],
+        ['From Earth', formatDistance(dEarth)],
         ['Signal takes', formatLightTime(dEarth)],
         ['Speed', `${nh.speedKmS(jd).toFixed(1)} km/s`],
       ];

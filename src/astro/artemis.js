@@ -5,7 +5,7 @@ import { createTrack } from './trajectory.js';
 import { heliocentricPositions } from './ephemeris.js';
 import { jdFromUTC as utc, nicestSpeed } from './time.js';
 import { mapHeliocentric, mapNearEarth, moonOffsetFactor, smoothstep } from '../scale.js';
-import { len, sub } from './vec3.js';
+import { dist, len, sub } from './vec3.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { formatThousands as thousands } from '../ui/format.js';
 
@@ -88,8 +88,7 @@ export function createArtemis(data) {
     speedKmS: (jd) => len(earthTrack.state(clamp(jd)).v),
     fromEarthKm: (jd, planets) => len(geoKm(jd, planets)),
     fromMoonKm(jd, planets = heliocentricPositions(jd)) {
-      const moon = geoMoon(planets);
-      return len(geoKm(jd, planets).map((c, k) => c - moon[k]));
+      return dist(geoKm(jd, planets), geoMoon(planets));
     },
   };
 }
@@ -121,7 +120,7 @@ const DRO_OUT_JD = utc(2022, 11, 1, 21, 53);
  */
 export function milestones(events) {
   const [out, back] = events.flybys;
-  const up = (f) => thousands(f.distanceKm - 1737.4);
+  const up = (f) => thousands(f.distanceKm - BODY_BY_ID.moon.radiusKm);
   return [
     {
       id: 'launch', label: 'Launch and on to the Moon', jd: events.start, jumpJd: events.start,

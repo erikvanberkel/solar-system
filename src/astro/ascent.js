@@ -5,6 +5,7 @@
 // sequence"); the height and speed follow from the rocket's thrust and mass (NASA
 // TM X-68249, 1973) under gravity and drag, tipping over toward the east.
 import { jdFromUTC } from './time.js';
+import { RE_KM as EARTH_KM, smoothstep } from '../scale.js';
 
 /** Voyager 1's lift-off: 12:56:01 UTC on 5 September 1977. */
 export const VOYAGER_1_LIFTOFF_JD = jdFromUTC(1977, 8, 5, 12, 56, 1);
@@ -18,7 +19,6 @@ export const ASCENT = {
 };
 
 const G = 9.81e-3; // km/s²
-const EARTH_KM = 6371;
 const STEP = 0.1; // s
 // Tonnes and meganewtons.
 const LIFTOFF_T = 633;
@@ -31,12 +31,12 @@ const DRAG = 0.011; // of the frontal area at sea level, tuned to a usual height
 const AIR_SCALE_KM = 7.5;
 
 /** How far the rocket leans over from the vertical (radians) at `s` seconds: straight up at first, then steadily over. */
-export function leanAt(s) {
+function leanAt(s) {
   if (s <= 10) return 0;
   return 1.02 * (1 - Math.exp(-(((s - 10) / 62) ** 1.35)));
 }
 
-const smooth = (x) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
+const smooth = (x) => smoothstep(0, 1, x);
 
 /** How strongly the boosters and the core's engines burn at `s` seconds, 0 to 1. */
 export const burning = (s) => ({
@@ -44,7 +44,7 @@ export const burning = (s) => ({
   core: smooth((s - ASCENT.coreIgnition) / 1.2),
 });
 
-/** The climb, step by step: [height, distance east, speed up, speed east, acceleration along the rocket]. */
+/** The climb, step by step: [height, distance east, speed up, speed east]. */
 const track = (() => {
   const out = [];
   let mass = LIFTOFF_T, y = 0, x = 0, vy = 0, vx = 0;
@@ -57,7 +57,7 @@ const track = (() => {
     const drag = DRAG * Math.exp(-y / AIR_SCALE_KM) * v * v * 1e3;
     const push = (thrust - drag) / mass; // MN over tonnes: km/s² (1e6 N / 1e3 kg / 1e3 m)
     const lean = leanAt(s);
-    out.push([y, x, vy, vx, push]);
+    out.push([y, x, vy, vx]);
     const ax = push * Math.sin(lean), ay = push * Math.cos(lean) - G * (1 - (vx * vx) / (G * EARTH_KM));
     vx += ax * STEP;
     vy += ay * STEP;
@@ -76,8 +76,8 @@ const track = (() => {
 export function ascentAt(s) {
   const at = Math.min(track.length - 1.001, Math.max(0, s / STEP));
   const i = Math.floor(at), f = at - i;
-  const [heightKm, downrangeKm, vy, vx, push] = track[i].map((a, k) => a + (track[i + 1][k] - a) * f);
-  return { heightKm, downrangeKm, speedKmS: Math.hypot(vx, vy), lean: leanAt(s), push };
+  const [heightKm, downrangeKm, vy, vx] = track[i].map((a, k) => a + (track[i + 1][k] - a) * f);
+  return { heightKm, downrangeKm, speedKmS: Math.hypot(vx, vy), lean: leanAt(s) };
 }
 
 /** A point `heightKm` over the ground `downrangeKm` east of the pad, as km east and up of the pad, over the round Earth. */

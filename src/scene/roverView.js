@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { createPointer } from './spacecraft.js';
-import { KM_PER_UNIT } from './units.js';
-
-const METRE = 1 / 1000 / KM_PER_UNIT; // one metre in scene units
+import { METRE } from './units.js';
 
 /**
  * A Mars rover as something the world can hold, from launch to its latest
@@ -61,7 +59,6 @@ export function createRoverView({ id, name, color, model, cruiseModel, mastM }) 
     get magnify() {
       return magnify;
     },
-    setTextureSet: async () => {},
     /** Shows the craft that flies to Mars ('cruise') or the rover ('ground'). */
     setPhase(next) {
       phase = next;

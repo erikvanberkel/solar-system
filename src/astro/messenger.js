@@ -86,7 +86,8 @@ const passTiming = (p) => ({ jd: p.jd, jumpJd: p.jd - PASS_LEAD_DAYS, slow: [0.0
 /**
  * The milestones of MESSENGER's flight (see createMessenger) in order. `jd` is
  * the moment itself, `jumpJd` where the clock lands when you pick it, and
- * `slow` how long either side of it (days) Auto pace slows to `speed`.
+ * `slow` is [days, speed]: Auto pace slows to that speed for so long either
+ * side of it.
  */
 export function milestones(messenger) {
   const { events, passes } = messenger;

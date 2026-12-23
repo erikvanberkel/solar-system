@@ -8,8 +8,7 @@ import { BODY_BY_ID } from '../data/bodies.js';
 import { formatKm, formatLightTime, formatElapsed, formatCountdown } from '../ui/format.js';
 import {
   createAutoPace, createCameraHold, createCameraSwing, addCraft, cameraAboard, setCraftVisible,
-  viewControl, facingControl, milestoneSteps, backdropDir, createFacing,
-  drawnFact,
+  craftControls, milestoneSteps, createFacing, createJump, drawnFact,
 } from './common.js';
 
 const ID = 'artemis1';
@@ -66,6 +65,12 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
   const hold = createCameraHold({ clock, controller });
   const swing = createCameraSwing({ camera, controller, id: ID });
   const facing = createFacing({ world, camera, clock, controller }, { id: ID, flight: () => orion, first: 'moon' });
+  // The backdrops are close by, so they are framed as they are shown, not as they are.
+  const jumpTo = createJump({ world, clock, controller }, {
+    id: ID, flight: () => orion, autoPace, facing, hold, swing,
+    craftKm: (at, planets) => orion.displayKm(at, world.t, planets),
+    bodyKm: (body, planets) => shownBodyKm(body, world.t, planets),
+  });
 
   async function load() {
     const [data, model] = await Promise.all([fetchJson(DATA_URL), loadSpacecraftModel(MODEL_URL)]);
@@ -74,28 +79,6 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
     craft = addCraft({ scene, world, labels }, {
       id: ID, name: NAME, color: COLOR, model, magnify: MAGNIFY, flight: orion, frameRadii: 3, carried: ORION_PATH_CARRIED,
     });
-  }
-
-  /**
-   * Moves the clock, recomputes the world for it and brings the camera to the
-   * spacecraft, with a `backdrop` (see BACKDROP) behind it if given. The clock
-   * waits for the camera to arrive. On board, the view stays on board.
-   */
-  function jumpTo(jd, backdrop) {
-    clock.jd = jd;
-    world.compute(clock.jd, world.t);
-    autoPace.start();
-    hold.hold();
-    swingBody = null;
-    if (controller.firstPerson) facing.set(facing.kind);
-    else {
-      const dir = backdrop && backdropDir(
-        clock.jd, backdrop,
-        (at, planets) => orion.displayKm(at, world.t, planets),
-        (body, planets) => shownBodyKm(body, world.t, planets),
-      );
-      controller.focus(ID, dir ? { dir } : {});
-    }
   }
 
   /** The next milestone after jd, or null. */
@@ -150,9 +133,6 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
 
     card() {
       const current = currentMilestone(list, clock.jd);
-      const controls = [viewControl(controller, ID, facing.lookDir)];
-      if (controller.firstPerson) controls.push(facingControl(FACING, facing.kind, facing.set));
-      controls.push(autoPace.control());
       return {
         name: NAME,
         type: 'Uncrewed test flight · NASA, with ESA',
@@ -163,7 +143,7 @@ export function createArtemisScenario({ scene, camera, world, clock, controller,
           ['Orion', '5 m across · 19 m with its wings'],
           drawnFact(MAGNIFY),
         ],
-        controls,
+        controls: craftControls(controller, ID, facing, () => FACING, autoPace.control()),
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, BACKDROP[m.id])),
         description: current ? current.text : list[0].text,
       };

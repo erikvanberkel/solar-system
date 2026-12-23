@@ -80,8 +80,8 @@ const LEAD_DAYS = 0.5; // a flyby milestone starts this long before the closest 
 
 /**
  * Cassini's milestones in order. `jd` is the moment itself, `jumpJd` where
- * the clock lands when you pick it, and `slow` how long either side of it
- * (days) Auto pace slows to `speed`.
+ * the clock lands when you pick it, and `slow` is [days, speed]: Auto pace
+ * slows to that speed for so long either side of it.
  */
 export function milestones(events) {
   const [venus1, venus2] = events.venus;

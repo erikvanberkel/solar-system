@@ -4,16 +4,17 @@ import {
 } from '../astro/jwst.js';
 import { heliocentricPositions, earthHeliocentric } from '../astro/ephemeris.js';
 import { eclToScene } from '../astro/frames.js';
-import { jdFromDate, dateFromJd } from '../astro/time.js';
+import { jdFromDate } from '../astro/time.js';
 import { mapHeliocentric, mapNearEarth } from '../scale.js';
 import { len, sub, unit } from '../astro/vec3.js';
 import { fetchJson } from '../fetchFile.js';
 import { loadJwstModel, createJwstRig } from '../scene/jwstModel.js';
+import { overlaysShown } from '../scene/overlay.js';
 import { createPathLine } from '../scene/pathLine.js';
 import { FINE_STEPS_DAYS } from '../scene/flightPath.js';
-import { KM_PER_UNIT } from '../scene/units.js';
-import { formatKm, formatElapsed, formatDateUTC } from '../ui/format.js';
-import { createAutoPace, drawnFact } from './common.js';
+import { KM_PER_UNIT, METRE } from '../scene/units.js';
+import { formatKm } from '../ui/format.js';
+import { createAutoPace, drawnFact, milestoneSteps, missionTime } from './common.js';
 
 const ID = 'jwst';
 const L2_ID = 'l2';
@@ -52,7 +53,7 @@ const longitude = (v) => Math.atan2(v[1], v[0]);
 function createMarkerView(id, name, color) {
   const group = new THREE.Group();
   group.name = id;
-  return { id, body: { name, color }, group, pickables: [], hidden: true, setTextureSet: async () => {}, update() {} };
+  return { id, body: { name, color }, group, pickables: [], hidden: true, update() {} };
 }
 
 /** A point offset offKm (geocentric, ecliptic) from Earth, as shown at scale t: scene-frame km. */
@@ -87,7 +88,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
     steps: () => STEPS,
   });
   const holder = new THREE.Group(); // the model's metres, magnified, in scene units
-  holder.scale.setScalar(MAGNIFY / 1000 / KM_PER_UNIT);
+  holder.scale.setScalar(MAGNIFY * METRE);
 
   async function load() {
     const [data, model] = await Promise.all([fetchJson(DATA_URL), loadJwstModel(MODEL_URL)]);
@@ -227,18 +228,6 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
     path.end();
   }
 
-  const steps = () => {
-    const current = currentStep(clock.jd);
-    return STEPS.map((s, i) => ({
-      id: s.id,
-      label: s.label,
-      note: formatDateUTC(dateFromJd(s.jd)),
-      current: i === current,
-      done: i < current,
-      go: () => jumpTo(s.jumpJd),
-    }));
-  };
-
   return {
     id: ID,
     name: 'Webb',
@@ -265,7 +254,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
       autoPace.update(jd);
       orient();
       rig.pose(deployState(jd));
-      drawPath(jd, world.t, controller.originKm);
+      if (overlaysShown(camera)) drawPath(jd, world.t, controller.originKm);
 
       // Switching scale, the journey view keeps Earth and L2 framed as they were.
       if (journey() && !controller.isFlying()) {
@@ -281,7 +270,7 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
     },
 
     card() {
-      const current = currentStep(clock.jd);
+      const current = STEPS[currentStep(clock.jd)] ?? null;
       return {
         name: 'James Webb Space Telescope',
         type: 'Infrared observatory · NASA, ESA, CSA',
@@ -302,8 +291,8 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
           },
           autoPace.control(),
         ],
-        steps: steps(),
-        description: current >= 0 ? STEPS[current].text : 'Folded inside the nose of an Ariane 5 at Kourou, French Guiana.',
+        steps: milestoneSteps(STEPS, current, (s) => jumpTo(s.jumpJd)),
+        description: current ? current.text : 'Folded inside the nose of an Ariane 5 at Kourou, French Guiana.',
       };
     },
 
@@ -312,14 +301,13 @@ export function createJwstScenario({ scene, camera, world, clock, controller, la
       const planets = heliocentricPositions(jd);
       const moving = activeMotion(jd);
       const done = DEPLOY_STEPS.filter((s) => jd >= s.endJd).length;
-      const rows = [
-        ['Mission time', jd >= LAUNCH_JD ? formatElapsed(jd - LAUNCH_JD) : 'Not yet launched'],
+      return [
+        missionTime(jd, LAUNCH_JD),
         ['Deployed', moving ? NOW_DOING[moving.key] : `${done} of ${DEPLOY_STEPS.length} steps`],
         ['From Earth', formatKm(len(geoNow))],
         ['From L2', formatKm(len(sub(geoNow, l2OffsetKm(planets))))],
         ['Speed', `${len(track.velocityKmS(jd)).toFixed(2)} km/s`],
       ];
-      return rows;
     },
   };
 }

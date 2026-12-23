@@ -56,6 +56,10 @@ export function paceSpeed({ nearestKm, sunDistanceKm, flybyAhead = false }) {
   return flybyAhead ? MONTH_S : YEAR_S;
 }
 
+/** When it took its last pictures, and when it left the Sun's bubble. */
+export const PORTRAIT_JD = utc(1990, 1, 14, 4, 48);
+export const INTERSTELLAR_JD = utc(2012, 7, 25);
+
 export const LEAD_DAYS = 1.5; // a flyby milestone starts this long before the closest approach
 
 /** Voyager 1's milestones in order. `jd` is the moment itself, `jumpJd` where the clock lands when you pick it. */
@@ -74,11 +78,11 @@ export function milestones(events, nowJd) {
       text: 'Passed 124,000 km above Saturn\'s clouds on 12 November 1980, hours after a close look at the moon Titan. That detour bent its path up and out of the plane of the planets for good.',
     },
     {
-      id: 'portrait', label: 'Family portrait', jd: utc(1990, 1, 14, 4, 48),
+      id: 'portrait', label: 'Family portrait', jd: PORTRAIT_JD,
       text: 'On 14 February 1990, from 6 billion km, it turned its camera around for a last set of pictures: the planets as points of light, Earth a "pale blue dot". The cameras were then switched off for good.',
     },
     {
-      id: 'interstellar', label: 'Interstellar space', jd: utc(2012, 7, 25),
+      id: 'interstellar', label: 'Interstellar space', jd: INTERSTELLAR_JD,
       text: 'On 25 August 2012, at 121 times Earth\'s distance from the Sun, it crossed the edge of the Sun\'s bubble of charged particles: the first spacecraft in interstellar space.',
     },
   ];

@@ -41,20 +41,6 @@ function box(model, material, c, half) {
   }
 }
 
-/** The same outline, moved sideways: for engines set off the axis. */
-function revolveAt(model, material, outline, [dx, dz]) {
-  for (let s = 1; s < outline.length; s++) {
-    const [r1, y1] = outline[s - 1], [r2, y2] = outline[s];
-    const nr = y2 - y1, ny = -(r2 - r1);
-    const ring = (r, y) => Array.from({ length: 25 }, (_, k) => {
-      const a = (2 * Math.PI * k) / 24;
-      return model.vertex([dx + r * Math.cos(a), y, dz + r * Math.sin(a)], [nr * Math.cos(a), ny, nr * Math.sin(a)]);
-    });
-    const lo = ring(r1, y1), hi = ring(r2, y2);
-    for (let k = 0; k < 24; k++) model.byMaterial[material].push(lo[k], hi[k], lo[k + 1], lo[k + 1], hi[k], hi[k + 1]);
-  }
-}
-
 // Heights are from the foot of the boosters' nozzles.
 const core = createModel(materials);
 core.revolve([
@@ -69,7 +55,7 @@ core.revolve([
   [BLACK, [[SHROUD_R, 40.6], [SHROUD_R, 40.85]]],
   [WHITE, [[SHROUD_R, 40.85], [SHROUD_R, 43.6], [1.35, 46.6], [0.62, 48.3], [0.35, 48.68], [0, 48.8]]], // ... and Voyager
 ], AROUND);
-for (const dz of [-0.75, 0.75]) revolveAt(core, NOZZLE, [[0.62, 0.9], [0.5, 1.6], [0.28, 2.4], [0.3, 3.1]], [0, dz]); // stage I's two engines
+for (const dz of [-0.75, 0.75]) core.revolve([[NOZZLE, [[0.62, 0.9], [0.5, 1.6], [0.28, 2.4], [0.3, 3.1]]]], 24, [0, dz]); // stage I's two engines
 for (const side of [1, -1]) box(core, WHITE, [0, 16.5, side * (R + 0.12)], [0.16, 12.6, 0.14]); // cable ducts up the core
 const coreInfo = await core.write('titan', {
   source: 'built by scripts/build-titan-model.mjs from the Titan IIIE-Centaur\'s published dimensions',
@@ -95,7 +81,7 @@ booster.revolve([
   [BLACK, [[0.72, 2.3], [R, 2.0]]],
 ], AROUND);
 // The tank of fluid that steers its exhaust, along its outer side.
-revolveAt(booster, WHITE, [[0, 3.6], [0.35, 3.9], [0.53, 4.3], [0.53, 10.2], [0.3, 10.7], [0, 10.85]], [R + 0.45, 0]);
+booster.revolve([[WHITE, [[0, 3.6], [0.35, 3.9], [0.53, 4.3], [0.53, 10.2], [0.3, 10.7], [0, 10.85]]]], 24, [R + 0.45, 0]);
 const boosterInfo = await booster.write('titan-booster', {
   source: 'built by scripts/build-titan-model.mjs from the Titan IIIE-Centaur\'s published dimensions',
   units: 'metres; +Y toward the nose, +X away from the core',

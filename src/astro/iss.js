@@ -8,7 +8,7 @@ import { earthHeliocentric } from './ephemeris.js';
 import { eclToScene } from './frames.js';
 import { BODY_BY_ID } from '../data/bodies.js';
 import { smoothstep } from '../scale.js';
-import { dot, len } from './vec3.js';
+import { add, dot, sub, unit } from './vec3.js';
 
 const DEG = Math.PI / 180;
 const { equatorialRadiusKm: RE, polarRadiusKm: RP } = BODY_BY_ID.earth;
@@ -19,7 +19,6 @@ const DRAG_DAYS = 30;
 // How far either side of the edge of Earth's shadow the light fades: the Sun's
 // disc setting behind the horizon, reddened by the air, takes some seconds.
 const FADE_KM = 30;
-const SCENE_AXES = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 
 /**
  * The station's orbit from its element set ({ epochJd, incDeg, raanDeg,
@@ -34,31 +33,27 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
   const frame = equatorOfDateInScene(epochJd);
   const cosI = Math.cos(incDeg * DEG), sinI = Math.sin(incDeg * DEG);
 
-  /** Days of drag at jd, and the revolutions per day it has reached. */
+  /** Days of drag at jd, and what it has reached by then: the revolutions per day, and how far from Earth's centre (km). */
   function drag(jd) {
     const dt = jd - epochJd;
     const d = Math.max(-DRAG_DAYS, Math.min(DRAG_DAYS, dt));
-    return { dt, d, revPerDay: revPerDay + revPerDay2 * d };
+    const n = revPerDay + revPerDay2 * d;
+    return { dt, d, a: a0 * (revPerDay / n) ** (2 / 3) };
   }
 
   /** Geocentric position, km, scene frame. */
   function positionKm(jd) {
-    const { dt, d, revPerDay: n } = drag(jd);
+    const { dt, d, a } = drag(jd);
     const node = (raanDeg + raanRate * dt) * DEG;
     // Phase gained from drag: half the rate × time², then on at the rate reached.
     const u = (argLatDeg + argLatRate * dt + 360 * revPerDay2 * (d * d / 2 + d * (dt - d))) * DEG;
-    const a = a0 * (revPerDay / n) ** (2 / 3);
     const cu = Math.cos(u), su = Math.sin(u), cn = Math.cos(node), sn = Math.sin(node);
     const e = [a * (cu * cn - su * cosI * sn), a * (cu * sn + su * cosI * cn), a * su * sinI];
     return bodyToScene(e, frame);
   }
 
   /** Unit vector from Earth toward the Sun at jd, scene frame. */
-  function sunDir(jd) {
-    const s = eclToScene(earthHeliocentric(jd).map((c) => -c));
-    const l = len(s);
-    return s.map((c) => c / l);
-  }
+  const sunDir = (jd) => unit(eclToScene(earthHeliocentric(jd).map((c) => -c)));
 
   /** Whether the station is in Earth's shadow (a cylinder behind Earth; the penumbra lasts seconds). */
   function shaded(p, sun) {
@@ -68,7 +63,7 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
 
   /** Latitude (geodetic), longitude and height above the ellipsoid of a geocentric scene-frame position. */
   function geodetic(p, jd) {
-    const b = earthFixedBasis(jd, SCENE_AXES);
+    const b = earthFixedBasis(jd);
     const m = dot(p, b.meridian), e = dot(p, b.east), z = dot(p, b.pole);
     const rho = Math.hypot(m, e);
     let lat = Math.atan2(z, rho * (1 - E2));
@@ -87,8 +82,7 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
     sunDir,
     /** Speed, km/s (relative to Earth's centre, not its turning surface). */
     speedKmS(jd) {
-      const { d, revPerDay: n } = drag(jd);
-      const a = a0 * (revPerDay / n) ** (2 / 3);
+      const { d, a } = drag(jd);
       return (a * (argLatRate + 360 * revPerDay2 * d) * DEG) / 86400;
     },
     /** Height above the ground (the ellipsoid), km. */
@@ -116,12 +110,7 @@ export function createIss({ epochJd, incDeg, raanDeg, argLatDeg, revPerDay, revP
       // The Sun's direction turns a tenth of a degree in two orbits: straight between its ends will do.
       const span = 2 / revPerDay;
       const s0 = sunDir(jd), s1 = sunDir(jd + span);
-      const sunAt = (t) => {
-        const f = (t - jd) / span;
-        const v = [0, 1, 2].map((k) => s0[k] + f * (s1[k] - s0[k]));
-        const l = len(v);
-        return v.map((c) => c / l);
-      };
+      const sunAt = (t) => unit(add(s0, sub(s1, s0), (t - jd) / span));
       const shadedAt = (t) => shaded(positionKm(t), sunAt(t));
       const step = 30 / 86400;
       const was = shadedAt(jd);

@@ -8,8 +8,7 @@
 // for the whole flight, and one around Earth and each planet visited for the
 // weeks near it. The app's planets are only approximately where the real ones
 // were, so close to a planet the path has to be anchored to that planet.
-import { createTrack, minimize } from '../src/astro/trajectory.js';
-import { createHorizons, pack, writeTracks } from './lib/horizons.mjs';
+import { closest, createHorizons, pack, writeTracks } from './lib/horizons.mjs';
 
 const LIGHT_DAY_KM = 299792.458 * 86400;
 const CENTERS = { sun: '500@10', earth: '500@399', jupiter: '500@599', saturn: '500@699', uranus: '500@799', neptune: '500@899' };
@@ -123,12 +122,8 @@ const tracks = {};
 for (const [name, spans] of Object.entries(craft.spans)) tracks[name] = await track(CENTERS[name], spans);
 
 const closestApproach = (rows) => {
-  const t = createTrack(rows);
-  const dist = (jd) => Math.hypot(...t.at(jd));
-  let best = t.start;
-  for (const jd of t.times) if (dist(jd) < dist(best)) best = jd;
-  const jd = minimize(dist, best - 0.02, best + 0.02);
-  return { jd: Number(jd.toFixed(6)), distanceKm: Math.round(dist(jd)) };
+  const { jd, distanceKm } = closest(rows);
+  return { jd, distanceKm };
 };
 
 const events = { launch: tracks.sun[0] };

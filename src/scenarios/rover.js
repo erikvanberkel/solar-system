@@ -14,10 +14,10 @@ import { createSmoothLine } from '../scene/smoothLine.js';
 import { loadSpacecraftModel } from '../scene/spacecraft.js';
 import { createModelLight } from '../scene/modelShadow.js';
 import { KM_PER_UNIT } from '../scene/units.js';
-import { formatKm, formatAu, formatLightTime, formatElapsed, formatCountdown, formatThousands } from '../ui/format.js';
+import { formatKm, formatDistance, formatLightTime, formatCountdown, formatThousands } from '../ui/format.js';
 import {
-  createAutoPace, createCameraHold, cameraAboard, setCraftVisible, viewControl, facingControl,
-  milestoneSteps, backdropDir, travelDir, lookToward,
+  createAutoPace, createCameraHold, cameraAboard, setCraftVisible, craftControls,
+  milestoneSteps, missionTime, backdropDir, travelDir, lookToward,
 } from './common.js';
 import { createLightHold } from './lightHold.js';
 
@@ -156,7 +156,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
     // Mars's detailed map comes and goes with the rover's focus, as it does with Mars's own.
     view.setTextureSet = (set) => mars().setTextureSet(set);
     // The flight ends at the landing: where its track would coast on past Mars is not part of the path.
-    path = createFlightPath({ flight: rover.flight, color, shows: (jd) => jd <= rover.landingJd });
+    path = createFlightPath({ flight: rover.flight, color, stretches: () => [[-Infinity, rover.landingJd]] });
     scene.add(path.line);
     const realRadiusKm = model.radiusM / 1000;
     world.addObject({
@@ -187,11 +187,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
   }
 
   /** Reads the crater's ground. Done at every start: the ground is let go of when the scenario stops. */
-  async function readGround() {
-    const read = await fetchCraterGround(store, mission.crater, light);
-    await read.load();
-    return read;
-  }
+  const readGround = () => fetchCraterGround(store, mission.crater, light);
 
   /** Sets the ground into Mars. */
   function layGround(laid) {
@@ -346,12 +342,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
     card() {
       const landed = onGround(clock.jd);
       const current = currentMilestone(list, driveJd());
-      const controls = [viewControl(controller, id, () => lookDirFor(facing))];
-      if (controller.firstPerson) {
-        const facings = [['ahead', 'Ahead'], ['sun', 'Sun'], ['earth', 'Earth']];
-        controls.push(facingControl(landed ? facings : [...facings, ['mars', 'Mars']], facing, setFacing));
-      }
-      controls.push(autoPace.control());
+      const facings = () => [['ahead', 'Ahead'], ['sun', 'Sun'], ['earth', 'Earth'], ...(landed ? [] : [['mars', 'Mars']])];
       const facts = [...mission.facts, ['Descent', 'Its last minutes are bent to end on the drawn landing site']];
       if (landed) facts.push(['Light', 'Held at mid-afternoon while the clock runs faster than an hour a second']);
       if (landed && controller.firstPerson) facts.push(['Ground', 'Soft up close: its picture has about 2.5 m to a dot']);
@@ -360,7 +351,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
         type: mission.type,
         color,
         facts,
-        controls,
+        controls: craftControls(controller, id, { kind: facing, set: setFacing, lookDir: () => lookDirFor(facing) }, facings, autoPace.control()),
         steps: milestoneSteps(list, current, (m) => jumpTo(m.jumpJd, mission.backdrop[m.id])),
         description: current ? current.text : mission.waiting,
       };
@@ -369,7 +360,7 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
     liveRows() {
       const jd = clock.jd;
       const dEarth = len(sub(state.truePos, world.trueHeliocentricKm('earth')));
-      const fromEarth = [['From Earth', `${formatKm(dEarth)} · ${formatAu(dEarth)}`], ['Signal takes', formatLightTime(dEarth)]];
+      const fromEarth = [['From Earth', formatDistance(dEarth)], ['Signal takes', formatLightTime(dEarth)]];
       if (onGround(jd)) {
         const now = rover.liveNumbers(jd, state.driveJd);
         const minutes = Math.floor(now.lmst * 60);
@@ -390,8 +381,8 @@ export function createRoverScenario({ scene, camera, world, clock, controller, l
       const dSun = len(state.truePos);
       const dMars = len(sub(state.truePos, world.trueHeliocentricKm('mars')));
       return [
-        ['Mission time', jd >= rover.launchJd ? formatElapsed(jd - rover.launchJd) : 'Not yet launched'],
-        ['From Sun', `${formatKm(dSun)} · ${formatAu(dSun)}`],
+        missionTime(jd, rover.launchJd),
+        ['From Sun', formatDistance(dSun)],
         ['Speed', `${rover.flight.speedKmS(flown).toFixed(1)} km/s`],
         ['From Mars', formatKm(dMars)],
         ...fromEarth,

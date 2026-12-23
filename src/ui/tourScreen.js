@@ -127,8 +127,8 @@ export function createTourScreen({ player, sound, view }) {
       parts.pause.setAttribute('aria-label', state === 'paused' ? 'Continue' : 'Pause');
       parts.pause.title = state === 'paused' ? 'Continue (Space)' : 'Pause (Space)';
     },
-    update({ time, total, moment, figures, sound: heard }) {
-      showSound(heard);
+    update({ time, total, moment, figures }) {
+      showSound(sound.state);
       parts.black.style.opacity = moment.black.toFixed(3);
       set(parts.caption, moment.caption);
       set(parts.figures, figures);

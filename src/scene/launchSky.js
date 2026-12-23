@@ -1,19 +1,22 @@
 import * as THREE from 'three';
 import { KM_PER_UNIT } from './units.js';
+import { RE_KM } from '../scale.js';
 
-const AIR_KM = 8; // the height over which the air thins to a third
-const EARTH_KM = 6371;
+export const AIR_KM = 8; // the height over which the air thins to a third
 
 /**
  * How the air near a launch looks, for the sky and for the ground through it:
  * GLSL giving, for an amount of air passed (1 is straight up from the ground),
- * the share of light it takes out per colour. Blue goes first, so a little air is blue and much of it white.
+ * the share of light it lets through per colour. Blue goes first, so a little air is blue and much of it white.
+ * `airGlow` is the light the air itself sends, for the share it `scattered` and how nearly the Sun is ahead.
  */
 export const AIR_GLSL = /* glsl */ `
 const vec3 AIR_TAKES = vec3(0.055, 0.13, 0.31);
 const vec3 HAZE_TAKES = vec3(0.045);
 vec3 throughAir(float air) { return exp(-(AIR_TAKES + HAZE_TAKES) * air); }
-const vec3 AIR_LIGHT = vec3(0.80, 0.90, 1.0);
+vec3 airGlow(vec3 scattered, float toward) { return vec3(0.80, 0.90, 1.0) * scattered * (0.72 + 0.28 * toward * toward); }
+const float AIR_KM = ${AIR_KM.toFixed(1)};
+const float EARTH_KM = ${RE_KM.toFixed(1)};
 `;
 
 const VERTEX = /* glsl */ `
@@ -41,17 +44,17 @@ void main() {
   #include <logdepthbuf_fragment>
   vec3 dir = normalize(vDir);
   float m = dot(dir, up);
-  float here = exp(-heightKm / ${AIR_KM.toFixed(1)});
+  float here = exp(-heightKm / AIR_KM);
   float air;
   if (m >= 0.0) air = here * airmass(m);
   else {
     // Dipping below level and out again past its lowest point.
-    float lowest = (${EARTH_KM.toFixed(1)} + heightKm) * sqrt(max(1.0 - m * m, 0.0)) - ${EARTH_KM.toFixed(1)};
-    air = 2.0 * exp(-max(lowest, 0.0) / ${AIR_KM.toFixed(1)}) * 38.0 - here * airmass(-m);
+    float lowest = (EARTH_KM + heightKm) * sqrt(max(1.0 - m * m, 0.0)) - EARTH_KM;
+    air = 2.0 * exp(-max(lowest, 0.0) / AIR_KM) * 38.0 - here * airmass(-m);
   }
   vec3 scattered = 1.0 - throughAir(max(air, 0.0));
   float toward = max(dot(dir, toSun), 0.0);
-  vec3 light = AIR_LIGHT * scattered * (0.72 + 0.28 * toward * toward);
+  vec3 light = airGlow(scattered, toward);
   // The glare round the Sun, from haze near the ground.
   light += vec3(1.0, 0.93, 0.8) * here * (0.35 * pow(toward, 40.0) + 1.4 * pow(toward, 900.0) + 30.0 * smoothstep(0.99994, 0.99998, toward));
   float veil = clamp(max(scattered.b, scattered.r) * 1.6, 0.0, 1.0);

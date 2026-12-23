@@ -235,22 +235,18 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
     /**
      * Draws this frame's small moons, where the world has them (world.positionKm);
      * call after world.place, so the camera and the planets are where they are drawn.
-     * `frame`: { t, focusId, cameraDistanceKm, scenarioRunning, labelsVisible, uiHidden, originKm, pixelRatio }.
+     * `frame`: { t, focusId, cameraDistanceKm, scenarioRunning, labelsVisible, uiHidden, originKm, viewportWidthPx, viewportHeightPx, pixelRatio }.
      */
     update(frame) {
-      const { t, cameraDistanceKm, scenarioRunning, labelsVisible, uiHidden, originKm, pixelRatio } = frame;
+      const { t, cameraDistanceKm, scenarioRunning, labelsVisible, uiHidden, originKm, viewportWidthPx: w, viewportHeightPx: h, pixelRatio } = frame;
       if (pixelRatio !== ringPixelRatio) fitRing(pixelRatio);
       focusId = frame.focusId;
       focusRadius = world.radiusKm(focusId) / KM_PER_UNIT;
       const { rocks: rocksOf, always } = drawnMoons({ focusId, scenarioRunning });
       const system = SYSTEMS.get(rocksOf);
-      const strength = system && ringsOn({ scenarioRunning, labelsVisible, uiHidden })
-        ? dotsOpacity({ cameraDistanceKm, systemShownKm: systemShownKm(rocksOf, t) })
-        : 0;
+      const nearness = system ? dotsOpacity({ cameraDistanceKm, systemShownKm: systemShownKm(rocksOf, t) }) : 0;
+      const strength = ringsOn({ scenarioRunning, labelsVisible, uiHidden }) ? nearness : 0;
       const showRings = ringsShow(strength);
-      // Read once, before any tag is changed: reading them after a change would make the page lay itself out again.
-      const w = domElement.clientWidth;
-      const h = domElement.clientHeight;
       planetId = rocksOf ?? (always && BODY_BY_ID[always].parent);
 
       drawn = 0;
@@ -269,7 +265,8 @@ export function createSmallMoons({ scene, world, camera, domElement, onPick }) {
         }
       };
       if (always) draw(always);
-      for (const m of system?.moons ?? []) if (m.id !== always) draw(m.id);
+      // From where the rings have faded the rocks are far smaller than a pixel.
+      if (ringsShow(nearness)) for (const m of system.moons) if (m.id !== always) draw(m.id);
       pickable = pickableCount({ drawn, ringStrength: strength, always });
 
       rocks.count = drawn;

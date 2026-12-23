@@ -1,28 +1,21 @@
 // Camera poses for a guided tour. A pose is where the camera stands and what it
 // looks at, seen from the body in focus (scene axes, km):
 // { focus, at, look (a direction), up, fov (degrees, top to bottom), pivot (what a drag turns round) }.
-import { cross, dot, len, sub, unit } from '../astro/vec3.js';
+import { add, cross, dot, len, scaled, sub, turned, unit } from '../astro/vec3.js';
+import { smoothstep } from '../scale.js';
 
 const DEG = Math.PI / 180;
 export const NORTH = [0, 1, 0]; // ecliptic north, up in the scene
 
-export const add = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
-export const scaled = (v, k) => [v[0] * k, v[1] * k, v[2] * k];
 export const mix = (a, b, w) => a + (b - a) * w;
 /** From a to b in equal ratios: for distances, sizes and lenses, which look even that way. */
 export const mixLog = (a, b, w) => a * (b / a) ** w;
-export const ease = (u) => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); };
 /** 0 before `from`, 1 after `to`, eased between. */
-export const ramp = (u, from, to) => ease((u - from) / (to - from));
-
-/** v turned by `angle` (radians) round the unit vector `axis`. */
-export function turned(v, axis, angle) {
-  const c = Math.cos(angle), s = Math.sin(angle), x = cross(axis, v), d = dot(axis, v) * (1 - c);
-  return [0, 1, 2].map((k) => v[k] * c + x[k] * s + axis[k] * d);
-}
+export const ramp = (u, from, to) => smoothstep(from, to, u);
+export const ease = (u) => ramp(u, 0, 1);
 
 /** Two unit vectors square to the line of sight: to the right, and up in the picture. */
-export function screenAxes(look, up) {
+function screenAxes(look, up) {
   const right = unit(cross(look, up));
   return { right, over: cross(right, look) };
 }

@@ -1,5 +1,5 @@
 // A rover's drive: where it stands at a given time, along its route over the ground.
-// Pure maths, no rendering. The data comes from data/<rover>.json (see Task 3):
+// Pure maths, no rendering. The data comes from data/<rover>.json (made by scripts/fetch-rover.mjs):
 // waypoints [sol, startJd, endJd, alongM, odometerM, elevM, headingDeg] and a route
 // of lat/lon points with the distance along the route at each.
 
@@ -9,7 +9,7 @@ const DEG = 180 / Math.PI;
 const RAD = Math.PI / 180;
 
 // Index of the last item in `arr` (read by `key`) that is <= x, or -1 if none.
-function lastAtOrBefore(arr, key, x) {
+export function lastAtOrBefore(arr, key, x) {
   let lo = 0;
   let hi = arr.length;
   while (lo < hi) {

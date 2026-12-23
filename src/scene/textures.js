@@ -6,6 +6,7 @@ import { FULL_SIZE } from './textureSwitcher.js';
 const LINEAR = /normal|specular|clouds/;
 // The maps every body starts with.
 const START_MAP = /^2k\//;
+const SMALL_GROUND_PX = 2048;
 
 /**
  * Loads, caches and releases textures by path relative to textures/. Images are
@@ -54,12 +55,10 @@ export function createTextureStore(renderer, { maxTextureSize = Infinity, startT
   async function loadAll(paths, onProgress) {
     let done = 0;
     await Promise.all(
-      paths.map((p) =>
-        loadOne(p).then((t) => {
-          onProgress?.(++done, paths.length);
-          return t;
-        }),
-      ),
+      paths.map(async (path) => {
+        await loadOne(path);
+        onProgress?.(++done, paths.length);
+      }),
     );
   }
 
@@ -86,6 +85,8 @@ export function createTextureStore(renderer, { maxTextureSize = Infinity, startT
   const maxSize = Math.min(maxTextureSize, renderer.capabilities.maxTextureSize);
   /** Whether there is memory for the largest maps, and for what else is drawn finer where there is. */
   const roomy = maxSize >= 8192;
-  return { loadAll, loadOne, get, release, upload, maxSize, roomy, shrinks, ultra };
+  /** Loads a picture of the ground from close by, smaller on a device short of memory. */
+  const loadGround = (path) => loadOne(path, roomy ? {} : { width: SMALL_GROUND_PX });
+  return { loadAll, loadOne, loadGround, get, release, upload, maxSize, roomy, shrinks, ultra };
 }
 

@@ -9,7 +9,8 @@ import { cross, dot, len } from '../../src/astro/vec3.js';
 const RAD = 180 / Math.PI;
 const YEAR_DAYS = 365.25;
 
-const wrap360 = (deg) => ((deg % 360) + 360) % 360;
+/** An angle in degrees, from 0 to 360. */
+export const wrap360 = (deg) => ((deg % 360) + 360) % 360;
 const even = (xs) => xs.filter((_, k) => k % 2 === 0);
 const round = (x, digits) => Number(x.toFixed(digits));
 

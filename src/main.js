@@ -228,6 +228,8 @@ async function main() {
       labelsVisible: labels.visible,
       uiHidden: cinematic || document.body.classList.contains('ui-hidden'),
       originKm: controller.originKm,
+      viewportWidthPx,
+      viewportHeightPx,
       pixelRatio: view.renderer.getPixelRatio(),
     });
     scenarios.update({
@@ -237,15 +239,17 @@ async function main() {
       viewportHeightPx,
       pixelRatio: view.renderer.getPixelRatio(),
     });
-    orbits.update({
-      jd: clock.jd,
-      t,
-      originKm: controller.originKm,
-      focusId: controller.focusId,
-      cameraDistanceKm: controller.distanceKm(),
-      extra: smallMoonOrbits(),
-    });
-    labels.update(camera, controller.focusId);
+    if (!cinematic) {
+      orbits.update({
+        jd: clock.jd,
+        t,
+        originKm: controller.originKm,
+        focusId: controller.focusId,
+        cameraDistanceKm: controller.distanceKm(),
+        extra: smallMoonOrbits(),
+      });
+    }
+    labels.update({ camera, focusId: controller.focusId, widthPx: viewportWidthPx, heightPx: viewportHeightPx });
     modelShadows.update({ scene, camera, views: world.views, sunPosUnits: world.views.get('sun').group.position, heightPx: viewportHeightPx });
     view.render();
     labels.render(scene, camera);

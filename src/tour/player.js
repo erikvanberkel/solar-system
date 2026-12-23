@@ -1,7 +1,7 @@
 import { createTimeline } from './timeline.js';
-import { add, ease, withTurn } from './pose.js';
+import { ease, withTurn } from './pose.js';
 import { pushOutside } from '../camera/flight.js';
-import { sub } from '../astro/vec3.js';
+import { add, sub } from '../astro/vec3.js';
 import { MAX_FRAME_DT } from '../astro/time.js';
 
 const BACK_SECONDS = 0.9; // the view turns back to the tour's own when it goes on
@@ -14,9 +14,9 @@ const NO_TURN = { yaw: 0, pitch: 0, zoom: 1 };
 /**
  * Plays a guided tour: takes over the clock, the scale and the camera, and shows
  * the shots one after another with their captions. `tour` is
- * { name, sound (the address of its recording, if it has one), prepare() → Promise, shots(), begin(), end(), enter(shot), place(originKm, moment) }; a shot is
- * { id, seconds, captions, cutIn, scale (0 or 1), lines (draw orbits, paths and names),
- *   bodies (whose sharp maps it needs), jd(u), pose(u, aspect), line(u) (the figures under the caption), note, sky(u) (how bright the stars are, 0 to 1) }.
+ * { name, minutes, sound (the address of its recording, if it has one), prepare() → Promise, shots(), end(), enter(shot), place(originKm, moment) }; a shot is
+ * { id, seconds, captions, scale (0, or 1 unless given), lines (whether to draw orbits, paths and names),
+ *   bodies (whose sharp maps it needs), jd(u), pose(u, aspect), line(u, jd) (the figures under the caption), note, sky(u) (how bright the stars are, 0 to 1) }.
  * All of a shot follows from how far into it the tour is, so the tour can be
  * paused, wound back and looked round in. `hooks` are the parts of the app it
  * steers: { setLines(on: true, false or null for as it was), sharpen(ids, idsNext) → Promise,
@@ -30,7 +30,6 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
   let run = 0; // counts plays and stops, so that a play closed while it loads knows
   let time = 0;
   let now = null; // the moment shown
-  let shown = -1; // the shot entered last
   let before = null; // the app as it was
   let turn = { ...NO_TURN };
   let turning = 0; // seconds left of turning back
@@ -63,11 +62,11 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
   );
 
   function show() {
+    const last = now;
     now = line.at(time);
-    if (now.index !== shown) {
-      shown = now.index;
+    if (now.index !== last?.index) {
       hooks.setLines(now.shot.lines);
-      if (state !== 'loading') sharpenFrom(shown);
+      if (state !== 'loading') sharpenFrom(now.index);
       tour.enter?.(now.shot);
     }
     clock.jd = now.shot.jd(now.u);
@@ -96,6 +95,11 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
     });
   }
 
+  function faceAhead() {
+    turn = { ...NO_TURN };
+    turning = 0;
+  }
+
   const running = () => state === 'playing' || state === 'paused';
 
   function setState(next) {
@@ -114,7 +118,6 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
     if (!begun) return; // it was still loading, and had touched nothing yet
     controller.direct(null);
     scale.jump(before.scale);
-    clock.speed = before.speed;
     clock.paused = before.paused;
     hooks.setLines(null);
     hooks.sharpen([], []);
@@ -147,7 +150,7 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
       const mine = ++run;
       const closed = () => mine !== run;
       tour = next;
-      before = { speed: clock.speed, paused: clock.paused, scale: scale.target };
+      before = { paused: clock.paused, scale: scale.target };
       screen.show(next.name);
       setState('loading');
       sound.unlock();
@@ -156,11 +159,8 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
         if (closed()) return;
         line = createTimeline(next.shots());
         screen.setShots(line);
-        turn = { ...NO_TURN };
-        turning = 0;
-        shown = -1;
+        faceAhead();
         clock.paused = true; // the tour sets it
-        next.begin?.();
         controller.direct(poseNow);
         await warmUp(from, closed);
       } catch (err) {
@@ -172,7 +172,7 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
       }
       if (closed()) return;
       time = from;
-      shown = -1;
+      now = null; // enters its first shot again
       setState('playing');
       show();
     },
@@ -197,8 +197,7 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
     seek(to) {
       if (!running()) return;
       time = Math.min(line.total, Math.max(0, to));
-      turn = { ...NO_TURN };
-      turning = 0;
+      faceAhead();
       show();
     },
     /** To the next shot (1) or the one before (-1); past the last one the tour ends. */
@@ -246,7 +245,7 @@ export function createTourPlayer({ clock, controller, world, scale, screen, soun
       }
       show();
       sound.follow(time, moving);
-      screen.update({ time, total: line.total, moment: now, figures: now.shot.line?.(now.u) ?? '', sound: sound.state });
+      screen.update({ time, total: line.total, moment: now, figures: now.shot.line?.(now.u, clock.jd) ?? '' });
     },
   };
   return player;

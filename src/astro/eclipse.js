@@ -3,7 +3,7 @@
 // sum for every point drawn.
 import { BODIES } from '../data/bodies.js';
 import { smoothstep, SUN_RADIUS_KM } from '../scale.js';
-import { cross, dot, len } from './vec3.js';
+import { cross, dot, len, stretched } from './vec3.js';
 
 const meanRadiusKm = (b) => Math.cbrt(b.equatorialRadiusKm * (b.sideRadiusKm ?? b.equatorialRadiusKm) * b.polarRadiusKm);
 
@@ -35,6 +35,11 @@ export const SHADOW_CASTERS = Object.fromEntries(
   }).filter(([, casters]) => casters.length > 0),
 );
 
+/** Share of the Sun's disc hidden by a globe of angular radius `size`, `sep` from it (radians): at most the globe's own share of the disc. */
+const discCover = (size, sunSize, sep) => (
+  Math.min(1, (size * size) / (sunSize * sunSize)) * (1 - smoothstep(Math.abs(size - sunSize), size + sunSize, sep))
+);
+
 /**
  * Share of the Sun's disc (0 … 1) hidden from a point by a globe. `toCaster` is
  * the globe's centre from the point, in the unit of `radius` (its equatorial
@@ -45,17 +50,13 @@ export const SHADOW_CASTERS = Object.fromEntries(
  */
 export function sunCover(toCaster, radius, toSun, sunSize, pole = [0, 0, 1], flattening = 0) {
   // Stretch along the pole until the globe is a sphere.
-  const round = (v) => {
-    const along = flattening * dot(v, pole);
-    return [v[0] + along * pole[0], v[1] + along * pole[1], v[2] + along * pole[2]];
-  };
-  const d = round(toCaster);
-  const s = round(toSun);
+  const d = stretched(toCaster, pole, flattening);
+  const s = stretched(toSun, pole, flattening);
   const dist = len(d);
   if (dot(d, s) <= 0 || dist === 0) return 0; // the globe is not on the Sun's side
   const size = radius / dist;
   const sep = len(cross(d, s)) / (dist * len(s));
-  return Math.min(1, (size * size) / (sunSize * sunSize)) * (1 - smoothstep(Math.abs(size - sunSize), size + sunSize, sep));
+  return discCover(size, sunSize, sep);
 }
 
 /** Every globe that can stand between a spacecraft and the Sun: the planets and their major moons, as casters. */
@@ -75,18 +76,14 @@ export function sunlightPast(toSunKm, globes) {
   const light = [1, 1, 1];
   for (const g of globes) {
     // Stretched along the pole until the globe is a sphere, as in sunCover.
-    const round = (v) => {
-      const along = g.flattening * dot(v, g.pole);
-      return [v[0] + along * g.pole[0], v[1] + along * g.pole[1], v[2] + along * g.pole[2]];
-    };
-    const d = round(g.toKm);
-    const s = round(toSunKm);
+    const d = stretched(g.toKm, g.pole, g.flattening);
+    const s = stretched(toSunKm, g.pole, g.flattening);
     const dist = len(d);
     if (dist === 0) continue;
     const size = Math.asin(Math.min(1, g.radiusKm / dist));
     const sep = Math.atan2(len(cross(d, s)), dot(d, s));
     if (sep >= size + sunSize) continue;
-    const cover = Math.min(1, (size * size) / (sunSize * sunSize)) * (1 - smoothstep(Math.abs(size - sunSize), size + sunSize, sep));
+    const cover = discCover(size, sunSize, sep);
     for (let k = 0; k < 3; k++) light[k] *= 1 - cover + cover * g.lightRound[k];
   }
   return light;
